@@ -182,7 +182,7 @@ test('catalogue aliases share swatches and explicitly public listing links remai
   assert.deepEqual(record.postedPlatforms, [{ site: 'Public', url: 'https://example.com/public', showInShop: true }]);
 });
 
-test('public catalog includes only links with explicit shop visibility', () => {
+test('public catalog applies field-specific visibility defaults', () => {
   const record = publicJewelryRecord({
     mediaList: [
       { url: 'https://cdn.example.test/public.jpg', showInShop: true },
@@ -202,7 +202,10 @@ test('public catalog includes only links with explicit shop visibility', () => {
   });
 
   assert.deepEqual(record.mediaList.map((entry: any) => entry.url), ['https://cdn.example.test/public.jpg']);
-  assert.deepEqual(record.purchaseLinks, [{ site: 'Public', url: 'https://example.test/public' }]);
+  assert.deepEqual(record.purchaseLinks, [
+    { site: 'Public', url: 'https://example.test/public' },
+    { site: 'Unspecified', url: 'https://example.test/unspecified' },
+  ]);
   assert.deepEqual(record.postedPlatforms, [{ site: 'Public', url: 'https://social.example.test/public', showInShop: true }]);
 
   const legacyRecord = publicJewelryRecord({
@@ -211,5 +214,8 @@ test('public catalog includes only links with explicit shop visibility', () => {
       { site: 'Unspecified legacy', url: 'https://example.test/legacy-unspecified' },
     ],
   });
-  assert.deepEqual(legacyRecord.purchaseLinks, [{ site: 'Public legacy', url: 'https://example.test/legacy-public' }]);
+  assert.deepEqual(legacyRecord.purchaseLinks, [
+    { site: 'Public legacy', url: 'https://example.test/legacy-public' },
+    { site: 'Unspecified legacy', url: 'https://example.test/legacy-unspecified' },
+  ]);
 });

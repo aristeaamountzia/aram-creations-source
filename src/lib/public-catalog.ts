@@ -9,8 +9,8 @@ const publicUrl = (value: unknown) => {
   if (value.startsWith('/') && !value.startsWith('//')) return value;
   try { const url = new URL(value); return ['http:', 'https:'].includes(url.protocol) ? value : ''; } catch { return ''; }
 };
-const links = (value: unknown) => Array.isArray(value) ? value
-  .filter(link => link && typeof link === 'object' && link.showInShop === true && publicUrl(link.url))
+const links = (value: unknown, includeUnspecifiedVisibility = false) => Array.isArray(value) ? value
+  .filter(link => link && typeof link === 'object' && (link.showInShop === true || (includeUnspecifiedVisibility && link.showInShop !== false)) && publicUrl(link.url))
   .map(link => ({ site: String(link.site || ''), url: publicUrl(link.url) })) : [];
 
 /** Explicit customer-facing projection. Internal fields and original/private media never pass through. */
@@ -40,7 +40,8 @@ export function publicJewelryRecord(item: Record<string, any>): Record<string, a
   result.src = result.imageUrl;
   result.fileType = primary?.type || 'image';
   result.images = media.filter((entry: any) => entry.type !== 'video').map((entry: any) => entry.url);
-  result.purchaseLinks = links(item.purchaseLinks || item.productLinks);
+  // Purchase links default to public in the editor and legacy data. Only an explicit false hides one.
+  result.purchaseLinks = links(item.purchaseLinks || item.productLinks, true);
   result.postedPlatforms = links(Array.isArray(item.postedPlatforms) ? item.postedPlatforms.filter(entry => entry?.showInShop === true) : []).map(link => ({ ...link, showInShop: true }));
   return result;
 }
