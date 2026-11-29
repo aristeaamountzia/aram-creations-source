@@ -48,6 +48,41 @@ export interface MediaItemResolved {
   type: 'image' | 'video';
 }
 
+function ShopCardVideo({ url, poster, className }: { url: string; poster?: string; className: string }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [nearViewport, setNearViewport] = useState(false);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (!('IntersectionObserver' in window)) {
+      setNearViewport(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setNearViewport(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: '200px' });
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, []);
+
+  return <video
+    ref={videoRef}
+    src={nearViewport ? url : undefined}
+    poster={poster}
+    className={className}
+    muted
+    loop
+    autoPlay={nearViewport}
+    playsInline
+    preload={nearViewport ? 'metadata' : 'none'}
+    referrerPolicy="no-referrer"
+  />;
+}
+
 const FALLBACK_JEWELRY: JewelryItem[] = [
   {
     id: 'jewel-01',
@@ -612,7 +647,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
 
   return (
     <SectionShell section="shop" className="catalog-view">
-      <CollectionHero key={resolvedHeroVideoUrl} collection="shop" videoUrl={resolvedHeroVideoUrl}
+      <CollectionHero key={`${resolvedHeroVideoUrl}-${shopSettings.heroImageUrl}`} collection="shop" videoUrl={resolvedHeroVideoUrl} posterUrl={shopSettings.heroImageUrl}
         title={t(shopSettings.heroTitle.trim() || "Χειροποίητα κοσμήματα", "Handmade jewelry")}
         description={t(shopSettings.heroSubtitle.trim(), "Necklaces, earrings and sets with real flowers preserved in clear resin.")} appearance={shopSettings.heroAppearance} />
 
@@ -781,17 +816,12 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                   {/* Media Container (Clean 4:5 Luxury Jewelry Aspect) */}
                   <div className="relative aspect-[3/4] overflow-hidden bg-stone-100">
                     {activeCardMedia.type === 'video' ? (
-                      <video
-                        src={activeCardMedia.url}
+                      <ShopCardVideo
+                        url={activeCardMedia.url}
+                        poster={mediaList.find(media => media.type === 'image')?.url}
                         className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${
                           isSold ? 'grayscale-[15%] opacity-90' : ''
                         }`}
-                        muted
-                        loop
-                        autoPlay
-                        playsInline
-                        preload="metadata"
-                        referrerPolicy="no-referrer"
                       />
                     ) : (
                       <img

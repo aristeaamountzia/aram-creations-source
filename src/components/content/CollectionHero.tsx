@@ -12,6 +12,7 @@ interface CollectionHeroProps {
   title: string;
   description: string;
   videoUrl: string;
+  posterUrl?: string;
   appearance?: HeroAppearance;
   preview?: boolean;
   children?: ReactNode;
@@ -23,7 +24,7 @@ function startMutedVideo(video: HTMLVideoElement) {
   if (video.paused) void video.play().catch(() => {});
 }
 
-export function CollectionHero({ collection, title, description, videoUrl, appearance, preview = false, children }: CollectionHeroProps) {
+export function CollectionHero({ collection, title, description, videoUrl, posterUrl, appearance, preview = false, children }: CollectionHeroProps) {
   const { t } = usePublicLanguage();
   const reducedMotion = useReducedMotion();
   const [paused, setPaused] = useState(false);
@@ -35,11 +36,11 @@ export function CollectionHero({ collection, title, description, videoUrl, appea
   const target = collection === 'shop' ? 'shop-catalog' : 'portfolio-catalog';
   const titleId = useId();
   const isShop = collection === 'shop';
-  const poster = isShop ? '/assets/hero/shop-gallery.webp' : heroPosterFor(videoUrl) || '/assets/hero/portfolio-hero-v1.jpg';
+  const poster = isShop ? posterUrl || '' : heroPosterFor(videoUrl) || '/assets/hero/portfolio-hero-v1.jpg';
   const fallback = isShop ? FALLBACK_HERO_SNAPSHOT.heroVideoUrl : FALLBACK_HERO_SNAPSHOT.portfolioHeroVideoUrl;
   const source = useFallback ? fallback : videoUrl;
   const externalVideo = videoLink(source);
-  const autoplay = Boolean(videoUrl) && !preview && !paused && !failed && (!reducedMotion || userRequestedPlay);
+  const autoplay = Boolean(videoUrl) && !preview && !paused && !failed && (isShop ? userRequestedPlay : !reducedMotion || userRequestedPlay);
   const videoIsPlaying = autoplay && (Boolean(externalVideo) || playing);
   useEffect(() => {
     if (!autoplay || externalVideo) return;
@@ -93,7 +94,7 @@ export function CollectionHero({ collection, title, description, videoUrl, appea
         </div>
       </div>
       <div className="collection-hero-media">
-        <img src={poster} alt="" fetchPriority="high" decoding="async" />
+        {poster && <img src={poster} alt="" fetchPriority="high" decoding="async" />}
         {autoplay && (externalVideo ? (
           <div className="hero-embed absolute inset-0">
             <VideoPlayer url={videoUrl} title={t(`Βίντεο ${collection}`, `${collection} video`)} autoPlay background />

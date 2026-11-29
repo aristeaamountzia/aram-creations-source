@@ -9,6 +9,7 @@ import { useState, useEffect, useRef } from 'react';
 import { mergeSettings, settingsChanges } from '../../lib/settings-changes';
 import { notifyOperationSuccess, notifyOperationError } from '../../lib/sound-notifications';
 import { validatePreparedMedia, verifyStoredMedia } from '../../lib/media-validation';
+import { prepareImageUpload } from '../../lib/image-upload';
 import { db } from '../../firebase';
 import { storage } from '../../firebase-storage';
 import { doc, onSnapshot, runTransaction } from 'firebase/firestore';
@@ -52,6 +53,7 @@ export function useShopSettings(dependencies: ShopSettingsControllerDependencies
     const [settingsLoaded, setSettingsLoaded] = useState(false);
     const [shopSettings, setShopSettings] = useState<ShopSettings>(DEFAULT_SHOP_SETTINGS);
     const [heroUploadStatus, setHeroUploadStatus] = useState('');
+    const [heroImageUploadStatus, setHeroImageUploadStatus] = useState('');
     const [portfolioHeroUploadStatus, setPortfolioHeroUploadStatus] = useState('');
     const [isSavingSettings, setIsSavingSettings] = useState(false);
     const [activeSettingsTab, setActiveSettingsTab] = useState('design');
@@ -140,6 +142,9 @@ export function useShopSettings(dependencies: ShopSettingsControllerDependencies
             if (shopSettings.heroVideoUrl && shopSettings.heroVideoUrl.trim() && !portfolioHeroVideoUrl(shopSettings.heroVideoUrl)) {
                 throw new Error('Εισάγετε έγκυρο σύνδεσμο http ή https για το βίντεο Hero του Shop.');
             }
+            if (shopSettings.heroImageUrl && !/^https:\/\//i.test(shopSettings.heroImageUrl.trim())) {
+                throw new Error('Η εικόνα Hero του Shop πρέπει να είναι αποθηκευμένη με ασφαλή σύνδεσμο HTTPS.');
+            }
             validatePortfolioDesign(normalizePortfolioDesign(shopSettings.portfolioDesign));
             const current = collectSettings();
             if (!baseline.current) return;
@@ -220,6 +225,49 @@ export function useShopSettings(dependencies: ShopSettingsControllerDependencies
         } finally { setMediaPreparing(false); }
     };
 
+    const handleHeroImageUpload = async (file) => {
+        if (!file || mediaPreparing) return;
+        setMediaPreparing(true);
+        setHeroImageUploadStatus('');
+        try {
+            const prepared = await prepareImageUpload(file, 1600, 0.82, true);
+            const validated = await validatePreparedMedia(prepared, 'image');
+            setHeroImageUploadStatus('Ανέβασμα εικόνας βιτρίνας...');
+            const safeName = prepared.name.replace(/[^a-zA-Z0-9._-]/g, '') || 'hero-image.jpg';
+            const fileRef = firebaseRef(storage, `jewelry/hero/shop/${Date.now()}-${safeName}`);
+            const task = uploadBytesResumable(fileRef, prepared, {
+                contentType: validated.mime,
+                cacheControl: 'public, max-age=31536000, immutable'
+            });
+            await new Promise<void>((resolve, reject) => task.on(
+                'state_changed',
+                snapshot => {
+                    const pct = snapshot.totalBytes > 0 ? Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100) : 0;
+                    setHeroImageUploadStatus(`Ανέβασμα εικόνας βιτρίνας: ${pct}%`);
+                },
+                reject,
+                resolve
+            ));
+            let url;
+            try {
+                url = await getDownloadURL(task.snapshot.ref);
+                await verifyStoredMedia(url, 'image');
+            } catch (verificationError) {
+                await deleteObject(task.snapshot.ref).catch(() => undefined);
+                throw verificationError;
+            }
+            setShopSettings(prev => ({ ...prev, heroImageUrl: url }));
+            setHeroImageUploadStatus('Η εικόνα ανέβηκε. Πάτησε Αποθήκευση Ρυθμίσεων για να εμφανιστεί στο Shop.');
+            notifyOperationSuccess('Εικόνα Hero', 'Η εικόνα βιτρίνας ανέβηκε επιτυχώς.');
+        } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            setHeroImageUploadStatus(`Αποτυχία ανεβάσματος εικόνας: ${message}`);
+            notifyOperationError('Σφάλμα Ανεβάσματος Εικόνας', message);
+        } finally {
+            setMediaPreparing(false);
+        }
+    };
+
     const handleResetTheme = (mode) => {
         const base = mode === 'minimal' ? MINIMAL_SHOP_SETTINGS : DEFAULT_SHOP_SETTINGS;
         setShopSettings({
@@ -246,10 +294,11 @@ export function useShopSettings(dependencies: ShopSettingsControllerDependencies
 
     return {
         settingsLoaded, settingsLoadError, settingsSaveError, shopSettings, setShopSettings, heroUploadStatus, setHeroUploadStatus,
+        heroImageUploadStatus, setHeroImageUploadStatus,
         portfolioHeroUploadStatus, setPortfolioHeroUploadStatus, isSavingSettings, activeSettingsTab,
         setActiveSettingsTab, settingsSuccessMessage, setSettingsSuccessMessage, activeFieldFilter,
         setActiveFieldFilter, draggedCategoryIdx, setDraggedCategoryIdx, isSettingsOpen, setIsSettingsOpen,
-        handleSaveSettings, handleHeroVideoUpload, updateAssistantSetting
+        handleSaveSettings, handleHeroVideoUpload, handleHeroImageUpload, updateAssistantSetting
     };
 }
 

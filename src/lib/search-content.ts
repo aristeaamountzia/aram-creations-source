@@ -68,11 +68,12 @@ function heroShell(portfolio: boolean, locale: PublicLocale) {
   const hero = getBuildHeroSnapshot();
   const collection = portfolio ? 'portfolio' : 'shop';
   const fallback = '/assets/hero/' + collection + '-hero-v1.jpg';
-  const poster = portfolio ? heroPosterFor(hero.portfolioHeroVideoUrl) || fallback : '/assets/hero/shop-gallery.webp';
+  const poster = portfolio ? heroPosterFor(hero.portfolioHeroVideoUrl) || fallback : hero.heroImageUrl || '';
   const page = searchPage(collection, locale);
   const title = escapeHtml(locale === 'en' ? page.heading : portfolio ? DEFAULT_PORTFOLIO_DESIGN.title : hero.heroTitle.trim() || page.heading);
   const description = escapeHtml(locale === 'en' ? page.description : portfolio ? DEFAULT_PORTFOLIO_DESIGN.subtitle : hero.heroSubtitle);
-  return `<section class="collection-hero gallery-hero gallery-hero--${collection}"><div class="collection-hero-copy"><h1 class="collection-title">${title}</h1>${description ? `<p class="collection-intro">${description}</p>` : ''}</div><div class="collection-hero-media"><img src="${poster}" alt="" fetchpriority="high" decoding="async" /></div></section>`;
+  const posterMarkup = poster ? `<img src="${escapeHtml(poster)}" alt="" fetchpriority="high" decoding="async" />` : '';
+  return `<section class="collection-hero gallery-hero gallery-hero--${collection}"><div class="collection-hero-copy"><h1 class="collection-title">${title}</h1>${description ? `<p class="collection-intro">${description}</p>` : ''}</div><div class="collection-hero-media">${posterMarkup}</div></section>`;
 }
 
 export function initialContent(portfolio = false, locale: PublicLocale = 'el') {

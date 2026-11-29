@@ -47,6 +47,7 @@ export interface HeroSnapshot {
   heroTitle: string;
   heroSubtitle: string;
   heroTitleSize: string;
+  heroImageUrl: string;
   heroVideoUrl: string;
   portfolioHeroVideoUrl: string;
 }
@@ -55,6 +56,7 @@ export const FALLBACK_HERO_SNAPSHOT: HeroSnapshot = {
   heroTitle: 'Χειροποίητα κοσμήματα',
   heroSubtitle: 'Κολιέ, σκουλαρίκια και σετ με αληθινά άνθη διατηρημένα σε διάφανη ρητίνη.',
   heroTitleSize: 'text-3xl md:text-4xl',
+  heroImageUrl: '',
   heroVideoUrl: SHOP_HERO_VIDEO_PATH,
   portfolioHeroVideoUrl: TRANSCODED_HERO_H264_PATH,
 };

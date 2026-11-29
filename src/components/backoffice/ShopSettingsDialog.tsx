@@ -23,10 +23,10 @@ import type { BackOfficeSharedState } from './backoffice-types';
 
 type ShopSettingsDialogProps = Pick<
     ShopSettingsController,
-    'activeFieldFilter' | 'activeSettingsTab' | 'draggedCategoryIdx' | 'handleHeroVideoUpload' |
-    'handleSaveSettings' | 'heroUploadStatus' | 'isSavingSettings' | 'isSettingsOpen' |
+    'activeFieldFilter' | 'activeSettingsTab' | 'draggedCategoryIdx' | 'handleHeroImageUpload' | 'handleHeroVideoUpload' |
+    'handleSaveSettings' | 'heroImageUploadStatus' | 'heroUploadStatus' | 'isSavingSettings' | 'isSettingsOpen' |
     'portfolioHeroUploadStatus' | 'setActiveFieldFilter' | 'setActiveSettingsTab' | 'setDraggedCategoryIdx' |
-    'setHeroUploadStatus' | 'setIsSettingsOpen' | 'setPortfolioHeroUploadStatus' | 'setSettingsSuccessMessage' |
+    'setHeroImageUploadStatus' | 'setHeroUploadStatus' | 'setIsSettingsOpen' | 'setPortfolioHeroUploadStatus' | 'setSettingsSuccessMessage' |
     'setShopSettings' | 'settingsLoaded' | 'settingsLoadError' | 'settingsSuccessMessage' | 'shopSettings' |
     'updateAssistantSetting'
 > &
@@ -49,11 +49,11 @@ type ShopSettingsDialogProps = Pick<
 export function ShopSettingsDialog(props: ShopSettingsDialogProps) {
     const {
         activeFieldFilter, activeSettingsTab, assistantSettings, categoryUsageCounts, collectionUsageCounts,
-        colorUsageCounts, draggedCategoryIdx, handleHeroVideoUpload, handleSaveSettings, heroUploadStatus,
+        colorUsageCounts, draggedCategoryIdx, handleHeroImageUpload, handleHeroVideoUpload, handleSaveSettings, heroImageUploadStatus, heroUploadStatus,
         hiddenCategoryOptions, hiddenCollectionOptions, hiddenColorOptions, hiddenMaterialOptions,
         hiddenPlatformOptions, hiddenStatusOptions, isSavingSettings, isSettingsOpen, materialUsageCounts,
         mediaPreparing, platformUsageCounts, portfolioHeroUploadStatus, renderFieldOptionManager,
-        setActiveFieldFilter, setActiveSettingsTab, setDraggedCategoryIdx, setHeroUploadStatus,
+        setActiveFieldFilter, setActiveSettingsTab, setDraggedCategoryIdx, setHeroImageUploadStatus, setHeroUploadStatus,
         setIsSettingsOpen, setPortfolioHeroUploadStatus, setSettingsSuccessMessage, setShopSettings,
         settingsCategoryOptions, settingsCollectionOptions, settingsColorOptions, settingsLoaded, settingsLoadError,
         settingsMaterialOptions, settingsPlatformOptions, settingsStatusOptions, settingsSuccessMessage,
@@ -265,18 +265,59 @@ export function ShopSettingsDialog(props: ShopSettingsDialogProps) {
                                 </div>
                             </section>
 
+                            <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs space-y-4">
+                                <div className="border-b border-stone-100 pb-3">
+                                    <h3 className="text-sm font-black text-stone-900 uppercase tracking-wider">2. Εικόνα βιτρίνας Shop</h3>
+                                    <p className="text-xs text-stone-500 mt-1">Επίλεξε δική σου φωτογραφία για το φόντο του Shop. Η εικόνα μένει ορατή μέχρι να πατήσεις αναπαραγωγή στο βίντεο.</p>
+                                </div>
+                                <label className="block text-xs font-bold text-stone-700">
+                                    Ανέβασμα φωτογραφίας από τον υπολογιστή
+                                    <input
+                                        type="file"
+                                        accept="image/*,.heic,.heif,.hif,.tif,.tiff"
+                                        disabled={mediaPreparing || isSavingSettings}
+                                        aria-label="Ανέβασμα εικόνας βιτρίνας Shop"
+                                        onChange={event => {
+                                            const file = event.target.files?.[0];
+                                            event.target.value = '';
+                                            if (file) handleHeroImageUpload(file);
+                                        }}
+                                        className="mt-2 w-full text-xs text-stone-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-stone-900 file:text-white hover:file:bg-stone-800 cursor-pointer"
+                                    />
+                                </label>
+                                <p className="text-[10px] text-stone-400">Η εικόνα γίνεται αυτόματα πιο ελαφριά πριν ανέβει. Οι αλλαγές εφαρμόζονται στο Shop αφού πατήσεις «Αποθήκευση Ρυθμίσεων».</p>
+                                {heroImageUploadStatus && <p role="status" className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl">{heroImageUploadStatus}</p>}
+                                {shopSettings.heroImageUrl ? (
+                                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 border-t border-stone-100 pt-4">
+                                        <img src={shopSettings.heroImageUrl} alt="Προεπισκόπηση εικόνας βιτρίνας Shop" className="w-full sm:w-64 aspect-video rounded-xl bg-stone-100 object-cover" />
+                                        <button
+                                            type="button"
+                                            disabled={mediaPreparing || isSavingSettings}
+                                            onClick={() => {
+                                                setShopSettings(prev => ({ ...prev, heroImageUrl: '' }));
+                                                setHeroImageUploadStatus('Η εικόνα αφαιρέθηκε. Πατήστε Αποθήκευση Ρυθμίσεων για να εφαρμοστεί.');
+                                            }}
+                                            className="rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 px-3 py-2 text-xs font-bold transition"
+                                        >
+                                            Αφαίρεση εικόνας
+                                        </button>
+                                    </div>
+                                ) : <p className="text-xs text-stone-500">Δεν έχει επιλεγεί εικόνα. Η βιτρίνα θα εμφανίζεται χωρίς την προεπιλεγμένη εικόνα μέχρι να ανεβάσεις μία.</p>}
+                            </section>
+
                             <details className="overflow-hidden rounded-xl border border-stone-200">
                                 <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Προεπισκόπηση βιτρίνας Shop</summary>
-                                <CollectionHero preview collection="shop" key={shopSettings.heroVideoUrl}
+                                <CollectionHero preview collection="shop" key={`${shopSettings.heroVideoUrl}-${shopSettings.heroImageUrl}`}
                                     title={shopSettings.heroTitle.trim() || 'Χειροποίητα κοσμήματα'}
                                     description={shopSettings.heroSubtitle.trim()} appearance={shopSettings.heroAppearance}
+                                    posterUrl={shopSettings.heroImageUrl}
                                     videoUrl={portfolioHeroVideoUrl(shopSettings.heroVideoUrl)} />
                             </details>
 
                             <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs space-y-4">
                                 <div className="border-b border-stone-100 pb-3 flex items-center justify-between">
                                     <div>
-                                        <h3 className="text-sm font-black text-stone-900 uppercase tracking-wider">2. Βίντεο Hero Shop</h3>
+                                    <h3 className="text-sm font-black text-stone-900 uppercase tracking-wider">3. Βίντεο Hero Shop</h3>
                                         <p className="text-xs text-stone-500 mt-0.5">Εμφανίζεται ως ατμοσφαιρικό βίντεο φόντου στην κορυφή του καταστήματος.</p>
                                     </div>
                                     <span className="text-[10px] font-bold bg-stone-100 text-stone-600 px-2 py-1 rounded-md">Αυτόματη επανάληψη (Muted)</span>
