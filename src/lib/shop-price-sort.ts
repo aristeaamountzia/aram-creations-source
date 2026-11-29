@@ -5,7 +5,8 @@ export type ShopPriceDirection = 'asc' | 'desc';
 function validPrice(item: { price?: unknown }) {
   if (item.price == null || item.price === '') return null;
   const price = Number(item.price);
-  return Number.isFinite(price) && price >= 0 ? price : null;
+  // The storefront renders zero as “-”, so treat it as unpriced for sorting too.
+  return Number.isFinite(price) && price > 0 ? price : null;
 }
 
 export function compareShopPrice<T extends { price?: unknown; status?: string; stock?: number | string | null; stockCount?: number | string | null }>(
