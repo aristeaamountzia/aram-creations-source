@@ -1,5 +1,5 @@
-import { publicTextLanguage } from '../lib/public-copy';
 import { usePublicLanguage } from "../lib/use-public-language";
+import { localizedVintedReview } from '../lib/vinted-review-copy';
 import { isAuthenticVintedReview, sanitizeVintedDescription } from '../lib/vinted-sanitizer';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
@@ -239,6 +239,7 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
           {displayedReviews.map((review) => {
             const initialLetter = (review.userLogin?.[0] || 'A').toUpperCase();
+            const reviewCopy = localizedVintedReview(review, locale);
 
             return (
               <div
@@ -286,8 +287,9 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
                   </div>
 
                   {/* Review Text */}
-                  <p lang={publicTextLanguage(review.feedback || '', locale)} className="text-xs sm:text-[13px] text-stone-700 leading-relaxed font-sans font-normal italic">
-                    "{sanitizeVintedDescription(review.feedback)}"
+                  <p lang={reviewCopy.language} className="text-xs sm:text-[13px] text-stone-700 leading-relaxed font-sans font-normal italic">
+                    "{sanitizeVintedDescription(reviewCopy.text)}"
+                    {reviewCopy.showOriginalLanguage && <span className="mt-2 block not-italic text-[10px] text-stone-500">{t("Πρωτότυπο κείμενο στα Ελληνικά", "Original review in Greek")}</span>}
                   </p>
                 </div>
 
