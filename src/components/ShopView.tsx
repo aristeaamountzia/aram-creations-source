@@ -639,9 +639,9 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                 {collections.map(collection => <option key={collection} value={collection}>{localizedTerm(collection, locale)}</option>)}
               </select>
             </label>
-            <nav aria-label={t("Επιλεγμένες κατηγορίες και συλλογές", "Featured categories and collections")} className="flex flex-wrap gap-x-4 gap-y-2 py-2">
+            <nav aria-label={t("Επιλεγμένες κατηγορίες και συλλογές", "Featured categories and collections")} className="catalog-landing-nav">
               {PUBLIC_SHOP_LANDINGS.map(landing => (
-                <a key={landing.slug} href={publicCollectionPath(locale, landing.slug)} className="text-xs text-stone-700 underline underline-offset-2">
+                <a key={landing.slug} href={publicCollectionPath(locale, landing.slug)} className="catalog-landing-link">
                   {locale === 'en' ? landing.labelEn : landing.labelEl}
                 </a>
               ))}

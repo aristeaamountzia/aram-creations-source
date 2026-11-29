@@ -334,6 +334,23 @@ body:has(.studio-shell [role="dialog"][aria-modal="true"]) #nl-badge-frame {
 .studio-shell[data-section="shop"] .catalog-heading { margin-bottom: .5rem; }
 .gallery-catalog-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .2rem 1rem; }
 .gallery-catalog > * + * { margin-top: .65rem; }
+.catalog-landing-nav { display: flex; flex-wrap: wrap; gap: .55rem; padding-block: .2rem .35rem; }
+.catalog-landing-link {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: .55rem .9rem;
+  border: 1px solid var(--studio-line);
+  border-radius: var(--ui-radius);
+  background: var(--studio-paper);
+  color: var(--studio-ink);
+  font: 550 .84rem/1.2 var(--studio-text);
+  text-decoration: none;
+  transition: color .16s ease, background-color .16s ease, border-color .16s ease;
+}
+.catalog-landing-link:hover { border-color: var(--studio-ink); background: var(--studio-ink); color: var(--studio-paper); }
+.catalog-landing-link:focus-visible { outline: 2px solid var(--studio-ink); outline-offset: 2px; }
 .studio-shell[data-section="shop"] .gallery-filters { margin-bottom: .5rem; }
 .studio-shell[data-section="shop"] .gallery-filters summary { width: fit-content; min-height: 36px; padding-block: .35rem; font-size: .9rem; cursor: pointer; }
 .gallery-filters[open] .catalog-controls { padding-top: .45rem; }
