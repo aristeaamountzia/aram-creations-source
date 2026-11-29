@@ -30,7 +30,9 @@ import {
   Square
 } from 'lucide-react';
 import { CleanupFileCard } from './CleanupFileCard';
-import { auth, db, storage } from '../firebase';
+import { auth } from '../firebase-auth';
+import { db } from '../firebase';
+import { storage } from '../firebase-storage';
 import { equalHistoryValue, loadHistory, stageHistory } from '../lib/catalog-history';
 import { assertInventoryChangeAllowed } from '../lib/stock-edit';
 import {

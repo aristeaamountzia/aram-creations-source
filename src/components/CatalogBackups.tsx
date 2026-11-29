@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { auth } from '../firebase';
+import { auth } from '../firebase-auth';
 import { notifyOperationSuccess, notifyOperationError } from '../lib/sound-notifications';
 
 export function CatalogBackups() {

@@ -1,6 +1,6 @@
 import React,{useState} from 'react';
 import { X } from 'lucide-react';
-import {auth} from '../firebase';
+import {auth} from '../firebase-auth';
 import {exportProject,ProjectArchive} from '../lib/project-export';
 import { notifyOperationSuccess, notifyOperationError } from '../lib/sound-notifications';
 const base='https://aristeaamnta.wixsite.com/-aristea-amountzia';

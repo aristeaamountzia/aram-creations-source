@@ -6,6 +6,25 @@ export const sectionFromPath = (path: string): PublicSection => /^\/(?:en\/)?por
 export const publicPath = (locale: PublicLocale, section: PublicSection = 'shop') =>
   (locale === 'en' ? '/en' : '') + (section === 'portfolio' ? '/portfolio/' : '/');
 
+export const PUBLIC_SHOP_LANDINGS = [
+  { slug: 'real-flowers', filterField: 'collection', filterValue: 'Real Flowers Collection', labelEl: 'Αληθινά άνθη', labelEn: 'Real flowers' },
+  { slug: 'butterflies', filterField: 'collection', filterValue: 'Butterflies Collection', labelEl: 'Πεταλούδες', labelEn: 'Butterflies' },
+  { slug: 'vintage', filterField: 'collection', filterValue: 'Vintage Collection', labelEl: 'Vintage', labelEn: 'Vintage' },
+  { slug: 'custom-made', filterField: 'collection', filterValue: 'Custom Made', labelEl: 'Κατά παραγγελία', labelEn: 'Custom made' },
+  { slug: 'laser-cut-wood', filterField: 'collection', filterValue: 'Ξύλινες δημιουργίες (laser cut)', labelEl: 'Ξύλινες δημιουργίες', labelEn: 'Laser-cut wood' },
+  { slug: '3d-printed', filterField: 'collection', filterValue: '3D Printed Collection', labelEl: '3D εκτυπώσεις', labelEn: '3D printed' },
+  { slug: 'necklaces', filterField: 'category', filterValue: 'Κολιέ', labelEl: 'Κολιέ', labelEn: 'Necklaces' },
+  { slug: 'earrings', filterField: 'category', filterValue: 'Σκουλαρίκια', labelEl: 'Σκουλαρίκια', labelEn: 'Earrings' },
+] as const;
+
+export type PublicCollectionSlug = typeof PUBLIC_SHOP_LANDINGS[number]['slug'];
+
+export const isPublicCollectionSlug = (slug: string): slug is PublicCollectionSlug =>
+  PUBLIC_SHOP_LANDINGS.some(landing => landing.slug === slug);
+
+export const publicCollectionPath = (locale: PublicLocale, slug: PublicCollectionSlug = PUBLIC_SHOP_LANDINGS[0].slug) =>
+  `${locale === 'en' ? '/en' : ''}/collection/${encodeURIComponent(slug)}`;
+
 const portfolioItemPrefix = '#portfolio/';
 
 export function portfolioItemId(hash: string) {

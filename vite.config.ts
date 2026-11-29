@@ -88,6 +88,13 @@ export default defineConfig(async ({ command }) => {
         output: {
           manualChunks(id) {
             if (id.includes('node_modules')) {
+              const normalizedId = id.replaceAll('\\', '/');
+              if (normalizedId.includes('/firebase/auth/') || normalizedId.includes('/@firebase/auth/')) {
+                return 'vendor-firebase-auth';
+              }
+              if (normalizedId.includes('/firebase/storage/') || normalizedId.includes('/@firebase/storage/')) {
+                return 'vendor-firebase-storage';
+              }
               if (id.includes('firebase')) {
                 return 'vendor-firebase';
               }

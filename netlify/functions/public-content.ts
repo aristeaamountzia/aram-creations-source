@@ -2,13 +2,15 @@ import { adminDatabase } from '../../server/admin-database';
 import { ART_ITEMS } from '../../src/data';
 import {
   buildPublicSitemap,
+  matchesPublicSeoLanding,
   mergePublicPortfolio,
   publicContentRoute,
   renderPublicArtwork,
+  renderPublicCollection,
   renderPublicProduct,
   type PublicSeoItem,
 } from '../../src/lib/public-seo';
-import type { PublicLocale } from '../../src/lib/public-locale';
+import { isPublicCollectionSlug, PUBLIC_SHOP_LANDINGS, type PublicLocale } from '../../src/lib/public-locale';
 
 const headers = {
   'Cache-Control': 'public, max-age=300, s-maxage=900, stale-while-revalidate=3600',
@@ -18,7 +20,7 @@ const headers = {
 // Bind public SEO URLs directly to this function. Rewrites can lose to the
 // site's existing SPA fallback, so sitemap and item routes must be explicit.
 export const config = {
-  path: ['/sitemap.xml', '/product/:id', '/en/product/:id', '/portfolio/:id', '/en/portfolio/:id'],
+  path: ['/sitemap.xml', '/product/:id', '/en/product/:id', '/portfolio/:id', '/en/portfolio/:id', '/collection/:id', '/en/collection/:id'],
 };
 
 function html(body: string, status = 200) {
@@ -48,6 +50,17 @@ async function readPublicItem(resource: string, id: string) {
   return mergePublicPortfolio(seed, remote)[0] || null;
 }
 
+async function readPublicCollection(slug: string) {
+  const landing = PUBLIC_SHOP_LANDINGS.find(entry => entry.slug === slug);
+  if (!landing) return [];
+
+  const { db } = adminDatabase();
+  const snapshot = await db.collection('shopCatalog').where(landing.filterField, '==', landing.filterValue).get();
+  return snapshot.docs
+    .map(doc => ({ ...doc.data(), id: doc.id } as PublicSeoItem))
+    .filter(item => !item.isDeleted && !item.deletedAt && matchesPublicSeoLanding(item, slug));
+}
+
 export default async function handler(request: Request, context?: { params?: Record<string, string> }) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return html('Method not allowed', 405);
   try {
@@ -72,6 +85,11 @@ export default async function handler(request: Request, context?: { params?: Rec
       const item = await readPublicItem(resource, id);
       if (!item || item.isDeleted || item.deletedAt) return html('Not found', 404);
       return item ? html(renderPublicArtwork(item, locale)) : html('Not found', 404);
+    }
+    if (resource === 'collection') {
+      if (!isPublicCollectionSlug(id)) return html('Not found', 404);
+      const items = await readPublicCollection(id);
+      return items.length ? html(renderPublicCollection(items, locale, id)) : html('Not found', 404);
     }
     return html('Not found', 404);
   } catch {

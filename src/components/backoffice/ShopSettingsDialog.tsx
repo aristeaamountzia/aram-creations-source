@@ -1,4 +1,4 @@
-import { ArtistProfileEditor } from '../ArtistProfile';
+import { ArtistProfileEditor } from '../ArtistProfileEditor';
 import { useDialogKeyboard } from '../../lib/use-dialog-keyboard';
 import { HeroAppearanceSettings } from '../HeroAppearanceSettings';
 import { IconSettings, IconX, IconBolt, IconGripVertical, IconCheck } from './icons';

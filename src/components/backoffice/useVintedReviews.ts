@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
-import { auth, db } from '../../firebase';
+import { auth } from '../../firebase-auth';
+import { db } from '../../firebase';
 import { notifyOperationError, notifyOperationSuccess } from '../../lib/sound-notifications';
 import type { VintedReview, VintedReviewsStats } from '../../types/vinted-reviews';
 

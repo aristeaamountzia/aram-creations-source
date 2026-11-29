@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getDownloadURL, ref } from 'firebase/storage';
-import { storage } from '../firebase';
+import { storage } from '../firebase-storage';
 import { extractAllStoragePathsDeep, formatBytes, type StorageFileEntry, type FirestoreMediaDoc } from '../lib/firebase-media-cleanup';
 
 export function CleanupFileCard({ file, canonical, selected, disabled, onToggle, documents }: {

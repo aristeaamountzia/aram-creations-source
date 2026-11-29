@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { collection, getDocs } from 'firebase/firestore';
-import { db, auth } from '../firebase';
+import { db } from '../firebase';
+import { auth } from '../firebase-auth';
 import { ART_ITEMS, CATEGORIES } from '../data';
 import { sortPortfolio } from '../lib/portfolio-order';
 import { notifyOperationSuccess, notifyOperationError } from '../lib/sound-notifications';

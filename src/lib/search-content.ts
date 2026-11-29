@@ -6,15 +6,15 @@ export const SITE_URL = 'https://aramcreationsofficial.netlify.app';
 export const searchPages = {
   shop: {
     path: '/',
-    title: 'Aram Creations | Χειροποίητα κοσμήματα',
-    description: 'Χειροποίητα κολιέ και σκουλαρίκια με αληθινά άνθη και ρητίνη. Δείτε τη συλλογή Aram Creations.',
+    title: 'Χειροποίητα κοσμήματα με αληθινά άνθη | Aram Creations',
+    description: 'Χειροποίητα κολιέ, σκουλαρίκια και σετ με αληθινά άνθη σε ρητίνη. Ανακάλυψε τη συλλογή, τις κατά παραγγελία δημιουργίες και το portfolio του Aram Creations. Δημιουργίες από το εργαστήριο στον Βόλο.',
     heading: 'Χειροποίητα κοσμήματα',
     image: '/assets/hero/shop-hero-v1.jpg',
     imageAlt: 'Χειροποίητα κοσμήματα Aram Creations',
   },
   portfolio: {
     path: '/portfolio/',
-    title: 'Portfolio | Aram Creations',
+    title: 'Portfolio Χειροποίητων Κοσμημάτων & Έργων | Aram Creations',
     description: 'Δείτε έργα γλυπτικής, σχεδίου, φωτογραφίας και ψηφιακές δημιουργίες στο portfolio του Aram Creations.',
     heading: 'Portfolio',
     image: '/assets/hero/portfolio-hero-v1.jpg',
@@ -23,8 +23,8 @@ export const searchPages = {
 };
 
 const englishPages = {
-  shop: { title: 'Handmade Jewelry | Aram Creations', heading: 'Handmade jewelry', description: 'Explore handmade necklaces and earrings with real flowers and resin by Aram Creations.', imageAlt: 'Handmade jewelry by Aram Creations' },
-  portfolio: { title: 'Portfolio | Aram Creations', heading: 'Portfolio', description: 'Explore sculpture, drawing, photography, and digital work in the Aram Creations portfolio.', imageAlt: 'Work from the Aram Creations portfolio' },
+  shop: { title: 'Handmade Jewelry with Real Flowers | Aram Creations', heading: 'Handmade jewelry', description: 'Handmade necklaces, earrings and sets with real flowers in resin. Explore the jewelry collection, custom-made work and the Aram Creations portfolio. Created in the studio in Volos, Greece.', imageAlt: 'Handmade jewelry by Aram Creations' },
+  portfolio: { title: 'Handmade Jewelry & Art Portfolio | Aram Creations', heading: 'Portfolio', description: 'Explore sculpture, drawing, photography, and digital work in the Aram Creations portfolio.', imageAlt: 'Work from the Aram Creations portfolio' },
 };
 
 export function searchPage(section: PublicSection, locale: PublicLocale) {
@@ -41,6 +41,7 @@ export function searchStructuredData(page: typeof searchPages[keyof typeof searc
         url: SITE_URL + '/', logo: SITE_URL + '/logo.png', description: searchPage('shop', locale).description,
         sameAs: [
           'https://www.vinted.gr/member/231329281',
+          'https://www.jamjar.gr/store/aRaM',
           'https://www.instagram.com/aram.creations/',
           'https://www.tiktok.com/@aram.creations',
           'https://www.facebook.com/share/1DmHHwXCMC/',

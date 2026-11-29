@@ -1,12 +1,11 @@
 import { catalogColorSwatch, catalogLabelKey, colorKey, materialKey, uniqueCatalogLabels } from '../lib/catalog-labels';
 import { localizedName, localizedDescription, localizedTerm, publicTextLanguage } from '../lib/public-copy';
-import { storefrontLink } from '../lib/public-locale';
+import { PUBLIC_SHOP_LANDINGS, publicCollectionPath, storefrontLink } from '../lib/public-locale';
 import { usePublicLanguage } from "../lib/use-public-language";
 import { CollectionHero } from './content/CollectionHero';
 import { ImageLightbox } from './ImageLightbox';
 import { compareSoldLast, inventoryLabel, isAvailableForSale, isSoldItem } from '../lib/stock-edit';
 import { compareShopPrice } from '../lib/shop-price-sort';
-import { VintedReviewsSection } from './VintedReviewsSection';
 import { ContentCard } from './content/ContentCard';
 import { DetailView } from './content/DetailView';
 import { FilterBar } from './content/FilterBar';
@@ -35,6 +34,10 @@ import {
   Check,
   Star
 } from 'lucide-react';
+
+const LazyVintedReviewsSection = React.lazy(() =>
+  import('./VintedReviewsSection').then(module => ({ default: module.VintedReviewsSection }))
+);
 
 interface ShopViewProps {
   onAddToCart: (item: JewelryItem) => void;
@@ -249,6 +252,40 @@ export function getItemViews(item: JewelryItem): number {
   return Number(item.views ?? item.viewCount ?? 0) || 0;
 }
 
+const DeferredVintedReviewsSection: React.FC<{ theme?: import('../lib/design-studio').VisualTheme }> = ({ theme }) => {
+  const { t } = usePublicLanguage();
+  const [shouldLoad, setShouldLoad] = useState(false);
+  const sectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    if (!('IntersectionObserver' in window)) {
+      setShouldLoad(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) {
+        setShouldLoad(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: '800px 0px' });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div id="customer-reviews" ref={sectionRef} role="region" aria-label={t("Αξιολογήσεις", "Reviews")} tabIndex={-1} className="scroll-mt-20 min-h-[40rem]">
+      {shouldLoad && (
+        <React.Suspense fallback={<div role="status" className="py-14 text-center text-sm text-stone-500">{t("Φόρτωση αξιολογήσεων…", "Loading reviews…")}</div>}>
+          <LazyVintedReviewsSection theme={theme} sectionId="customer-reviews-content" />
+        </React.Suspense>
+      )}
+    </div>
+  );
+};
+
 export { isAvailableForSale } from '../lib/stock-edit';
 
 export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
@@ -285,6 +322,24 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
   }, [jewelryList, shopSettings.categoryOrder]);
   const collections = useMemo(() => uniqueCatalogLabels(jewelryList.map(item => item.collection))
     .sort((a, b) => a.localeCompare(b, 'el')), [jewelryList]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedCollection = params.get('collection');
+    const requestedCategory = params.get('category');
+    if ((!requestedCollection && !requestedCategory) || isCatalogLoading) return;
+
+    const matchingCollection = requestedCollection && collections.find(label => catalogLabelKey(label) === catalogLabelKey(requestedCollection));
+    const matchingCategory = requestedCategory && visibleCategories.find(label => catalogLabelKey(label) === catalogLabelKey(requestedCategory));
+    if ((requestedCollection && !matchingCollection) || (requestedCategory && !matchingCategory)) return;
+
+    if (matchingCollection) setSelectedCollection(matchingCollection);
+    if (matchingCategory) setSelectedCategory(matchingCategory);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('collection');
+    url.searchParams.delete('category');
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  }, [collections, isCatalogLoading, visibleCategories]);
 
   // Favorite IDs state
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
@@ -384,6 +439,30 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
       trackShopMetric(item.id, 'view').catch(err => console.warn('Could not persist view count:', err));
     }
   };
+
+  // Product SEO pages can add an available item directly to the bag. A stale
+  // availability signal falls back to the item's detail modal.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const addToBagId = params.get('addToBag');
+    const productId = params.get('product');
+    const requestedId = addToBagId || productId;
+    if (!requestedId || isCatalogLoading) return;
+
+    const item = jewelryList.find((entry) => entry.id === requestedId);
+    if (!item) return;
+
+    const url = new URL(window.location.href);
+    url.searchParams.delete('addToBag');
+    url.searchParams.delete('product');
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+
+    if (addToBagId && isAvailableForSale(item)) {
+      onAddToCart(item);
+      return;
+    }
+    handleOpenDetail(item);
+  }, [isCatalogLoading, jewelryList, onAddToCart]);
 
   // Toggle Like / Favorite with Firestore sync
   const toggleFavorite = (itemId: string, e: React.MouseEvent) => {
@@ -535,7 +614,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
     <SectionShell section="shop" className="catalog-view">
       <CollectionHero key={resolvedHeroVideoUrl} collection="shop" videoUrl={resolvedHeroVideoUrl}
         title={t(shopSettings.heroTitle.trim() || "Χειροποίητα κοσμήματα", "Handmade jewelry")}
-        description={t(shopSettings.heroSubtitle.trim(), "Handmade pieces with real flowers and resin.")} appearance={shopSettings.heroAppearance} />
+        description={t(shopSettings.heroSubtitle.trim(), "Necklaces, earrings and sets with real flowers preserved in clear resin.")} appearance={shopSettings.heroAppearance} />
 
       {shopSettings.announcementEnabled && shopSettings.announcementText && (
         <div className="bg-stone-900 px-4 py-3 text-center text-sm font-semibold text-white">
@@ -551,14 +630,23 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
         </div>
 
         {collections.length > 0 && (
-          <label className="gallery-collection catalog-sort">
-            <span>{t("Συλλογή", "Collection")}</span>
-            <select value={selectedCollection} onChange={event => setSelectedCollection(event.target.value)}>
-              <option value="">{t("Όλες οι συλλογές", "All collections")}</option>
-              {selectedCollection && !collections.includes(selectedCollection) && <option value={selectedCollection}>{localizedTerm(selectedCollection, locale)}</option>}
-              {collections.map(collection => <option key={collection} value={collection}>{localizedTerm(collection, locale)}</option>)}
-            </select>
-          </label>
+          <>
+            <label className="gallery-collection catalog-sort">
+              <span>{t("Συλλογή", "Collection")}</span>
+              <select value={selectedCollection} onChange={event => setSelectedCollection(event.target.value)}>
+                <option value="">{t("Όλες οι συλλογές", "All collections")}</option>
+                {selectedCollection && !collections.includes(selectedCollection) && <option value={selectedCollection}>{localizedTerm(selectedCollection, locale)}</option>}
+                {collections.map(collection => <option key={collection} value={collection}>{localizedTerm(collection, locale)}</option>)}
+              </select>
+            </label>
+            <nav aria-label={t("Επιλεγμένες κατηγορίες και συλλογές", "Featured categories and collections")} className="flex flex-wrap gap-x-4 gap-y-2 py-2">
+              {PUBLIC_SHOP_LANDINGS.map(landing => (
+                <a key={landing.slug} href={publicCollectionPath(locale, landing.slug)} className="text-xs text-stone-700 underline underline-offset-2">
+                  {locale === 'en' ? landing.labelEn : landing.labelEl}
+                </a>
+              ))}
+            </nav>
+          </>
         )}
         <details className="gallery-filters">
           <summary>{t("Φίλτρα και αναζήτηση", "Filters and search")}</summary>
@@ -1095,7 +1183,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
       )}
 
       {/* Official Customer Reviews & Social Proof */}
-      <VintedReviewsSection
+      <DeferredVintedReviewsSection
         theme={shopSettings.visualTheme}
       />
     </SectionShell>

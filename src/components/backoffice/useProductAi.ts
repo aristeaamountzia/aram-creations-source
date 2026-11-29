@@ -3,7 +3,7 @@ import { stockForSelectedStatus } from '../../lib/stock-edit';
 import { useState, useMemo } from 'react';
 import { requestBackofficeAi } from '../../lib/backoffice-ai-client';
 import { prepareAiImages } from '../../lib/ai-images';
-import { auth } from '../../firebase';
+import { auth } from '../../firebase-auth';
 import type { CatalogOptions } from './useCatalogOptions';
 import type { BackOfficeSharedState } from './backoffice-types';
 import type { ProductWorkspace } from './useProductWorkspace';

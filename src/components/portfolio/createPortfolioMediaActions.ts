@@ -5,7 +5,8 @@ import { doc, serverTimestamp, runTransaction } from 'firebase/firestore';
 import {
   deleteObject, getDownloadURL, ref, type StorageReference, uploadBytes, uploadBytesResumable
 } from 'firebase/storage';
-import { db, storage } from '../../firebase';
+import { db } from '../../firebase';
+import { storage } from '../../firebase-storage';
 import { ART_ITEMS } from '../../data';
 import { stageHistory } from '../../lib/catalog-history';
 import { replacePortfolioImage, portfolioMediaFields } from '../../lib/portfolio-record';

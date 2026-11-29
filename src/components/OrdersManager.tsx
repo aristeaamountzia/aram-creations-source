@@ -1,6 +1,6 @@
 import { CatalogControls } from './CatalogControls';
 import React, { useEffect, useState } from 'react';
-import { auth } from '../firebase';
+import { auth } from '../firebase-auth';
 import { notifyOperationSuccess, notifyOperationError } from '../lib/sound-notifications';
 import { allowedOrderTransitions, ORDER_STATUSES } from '../../server/orders-core';
 import { ExternalLink, CreditCard, RefreshCw, Send, ArrowLeft } from 'lucide-react';

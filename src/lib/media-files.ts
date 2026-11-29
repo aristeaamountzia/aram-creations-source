@@ -1,4 +1,4 @@
-import { auth } from '../firebase';
+import { auth } from '../firebase-auth';
 import { mediaFilename } from '../../server/media-path';
 
 const mediaSignal = (signal?: AbortSignal) => signal ? AbortSignal.any([signal, AbortSignal.timeout(120000)]) : AbortSignal.timeout(120000);

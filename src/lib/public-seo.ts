@@ -1,6 +1,7 @@
 import { localizedDescription, localizedName } from './public-copy';
+import { catalogLabelKey } from './catalog-labels';
 import { isAvailableForSale } from './stock-edit';
-import type { PublicLocale } from './public-locale';
+import { isPublicCollectionSlug, PUBLIC_SHOP_LANDINGS, publicCollectionPath, type PublicCollectionSlug, type PublicLocale } from './public-locale';
 
 export const SITE_URL = 'https://aramcreationsofficial.netlify.app';
 
@@ -56,6 +57,14 @@ function mediaUrls(item: PublicSeoItem, imageOnly = false) {
 const encodedId = (id: string) => encodeURIComponent(id);
 export const publicProductPath = (locale: PublicLocale, id: string) => `${locale === 'en' ? '/en' : ''}/product/${encodedId(id)}`;
 export const publicArtworkPath = (locale: PublicLocale, id: string) => `${locale === 'en' ? '/en' : ''}/portfolio/${encodedId(id)}`;
+function collectionLanding(slug: string) {
+  return PUBLIC_SHOP_LANDINGS.find(landing => landing.slug === slug);
+}
+
+export function matchesPublicSeoLanding(item: PublicSeoItem, slug: string) {
+  const landing = collectionLanding(slug);
+  return Boolean(landing && catalogLabelKey(String(item[landing.filterField] || '')) === catalogLabelKey(landing.filterValue));
+}
 
 export function publicContentRoute(pathname: string, routeId = '') {
   const parts = pathname.split('/').filter(Boolean);
@@ -63,6 +72,10 @@ export function publicContentRoute(pathname: string, routeId = '') {
   const locale: PublicLocale = parts[0] === 'en' ? 'en' : 'el';
   const offset = locale === 'en' ? 1 : 0;
   const section = parts[offset];
+  if (section === 'collection') {
+    const slug = parts[offset + 1] || routeId;
+    return isPublicCollectionSlug(slug) ? { resource: 'collection', id: slug, locale } : null;
+  }
   if (section !== 'product' && section !== 'portfolio') return null;
   let id = parts[offset + 1] || routeId;
   if (parts[offset + 1]) {
@@ -99,6 +112,11 @@ export function buildPublicSitemap({ products, artworks }: { products: PublicSeo
     const images = mediaUrls(item, true);
     pages.push(sitemapUrl(el, { el, en }, images), sitemapUrl(en, { el, en }, images));
   }
+  for (const landing of PUBLIC_SHOP_LANDINGS) {
+    if (!products.some(item => !item.isDeleted && !item.deletedAt && matchesPublicSeoLanding(item, landing.slug))) continue;
+    const el = publicCollectionPath('el', landing.slug), en = publicCollectionPath('en', landing.slug);
+    pages.push(sitemapUrl(el, { el, en }), sitemapUrl(en, { el, en }));
+  }
   return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${pages.join('')}</urlset>`;
 }
 
@@ -134,8 +152,95 @@ export function renderPublicProduct(item: PublicSeoItem, locale: PublicLocale) {
   const inStock = isAvailableForSale(item);
   const schema = { '@context': 'https://schema.org', '@type': 'Product', '@id': SITE_URL + path + '#product', name, description, image: images, sku: item.id, url: SITE_URL + path, offers: hasPrice ? { '@type': 'Offer', url: SITE_URL + path, priceCurrency: 'EUR', price: price.toFixed(2), availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', seller: { '@type': 'OnlineStore', name: 'Aram Creations', url: SITE_URL } } : undefined };
   const shopPath = locale === 'en' ? '/en/' : '/';
-  const body = `<a class="back" href="${shopPath}">${locale === 'en' ? '← Back to Shop' : '← Επιστροφή στο Shop'}</a><article class="card">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name)}">` : '<div aria-hidden="true"></div>'}<div><h1>${escapeHtml(name)}</h1>${description ? `<p>${escapeHtml(description)}</p>` : ''}${hasPrice ? `<p class="price">€${price.toFixed(2)}</p>` : ''}<a class="cta" href="${shopPath}">${locale === 'en' ? 'Browse Shop' : 'Περιήγηση στο Shop'}</a></div></article>${images.length > 1 ? `<div class="gallery">${images.slice(1).map(url => `<img src="${escapeHtml(url)}" alt="${escapeHtml(name)}">`).join('')}</div>` : ''}`;
+  const canAddToBag = inStock && hasPrice;
+  const itemPath = `${shopPath}?${canAddToBag ? 'addToBag' : 'product'}=${encodeURIComponent(item.id)}`;
+  const actionText = canAddToBag
+    ? (locale === 'en' ? 'Add to bag' : 'Προσθήκη στην τσάντα')
+    : (locale === 'en' ? 'View item in shop' : 'Προβολή στο Shop');
+  const body = `<a class="back" href="${shopPath}">${locale === 'en' ? '← Back to Shop' : '← Επιστροφή στο Shop'}</a><article class="card">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name)}">` : '<div aria-hidden="true"></div>'}<div><h1>${escapeHtml(name)}</h1>${description ? `<p>${escapeHtml(description)}</p>` : ''}${hasPrice ? `<p class="price">€${price.toFixed(2)}</p>` : ''}<a class="cta" href="${escapeHtml(itemPath)}">${actionText}</a></div></article>${images.length > 1 ? `<div class="gallery">${images.slice(1).map(url => `<img src="${escapeHtml(url)}" alt="${escapeHtml(name)}">`).join('')}</div>` : ''}`;
   return htmlPage({ locale, path, title: `${name} | Aram Creations`, description: description || name, image, imageAlt: name, schema, body, type: 'product' });
+}
+
+const collectionCopy: Record<string, { titleEl: string; titleEn: string; descriptionEl: string; descriptionEn: string }> = {
+  'real-flowers': {
+    titleEl: 'Κοσμήματα με Αληθινά Άνθη | Aram Creations', titleEn: 'Real Flower Jewelry | Aram Creations',
+    descriptionEl: 'Ανακάλυψε χειροποίητα κολιέ, σκουλαρίκια και άλλα κοσμήματα με αληθινά άνθη. Δες τις φωτογραφίες, τις λεπτομέρειες και τη διαθεσιμότητα κάθε δημιουργίας.',
+    descriptionEn: 'Explore handmade necklaces, earrings, and other jewelry featuring real flowers. Open each piece for its photos, details, and current availability.',
+  },
+  butterflies: {
+    titleEl: 'Χειροποίητα Κοσμήματα με Πεταλούδες | Aram Creations', titleEn: 'Butterfly Jewelry | Aram Creations',
+    descriptionEl: 'Δες χειροποίητα κοσμήματα με σχέδια πεταλούδας και άνοιξε κάθε δημιουργία για φωτογραφίες και λεπτομέρειες.',
+    descriptionEn: 'Browse handmade jewelry with butterfly designs. Open each piece to see its photos and details.',
+  },
+  vintage: {
+    titleEl: 'Vintage Χειροποίητα Κοσμήματα | Aram Creations', titleEn: 'Vintage Handmade Jewelry | Aram Creations',
+    descriptionEl: 'Ανακάλυψε τη συλλογή vintage κοσμημάτων και δες τις φωτογραφίες, την περιγραφή και τη διαθεσιμότητα κάθε κομματιού.',
+    descriptionEn: 'Explore the vintage jewelry collection and check each piece for photos, description, and current availability.',
+  },
+  'custom-made': {
+    titleEl: 'Χειροποίητα Κοσμήματα κατά Παραγγελία | Aram Creations', titleEn: 'Custom Handmade Jewelry | Aram Creations',
+    descriptionEl: 'Δες δημιουργίες κατά παραγγελία και επικοινώνησε με το ατελιέ για να συζητήσεις μια ιδέα ή ένα προσωποποιημένο έργο.',
+    descriptionEn: 'Explore made-to-order work and contact the atelier to discuss a custom idea or project.',
+  },
+  'laser-cut-wood': {
+    titleEl: 'Ξύλινες Δημιουργίες Laser Cut | Aram Creations', titleEn: 'Laser-Cut Wood Creations | Aram Creations',
+    descriptionEl: 'Ανακάλυψε ξύλινες δημιουργίες με κοπή laser. Κάθε σελίδα προϊόντος περιλαμβάνει φωτογραφίες και διαθέσιμες λεπτομέρειες.',
+    descriptionEn: 'Explore wooden creations made with laser cutting. Each product page includes photos and available details.',
+  },
+  '3d-printed': {
+    titleEl: 'Δημιουργίες 3D Εκτύπωσης | Aram Creations', titleEn: '3D-Printed Creations | Aram Creations',
+    descriptionEl: 'Δες επιλεγμένες δημιουργίες 3D εκτύπωσης και άνοιξε κάθε προϊόν για φωτογραφίες και διαθέσιμες πληροφορίες.',
+    descriptionEn: 'Browse selected 3D-printed creations and open each product for photos and available details.',
+  },
+  necklaces: {
+    titleEl: 'Χειροποίητα Κολιέ | Aram Creations', titleEn: 'Handmade Necklaces | Aram Creations',
+    descriptionEl: 'Ανακάλυψε χειροποίητα κολιέ με αληθινά άνθη, ρητίνη, vintage σχέδια και άλλα υλικά. Δες φωτογραφίες, λεπτομέρειες και διαθεσιμότητα ανά κομμάτι.',
+    descriptionEn: 'Explore handmade necklaces with real flowers, resin, vintage designs, and other materials. Check each piece for photos, details, and current availability.',
+  },
+  earrings: {
+    titleEl: 'Χειροποίητα Σκουλαρίκια | Aram Creations', titleEn: 'Handmade Earrings | Aram Creations',
+    descriptionEl: 'Δες χειροποίητα σκουλαρίκια με αληθινά άνθη, πεταλούδες, vintage σχέδια και άλλες δημιουργίες. Κάθε προϊόν έχει φωτογραφίες και διαθέσιμες λεπτομέρειες.',
+    descriptionEn: 'Browse handmade earrings featuring real flowers, butterflies, vintage designs, and other styles. Each product page includes photos and available details.',
+  },
+};
+
+export function renderPublicCollection(items: PublicSeoItem[], locale: PublicLocale, slug: PublicCollectionSlug) {
+  const landing = collectionLanding(slug);
+  const copy = collectionCopy[slug];
+  if (!landing || !copy) return '';
+  const path = publicCollectionPath(locale, slug);
+  const title = locale === 'en' ? copy.titleEn : copy.titleEl;
+  const description = locale === 'en' ? copy.descriptionEn : copy.descriptionEl;
+  const products = items
+    .filter(item => item.id && !item.isDeleted && !item.deletedAt && matchesPublicSeoLanding(item, slug))
+    .sort((a, b) => Number(!isAvailableForSale(a)) - Number(!isAvailableForSale(b)) || localizedName(a, locale).localeCompare(localizedName(b, locale), locale))
+    .slice(0, 12);
+  const itemList = products.map((item, index) => {
+    const name = localizedName(item, locale) || (locale === 'en' ? 'Handmade jewelry' : 'Χειροποίητο κόσμημα');
+    const url = SITE_URL + publicProductPath(locale, item.id);
+    return { '@type': 'ListItem', position: index + 1, url, name };
+  });
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: title,
+    description,
+    url: SITE_URL + path,
+    inLanguage: locale === 'en' ? 'en' : 'el',
+    mainEntity: { '@type': 'ItemList', itemListElement: itemList },
+  };
+  const shopPath = locale === 'en' ? '/en/' : '/';
+  const collectionPath = `${shopPath}?${landing.filterField}=${encodeURIComponent(landing.filterValue)}`;
+  const cards = products.map(item => {
+    const name = localizedName(item, locale) || (locale === 'en' ? 'Handmade jewelry' : 'Χειροποίητο κόσμημα');
+    const image = mediaUrls(item, true)[0];
+    const price = Number(item.price);
+    const priceText = Number.isFinite(price) && price >= 0 ? `<p>${new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'el-GR', { style: 'currency', currency: 'EUR' }).format(price)}</p>` : '';
+    return `<li><a href="${escapeHtml(publicProductPath(locale, item.id))}" style="display:block;padding:.75rem;border:1px solid #e4e4e4;border-radius:.75rem;background:#fff;text-decoration:none">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name)}" loading="lazy" decoding="async" style="width:100%;height:14rem;object-fit:cover;border-radius:.5rem">` : ''}<h2 style="font-size:1rem;line-height:1.35;margin:.75rem 0 .25rem">${escapeHtml(name)}</h2>${priceText}</a></li>`;
+  }).join('');
+  const body = `<a class="back" href="${shopPath}">${locale === 'en' ? '← Back to Shop' : '← Επιστροφή στο Shop'}</a><h1>${escapeHtml(title.replace(' | Aram Creations', ''))}</h1><p style="max-width:48rem;line-height:1.7;color:#555">${escapeHtml(description)}</p><a class="cta" href="${escapeHtml(collectionPath)}">${locale === 'en' ? 'Shop the full collection' : 'Δες όλη τη συλλογή'}</a><ul style="list-style:none;padding:0;margin:2rem 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:1rem">${cards}</ul>`;
+  const image = products.map(item => mediaUrls(item, true)[0]).find(Boolean) || '/assets/hero/shop-hero-v1.jpg';
+  return htmlPage({ locale, path, title, description, image, imageAlt: title, schema, body });
 }
 
 export function renderPublicArtwork(item: PublicSeoItem, locale: PublicLocale) {

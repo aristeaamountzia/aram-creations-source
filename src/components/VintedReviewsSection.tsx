@@ -15,6 +15,7 @@ import { VintedReview, VintedReviewsStats, VintedReviewsPayload } from '../types
 interface VintedReviewsSectionProps {
   className?: string;
   theme?: import('../lib/design-studio').VisualTheme;
+  sectionId?: string;
 }
 
 // Fallback dataset guarantees zero layout shift while Firestore/API connects
@@ -124,6 +125,7 @@ const INITIAL_REVIEWS: VintedReview[] = [
 
 export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
   className = '',
+  sectionId = 'customer-reviews',
 }) => {
   const { locale, t } = usePublicLanguage();
   const [stats, setStats] = useState<VintedReviewsStats>(INITIAL_STATS);
@@ -188,7 +190,7 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
 
   return (
     <section
-      id="customer-reviews"
+      id={sectionId}
       tabIndex={-1}
       aria-label={t("Αξιολογήσεις", "Reviews")}
       className={`scroll-mt-20 py-14 sm:py-20 border-t border-stone-200/80 transition-colors ${className}`}

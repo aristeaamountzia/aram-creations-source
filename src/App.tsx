@@ -497,6 +497,7 @@ const Site: React.FC = () => {
           <nav className="studio-footer-social" aria-label={t("Κοινωνικά δίκτυα", "Social media")}>
             <a href="https://www.instagram.com/aram.creations/">Instagram</a>
             <a href="https://www.vinted.gr/member/231329281">Vinted</a>
+            <a href="https://www.jamjar.gr/store/aRaM">Jamjar</a>
             <a href="https://www.tiktok.com/@aram.creations">TikTok</a>
             <a href="https://www.facebook.com/share/1DmHHwXCMC/">Facebook</a>
             <a href="https://linktr.ee/aristeaamnt">{t("Όλα τα κανάλια", "All links")}</a>

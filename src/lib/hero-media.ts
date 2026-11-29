@@ -53,16 +53,21 @@ export interface HeroSnapshot {
 
 export const FALLBACK_HERO_SNAPSHOT: HeroSnapshot = {
   heroTitle: 'Χειροποίητα κοσμήματα',
-  heroSubtitle: 'Χειροποίητες δημιουργίες με αληθινά άνθη και ρητίνη.',
+  heroSubtitle: 'Κολιέ, σκουλαρίκια και σετ με αληθινά άνθη διατηρημένα σε διάφανη ρητίνη.',
   heroTitleSize: 'text-3xl md:text-4xl',
   heroVideoUrl: SHOP_HERO_VIDEO_PATH,
   portfolioHeroVideoUrl: TRANSCODED_HERO_H264_PATH,
 };
 
 export function shopHeroCopy(title?: string, subtitle?: string) {
+  const normalizedSubtitle = subtitle?.trim();
   return {
     heroTitle: !title?.trim() || ['Χειροποίητες Δημιουργίες', 'Χειροποίητα κοσμήματα & μοναδικές δημιουργίες'].includes(title.trim()) ? FALLBACK_HERO_SNAPSHOT.heroTitle : title,
-    heroSubtitle: subtitle === undefined || /χάλκιν[οό] σύρμα|σύρμα χαλκού|copper[ -]+wire/i.test(subtitle) || subtitle.trim() === 'Μοναδικές δημιουργίες από μια μεγάλη γκάμα υλικών και τεχνικών. Κάθε κομμάτι είναι φτιαγμένο στο χέρι με αγάπη.' ? FALLBACK_HERO_SNAPSHOT.heroSubtitle : subtitle,
+    heroSubtitle: subtitle === undefined
+      || /χάλκιν[οό] σύρμα|σύρμα χαλκού|copper[ -]+wire/i.test(subtitle)
+      || normalizedSubtitle === 'Μοναδικές δημιουργίες από μια μεγάλη γκάμα υλικών και τεχνικών. Κάθε κομμάτι είναι φτιαγμένο στο χέρι με αγάπη.'
+      || normalizedSubtitle === 'Κοσμήματα με αληθινά άνθη σε ρητίνη και άλλα.'
+      ? FALLBACK_HERO_SNAPSHOT.heroSubtitle : subtitle,
   };
 }
 

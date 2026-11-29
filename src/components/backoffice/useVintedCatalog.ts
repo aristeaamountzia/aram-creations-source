@@ -5,7 +5,8 @@ import { notifyOperationSuccess, notifyOperationError } from '../../lib/sound-no
 import { validateMediaFile, verifyStoredMedia } from '../../lib/media-validation';
 import { vintedSourceUrl } from '../../lib/vinted-refresh';
 import { findVintedImportDuplicate } from '../../lib/vinted-import';
-import { db, storage } from '../../firebase';
+import { db } from '../../firebase';
+import { storage } from '../../firebase-storage';
 import { serverTimestamp } from 'firebase/firestore';
 import { ref as firebaseRef, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
 import type { BackOfficeSharedState } from './backoffice-types';

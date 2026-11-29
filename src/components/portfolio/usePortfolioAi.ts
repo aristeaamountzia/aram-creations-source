@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { hasPortfolioAiContext, portfolioContextMessage } from '../../lib/portfolio-ai-context';
 import { requestBackofficeAi } from '../../lib/backoffice-ai-client';
 import { prepareAiImages } from '../../lib/ai-images';
-import { auth } from '../../firebase';
+import { auth } from '../../firebase-auth';
 
 import type { PortfolioWorkspace } from './usePortfolioWorkspace';
 import type { PortfolioCatalog } from './usePortfolioCatalog';
