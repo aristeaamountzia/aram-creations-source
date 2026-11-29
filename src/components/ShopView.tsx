@@ -5,6 +5,7 @@ import { usePublicLanguage } from "../lib/use-public-language";
 import { CollectionHero } from './content/CollectionHero';
 import { ImageLightbox } from './ImageLightbox';
 import { compareSoldLast, inventoryLabel, isAvailableForSale, isSoldItem } from '../lib/stock-edit';
+import { compareShopPrice } from '../lib/shop-price-sort';
 import { VintedReviewsSection } from './VintedReviewsSection';
 import { ContentCard } from './content/ContentCard';
 import { DetailView } from './content/DetailView';
@@ -461,10 +462,10 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
     }).sort((a, b) => {
       const availabilityOrder = compareSoldLast(a, b);
       if (sortBy === 'price-asc') {
-        return (Number(a.price) || 0) - (Number(b.price) || 0) || availabilityOrder;
+        return compareShopPrice(a, b, 'asc');
       }
       if (sortBy === 'price-desc') {
-        return (Number(b.price) || 0) - (Number(a.price) || 0) || availabilityOrder;
+        return compareShopPrice(a, b, 'desc');
       }
       if (sortBy === 'popular') return getItemLikes(b) - getItemLikes(a) || availabilityOrder;
       if (sortBy === 'views') return getItemViews(b) - getItemViews(a) || availabilityOrder;

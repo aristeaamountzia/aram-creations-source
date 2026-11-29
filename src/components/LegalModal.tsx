@@ -1,6 +1,7 @@
 import { usePublicLanguage } from "../lib/use-public-language";
 import React from 'react';
 import { useDialogKeyboard } from '../lib/use-dialog-keyboard';
+import { normalizeShippingSettings, type ShippingSettings } from '../lib/shipping';
 import { X, ShieldCheck, FileText, RotateCcw, Truck, Sparkles, CheckCircle2 } from 'lucide-react';
 
 export type LegalPolicyType = 'terms' | 'privacy' | 'returns' | null;
@@ -9,14 +10,18 @@ interface LegalModalProps {
   type: LegalPolicyType;
   onClose: () => void;
   onSelectType?: (type: LegalPolicyType) => void;
+  shippingSettings?: Partial<ShippingSettings>;
 }
 
 export const LegalModal: React.FC<LegalModalProps> = ({
   type,
   onClose,
   onSelectType,
+  shippingSettings,
 }) => {
-  const { t } = usePublicLanguage();
+  const { locale, t } = usePublicLanguage();
+  const shipping = normalizeShippingSettings(shippingSettings);
+  const formatPrice = (value: number) => new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'el-GR', { style: 'currency', currency: 'EUR' }).format(value);
   const dialog = useDialogKeyboard(Boolean(type), onClose);
   if (!type) return null;
 
@@ -204,8 +209,8 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                       <Truck className="w-3.5 h-3.5 text-stone-800" />
                       <span>BOX NOW Locker 24/7</span>
                     </div>
-                    <p className="text-[11px] text-stone-600">{t("Βασικό κόστος από 2,50 € • Παραλαβή 24/7 σε θυρίδα της επιλογής σας σε όλη την Ελλάδα.", "From €2.50 · Pick up 24/7 at a locker of your choice in Greece.")}</p>
-                    <p className="text-[11px] font-bold text-emerald-700">{t("Δωρεάν για παραγγελίες από 45,00 € και άνω.", "Free for orders of €45.00 or more.")}</p>
+                    <p className="text-[11px] text-stone-600">{shipping.boxnowPrice === 0 ? t("Δωρεάν αποστολή • Παραλαβή 24/7 σε θυρίδα της επιλογής σας σε όλη την Ελλάδα.", "Free delivery · Pick up 24/7 at a locker of your choice in Greece.") : t(`Βασικό κόστος ${formatPrice(shipping.boxnowPrice)} • Παραλαβή 24/7 σε θυρίδα της επιλογής σας σε όλη την Ελλάδα.`, `Base rate ${formatPrice(shipping.boxnowPrice)} · Pick up 24/7 at a locker of your choice in Greece.`)}</p>
+                    {shipping.boxnowFreeThreshold > 0 && <p className="text-[11px] font-bold text-emerald-700">{t(`Δωρεάν για παραγγελίες από ${formatPrice(shipping.boxnowFreeThreshold)} και άνω.`, `Free for orders of ${formatPrice(shipping.boxnowFreeThreshold)} or more.`)}</p>}
                   </div>
 
                   <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-1">
@@ -213,8 +218,8 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                       <Truck className="w-3.5 h-3.5 text-stone-800" />
                       <span>Courier (ACS / Speedex)</span>
                     </div>
-                    <p className="text-[11px] text-stone-600">{t("Βασικό κόστος από 4,00 € • Παράδοση στην πόρτα σας.", "From €4.00 · Delivery to your door.")}</p>
-                    <p className="text-[11px] font-bold text-emerald-700">{t("Δωρεάν για παραγγελίες από 50,00 € και άνω.", "Free for orders of €50.00 or more.")}</p>
+                    <p className="text-[11px] text-stone-600">{shipping.courierPrice === 0 ? t("Δωρεάν παράδοση στην πόρτα σας.", "Free delivery to your door.") : t(`Βασικό κόστος ${formatPrice(shipping.courierPrice)} • Παράδοση στην πόρτα σας.`, `Base rate ${formatPrice(shipping.courierPrice)} · Delivery to your door.`)}</p>
+                    {shipping.courierFreeThreshold > 0 && <p className="text-[11px] font-bold text-emerald-700">{t(`Δωρεάν για παραγγελίες από ${formatPrice(shipping.courierFreeThreshold)} και άνω.`, `Free for orders of ${formatPrice(shipping.courierFreeThreshold)} or more.`)}</p>}
                   </div>
                 </div>
                 <p className="text-[11px] text-stone-500 pt-1 leading-relaxed">{t("*Τα αναγραφόμενα κόστη αφορούν βασικές διαστάσεις δεμάτων/θυρίδων. Για ογκώδη αντικείμενα ή μεγαλύτερες θυρίδες, τα κόστη διαμορφώνονται αντίστοιχα κατά την ολοκλήρωση της παραγγελίας.", "*These rates apply to standard parcels and lockers. Larger items or lockers may change the cost shown at checkout.")}</p>

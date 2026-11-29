@@ -406,6 +406,7 @@ const Site: React.FC = () => {
         type={legalModalType}
         onClose={closeLegalModal}
         onSelectType={setLegalModalType}
+        shippingSettings={shopSettingsData.shippingSettings}
       />
 
       {/* Contact Artist Modal */}
