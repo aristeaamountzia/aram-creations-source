@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { prepareAiImages } from '../src/lib/ai-images';
 import { loadMediaImage } from '../src/lib/media-files';
-import { auth } from '../src/firebase';
+import { auth } from '../src/firebase-auth';
 
 test('AI reads stored Firebase images through the authenticated same-origin endpoint', async t => {
   for (const [target, key, value] of [

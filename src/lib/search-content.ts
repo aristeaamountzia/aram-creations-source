@@ -23,7 +23,7 @@ export const searchPages = {
 };
 
 const englishPages = {
-  shop: { title: 'Handmade Jewelry with Real Flowers | Aram Creations', heading: 'Handmade jewelry', description: 'Handmade necklaces, earrings and sets with real flowers in resin. Explore the jewelry collection, custom-made work and the Aram Creations portfolio. Created in the studio in Volos, Greece.', imageAlt: 'Handmade jewelry by Aram Creations' },
+  shop: { title: 'Handmade Jewelry with Real Flowers | Aram Creations', heading: 'Handmade jewelry', description: 'Handmade necklaces, earrings and sets with real flowers preserved in clear resin. Explore the jewelry collection and custom-made pieces from Aram Creations.', imageAlt: 'Handmade jewelry by Aram Creations' },
   portfolio: { title: 'Handmade Jewelry & Art Portfolio | Aram Creations', heading: 'Portfolio', description: 'Explore sculpture, drawing, photography, and digital work in the Aram Creations portfolio.', imageAlt: 'Work from the Aram Creations portfolio' },
 };
 

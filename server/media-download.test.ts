@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mediaResponse, downloadMedia } from '../src/lib/media-files';
 import { exportProject } from '../src/lib/project-export';
 import { createRequire } from 'node:module';
-import { auth } from '../src/firebase';
+import { auth } from '../src/firebase-auth';
 const require = createRequire(import.meta.url);
 const JSZip = createRequire(require.resolve('exceljs'))('jszip');
 const bytes = new Uint8Array([71, 73, 70, 56, 57, 97]);
