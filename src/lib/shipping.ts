@@ -1,3 +1,5 @@
+import { moneyFromCents, moneyToCents } from './money';
+
 export interface ShippingSettings {
   boxnowPrice: number;
   boxnowFreeThreshold: number;
@@ -13,9 +15,8 @@ export const DEFAULT_SHIPPING_SETTINGS: ShippingSettings = {
 
 export function normalizeShippingSettings(raw?: Partial<ShippingSettings> | null): ShippingSettings {
   const amount = (value: unknown, fallback: number) => {
-    if (value == null || value === '') return fallback;
-    const parsed = Number(value);
-    return Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed * 100) / 100 : fallback;
+    const cents = moneyToCents(value);
+    return Number.isSafeInteger(cents) && cents >= 0 ? moneyFromCents(cents) : fallback;
   };
   return {
     boxnowPrice: amount(raw?.boxnowPrice, DEFAULT_SHIPPING_SETTINGS.boxnowPrice),

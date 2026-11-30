@@ -1,4 +1,5 @@
 import { publicPath, type PublicLocale } from '../src/lib/public-locale';
+import { moneyToCents } from '../src/lib/money';
 import { OrderError } from './orders-core';
 
 interface StripeSessionItem {
@@ -30,6 +31,11 @@ export async function createStripeCheckoutSession(params: CreateSessionParams): 
   if (!secretKey) {
     throw new OrderError('Η πληρωμή μέσω Stripe δεν είναι διαθέσιμη αυτή τη στιγμή (απαιτείται κλειδί API).', 503);
   }
+  const lineItemCents = params.items.map(item => moneyToCents(item.price));
+  const shippingCents = moneyToCents(params.shippingCost);
+  if (lineItemCents.some(cents => !Number.isSafeInteger(cents) || cents <= 0) || !Number.isSafeInteger(shippingCents) || shippingCents < 0) {
+    throw new OrderError('Το σύνολο πληρωμής δεν είναι έγκυρο.', 409);
+  }
 
   const rawOrigin = (params.origin || process.env.PUBLIC_SITE_URL || process.env.URL || 'https://aramcreationsofficial.netlify.app').trim().replace(/\/$/, '');
   const baseOrigin = rawOrigin || 'https://aramcreationsofficial.netlify.app';
@@ -51,7 +57,7 @@ export async function createStripeCheckoutSession(params: CreateSessionParams): 
   // Line items
   params.items.forEach((item, index) => {
     body.append(`line_items[${index}][price_data][currency]`, 'eur');
-    body.append(`line_items[${index}][price_data][unit_amount]`, String(Math.round(item.price * 100)));
+    body.append(`line_items[${index}][price_data][unit_amount]`, String(lineItemCents[index]));
     body.append(`line_items[${index}][price_data][product_data][name]`, item.name);
     if (item.imageUrl && item.imageUrl.startsWith('http')) {
       body.append(`line_items[${index}][price_data][product_data][images][0]`, item.imageUrl);
@@ -64,7 +70,7 @@ export async function createStripeCheckoutSession(params: CreateSessionParams): 
     const sIndex = params.items.length;
     const shippingLabel = SHIPPING_LABELS[params.shippingMethod] || (locale === 'en' ? 'Delivery' : 'Μεταφορικά');
     body.append(`line_items[${sIndex}][price_data][currency]`, 'eur');
-    body.append(`line_items[${sIndex}][price_data][unit_amount]`, String(Math.round(params.shippingCost * 100)));
+    body.append(`line_items[${sIndex}][price_data][unit_amount]`, String(shippingCents));
     body.append(`line_items[${sIndex}][price_data][product_data][name]`, `${locale === 'en' ? 'Shipping' : 'Έξοδα Αποστολής'} (${shippingLabel})`);
     body.append(`line_items[${sIndex}][quantity]`, '1');
   }

@@ -1,9 +1,10 @@
 import { catalogLabelKey, colorKey } from '../../lib/catalog-labels';
-import { isAvailableItem, isUnavailableItem, getEffectiveQty } from './catalog-config';
-import { compareSoldLast, inventoryStock, isArchivedJewelry, isSoldItem } from '../../lib/stock-edit';
+import { compareSoldLast, isArchivedJewelry, isSoldItem } from '../../lib/stock-edit';
+import { isAvailableItem, isUnavailableItem } from './catalog-config';
 import { useState, useMemo } from 'react';
 import { ART_ITEMS } from '../../data';
 import type { BackOfficeSharedState } from './backoffice-types';
+import { calculateDashboardStats } from './catalog-stats';
 
 type CatalogFiltersDependencies = Pick<BackOfficeSharedState, 'activeCollection' | 'jewelryList'>;
 
@@ -25,27 +26,7 @@ export function useCatalogFilters(dependencies: CatalogFiltersDependencies) {
         return true;
     };
 
-    const getStatsQuantity = (item) => {
-        if (statsFilter === 'available') return inventoryStock(item);
-        if (statsFilter === 'sold') return getEffectiveQty(item);
-        return getEffectiveQty(item);
-    };
-
-    const dashboardStats = useMemo(() => {
-        let count = 0;
-        let value = 0;
-        let profit = 0;
-
-        jewelryList.forEach(item => {
-            if (isArchivedJewelry(item) || !getStatsSegment(item)) return;
-            const qty = getStatsQuantity(item);
-            count += qty;
-            value += (Number(item.price || 0)) * qty;
-            profit += (Number(item.price || 0) - Number(item.cost || 0)) * qty;
-        });
-
-        return { count, value, profit };
-    }, [jewelryList, statsFilter]);
+    const dashboardStats = useMemo(() => calculateDashboardStats(jewelryList, statsFilter), [jewelryList, statsFilter]);
 
     const statsCopy = {
         available: { count: 'Διαθεσιμο Αποθεμα', value: 'Αξια Αποθεματος', profit: 'Εκτιμωμενο Κερδος' },

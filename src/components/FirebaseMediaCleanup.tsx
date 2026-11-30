@@ -4,6 +4,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  getDocsFromServer,
   runTransaction
 } from 'firebase/firestore';
 import {
@@ -118,7 +119,6 @@ export function FirebaseMediaCleanup({
   const [cleanOrphans, setCleanOrphans] = useState(false);
   const [cleanDocReferences, setCleanDocReferences] = useState(false);
   const [selectedPaths, setSelectedPaths] = useState<Set<string>>(new Set());
-  const [protectHistoryFiles, setProtectHistoryFiles] = useState(true);
   const [selectedDuplicateVintedDocIds, setSelectedDuplicateVintedDocIds] = useState<Set<string>>(
     new Set()
   );
@@ -129,15 +129,13 @@ export function FirebaseMediaCleanup({
     if (!storageFiles || !firestoreDocs) return null;
     return buildFirebaseMediaCleanupPlan(storageFiles, firestoreDocs, {
       includeDuplicateVintedDocIdsToDelete: selectedDuplicateVintedDocIds,
-      protectedHistoryPaths,
-      protectHistoryFiles
+      protectedHistoryPaths
     });
   }, [
     storageFiles,
     firestoreDocs,
     selectedDuplicateVintedDocIds,
-    protectedHistoryPaths,
-    protectHistoryFiles
+    protectedHistoryPaths
   ]);
 
   const startScan = async () => {
@@ -217,6 +215,7 @@ export function FirebaseMediaCleanup({
           id: 'shop',
           collection: 'settings',
           title: 'Ρυθμίσεις Καταστήματος & Portfolio Hero',
+          heroImageUrl: typeof data.heroImageUrl === 'string' ? data.heroImageUrl : undefined,
           heroVideoUrl: typeof data.heroVideoUrl === 'string' ? data.heroVideoUrl : undefined,
           portfolioHeroVideoUrl:
             typeof data.portfolioHeroVideoUrl === 'string'
@@ -363,8 +362,7 @@ export function FirebaseMediaCleanup({
       // Recompute plan with any freshly fetched canonical downloadUrls
       const activePlan = buildFirebaseMediaCleanupPlan(storageFiles, firestoreDocs, {
         includeDuplicateVintedDocIdsToDelete: selectedDuplicateVintedDocIds,
-        protectedHistoryPaths,
-        protectHistoryFiles
+        protectedHistoryPaths
       });
 
       const docUpdatesToRun = cleanDocReferences ? activePlan.documentUpdates : [];
@@ -459,16 +457,13 @@ export function FirebaseMediaCleanup({
       // Never delete a referenced file merely because "rewrite links" is unchecked.
       const protectedNow = new Set<string>();
       for (const name of ['jewelry', 'portfolio', 'settings', 'shopCatalog']) {
-        const current = await getDocs(collection(db, name));
+        const current = await getDocsFromServer(collection(db, name));
         current.forEach(record => extractAllStoragePathsDeep(record.data(), protectedNow));
       }
-      const historyNow = await getDocs(collection(db, 'catalogHistory'));
+      const historyNow = await getDocsFromServer(collection(db, 'catalogHistory'));
       for (const record of historyNow.docs) {
         const entry = record.data();
-        // New Undo entries are protected even when older history protection is disabled.
-        if (protectHistoryFiles || !protectedHistoryPaths.size || !entry.timestamp || Date.parse(entry.timestamp) >= executionStartedAt) {
-          extractAllStoragePathsDeep(await loadHistory(db, entry.parts ? { ...entry, cloudId: record.id } : entry), protectedNow);
-        }
+        extractAllStoragePathsDeep(await loadHistory(db, entry.parts ? { ...entry, cloudId: record.id } : entry), protectedNow);
       }
       try {
         extractAllStoragePathsDeep(JSON.parse(localStorage.getItem('aram_draft') || 'null'), protectedNow);
@@ -543,7 +538,7 @@ export function FirebaseMediaCleanup({
       setFirestoreDocs(prev => {
         if (!prev) return null;
         return prev
-          .filter(d => !selectedDuplicateVintedDocIds.has(d.id))
+          .filter(d => d.collection !== 'jewelry' || !selectedDuplicateVintedDocIds.has(d.id))
           .map(d => {
             const upd = docUpdatesToRun.find(
               u => u.id === d.id && u.collection === d.collection
@@ -834,22 +829,9 @@ export function FirebaseMediaCleanup({
                       Επιλογές Ασφαλούς Καθαρισμού
                     </h3>
 
-                    <label className="flex items-start gap-2.5 cursor-pointer text-xs text-stone-800">
-                      <input
-                        type="checkbox"
-                        checked={protectHistoryFiles}
-                        onChange={e => setProtectHistoryFiles(e.target.checked)}
-                        className="mt-0.5"
-                      />
-                      <div>
-                        <span className="font-semibold text-emerald-900">
-                          Προστασία αρχείων Ιστορικού (Undo/Redo) & Πρόχειρων ({plan.historyProtectedFiles.length} αρχεία • {formatBytes(plan.historyProtectedBytes)}) — Συνιστάται
-                        </span>
-                        <p className="text-stone-500 text-[11px]">
-                          Κρατάει ασφαλή όσα αρχεία δεν εμφανίζονται σε ενεργό προϊόν σήμερα αλλά αναφέρονται στο Ιστορικό Εκδόσεων, ώστε αν πατήσεις Undo ή Επαναφορά Ιστορικού να υπάρχουν όλες οι παλιές φωτογραφίες.
-                        </p>
-                      </div>
-                    </label>
+                    <p className="text-xs text-stone-700">
+                      Τα αρχεία του ιστορικού και των πρόχειρων προστατεύονται ({plan.historyProtectedFiles.length} αρχεία • {formatBytes(plan.historyProtectedBytes)}).
+                    </p>
 
                     <label className="flex items-start gap-2.5 cursor-pointer text-xs text-stone-800">
                       <input

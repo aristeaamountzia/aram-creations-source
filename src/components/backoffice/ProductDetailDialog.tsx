@@ -5,6 +5,7 @@ import { sanitizeVintedDescription as stripVintedCondition } from '../../lib/vin
 import { inventoryLabel, inventoryStock } from '../../lib/stock-edit';
 import { useDialogKeyboard } from '../../lib/use-dialog-keyboard';
 import { MediaDownload } from '../MediaDownload';
+import { formatMoney, moneyFromCents, moneyToCents } from '../../lib/money';
 import type { ProductWorkspace } from './useProductWorkspace';
 import type { CatalogOptions } from './useCatalogOptions';
 import type { ProductActions } from './createProductActions';
@@ -25,6 +26,11 @@ export function ProductDetailDialog(props: ProductDetailDialogProps) {
     const close = () => setIsDetailOpen(false);
     const dialog = useDialogKeyboard(Boolean(isDetailOpen && currentItem), close);
     if (!(isDetailOpen && currentItem)) return null;
+    const priceCents = moneyToCents(currentItem.price);
+    const costCents = moneyToCents(currentItem.cost);
+    const estimatedProfit = Number.isFinite(priceCents) && priceCents >= 0 && Number.isFinite(costCents) && costCents > 0
+        ? moneyFromCents(priceCents - costCents)
+        : null;
 
     return (
         <div
@@ -108,15 +114,15 @@ export function ProductDetailDialog(props: ProductDetailDialogProps) {
                     <div className="grid grid-cols-2 gap-4 mb-6 p-4 bg-emerald-50/50 rounded-xl border border-emerald-100">
                         <div>
                             <p className="text-[10px] uppercase font-bold text-stone-500 mb-1">Τιμη Πωλησης</p>
-                            <p className="text-xl font-black text-emerald-800">{currentItem.price ? `${currentItem.price}€` : '-'}</p>
+                            <p className="text-xl font-black text-emerald-800">{Number.isFinite(priceCents) && priceCents >= 0 ? `${formatMoney(currentItem.price)}€` : '-'}</p>
                         </div>
                         <div>
                             <p className="text-[10px] uppercase font-bold text-stone-500 mb-1">Εκτιμωμενο Κερδος</p>
                             <p className="text-xl font-black text-emerald-600">
-                                {(currentItem.price && currentItem.cost) ? `${(currentItem.price - currentItem.cost).toFixed(2)}€` : '-'}
+                                {estimatedProfit === null ? '-' : `${estimatedProfit.toFixed(2)}€`}
                             </p>
                         </div>
-                        {currentItem.cost > 0 && <div className="col-span-2 text-[10px] text-stone-500 font-medium mt-[-5px]">Κόστος υλικών: {currentItem.cost}€</div>}
+                        {Number.isFinite(costCents) && costCents > 0 && <div className="col-span-2 text-[10px] text-stone-500 font-medium mt-[-5px]">Κόστος υλικών: {formatMoney(currentItem.cost)}€</div>}
                     </div>
 
                     <div className="flex flex-wrap gap-x-6 gap-y-3 mb-6 text-sm">

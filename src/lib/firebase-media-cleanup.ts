@@ -27,6 +27,7 @@ export interface FirestoreMediaDoc {
   src?: string;
   videoUrl?: string;
   heroVideoUrl?: string;
+  heroImageUrl?: string;
   portfolioHeroVideoUrl?: string;
   images?: string[];
   mediaList?: MediaListEntry[];
@@ -35,7 +36,7 @@ export interface FirestoreMediaDoc {
 
 export interface DuplicateStorageGroup {
   signature: string;
-  reason: 'md5' | 'basename-size' | 'vinted-photo-slot';
+  reason: 'md5';
   canonical: StorageFileEntry;
   duplicates: StorageFileEntry[];
   reclaimableBytes: number;
@@ -219,6 +220,7 @@ export function collectDocStoragePaths(doc: FirestoreMediaDoc): Set<string> {
   addUrl(doc.src);
   addUrl(doc.videoUrl);
   addUrl(doc.heroVideoUrl);
+  addUrl(doc.heroImageUrl);
   addUrl(doc.portfolioHeroVideoUrl);
 
   if (Array.isArray(doc.images)) {
@@ -279,6 +281,7 @@ export function collectKnownUrlByPath(docs: FirestoreMediaDoc[]): Map<string, st
     recordUrl(doc.src);
     recordUrl(doc.videoUrl);
     recordUrl(doc.heroVideoUrl);
+    recordUrl(doc.heroImageUrl);
     recordUrl(doc.portfolioHeroVideoUrl);
     if (Array.isArray(doc.images)) {
       doc.images.forEach(recordUrl);
@@ -318,12 +321,10 @@ export function buildFirebaseMediaCleanupPlan(
   options?: {
     includeDuplicateVintedDocIdsToDelete?: Set<string>;
     protectedHistoryPaths?: Set<string>;
-    protectHistoryFiles?: boolean;
   }
 ): FirebaseMediaCleanupPlan {
   const deletedDocIds = options?.includeDuplicateVintedDocIdsToDelete ?? new Set<string>();
   const protectedHistoryPaths = options?.protectedHistoryPaths ?? new Set<string>();
-  const protectHistoryFiles = options?.protectHistoryFiles !== false;
 
   // 1. Identify duplicate Vinted listings in 'jewelry' collection
   const vintedMap = new Map<string, FirestoreMediaDoc[]>();
@@ -353,8 +354,8 @@ export function buildFirebaseMediaCleanupPlan(
     });
   }
 
-  // Active docs (excluding any duplicate Vinted docs the admin explicitly opted to delete)
-  const activeDocs = docs.filter(d => !deletedDocIds.has(d.id));
+  // Listing selections only apply to Shop products, never to a matching Portfolio or settings ID.
+  const activeDocs = docs.filter(d => d.collection !== 'jewelry' || !deletedDocIds.has(d.id));
 
   // 2. Collect all currently referenced Storage paths across active docs + track Image Editor originalUrl paths
   const referencedPaths = new Set<string>();
@@ -377,35 +378,8 @@ export function buildFirebaseMediaCleanupPlan(
 
   const knownUrlByPath = collectKnownUrlByPath(docs);
 
-  // 3. Group Storage files into duplicate clusters by content hash (md5Hash) or normalized (baseName + size)
-  const parentOf = new Map<string, string>();
-  const fileByPath = new Map<string, StorageFileEntry>();
-  for (const f of storageFiles) {
-    parentOf.set(f.fullPath, f.fullPath);
-    fileByPath.set(f.fullPath, f);
-  }
-
-  const findRoot = (x: string): string => {
-    let curr = x;
-    while (parentOf.get(curr) !== curr) {
-      const next = parentOf.get(curr)!;
-      parentOf.set(curr, parentOf.get(next) || next);
-      curr = next;
-    }
-    return curr;
-  };
-
-  const unionPaths = (a: string, b: string) => {
-    const ra = findRoot(a);
-    const rb = findRoot(b);
-    if (ra !== rb) {
-      parentOf.set(rb, ra);
-    }
-  };
-
-  const groupReasonByRoot = new Map<string, 'md5' | 'basename-size' | 'vinted-photo-slot'>();
-
-  // Pass A: Exact MD5 Hash + Size match (100% byte-for-byte identical files)
+  // A matching filename and size cannot establish that two files have identical content.
+  const fileByPath = new Map(storageFiles.map(file => [file.fullPath, file]));
   const byMd5 = new Map<string, StorageFileEntry[]>();
   for (const file of storageFiles) {
     if (file.md5Hash && file.size > 0) {
@@ -415,58 +389,12 @@ export function buildFirebaseMediaCleanupPlan(
       byMd5.set(key, list);
     }
   }
-  for (const list of byMd5.values()) {
-    if (list.length > 1) {
-      for (let i = 1; i < list.length; i++) {
-        unionPaths(list[0].fullPath, list[i].fullPath);
-      }
-      groupReasonByRoot.set(findRoot(list[0].fullPath), 'md5');
-    }
-  }
-
-  // Pass B: Normalized Base Filename + Exact Size match (when > 0 bytes)
-  const byBaseAndSize = new Map<string, StorageFileEntry[]>();
-  for (const file of storageFiles) {
-    const normBase = normalizeStorageBaseName(file.name || file.fullPath);
-    if (normBase && file.size > 0) {
-      const key = `${normBase}:${file.size}`;
-      const list = byBaseAndSize.get(key) || [];
-      list.push(file);
-      byBaseAndSize.set(key, list);
-    }
-  }
-  for (const list of byBaseAndSize.values()) {
-    if (list.length > 1) {
-      const first = list[0];
-      for (let i = 1; i < list.length; i++) {
-        const candidate = list[i];
-        const md5Conflict =
-          first.md5Hash && candidate.md5Hash && first.md5Hash !== candidate.md5Hash;
-        if (!md5Conflict) {
-          unionPaths(first.fullPath, candidate.fullPath);
-          const root = findRoot(first.fullPath);
-          if (!groupReasonByRoot.has(root)) {
-            groupReasonByRoot.set(root, 'basename-size');
-          }
-        }
-      }
-    }
-  }
-
-  // Collect clusters
-  const clusters = new Map<string, StorageFileEntry[]>();
-  for (const file of storageFiles) {
-    const root = findRoot(file.fullPath);
-    const list = clusters.get(root) || [];
-    list.push(file);
-    clusters.set(root, list);
-  }
 
   const duplicateGroups: DuplicateStorageGroup[] = [];
   const canonicalPathByDuplicatePath = new Map<string, string>();
   const duplicateFilesSet = new Set<string>();
 
-  for (const [root, members] of clusters.entries()) {
+  for (const members of byMd5.values()) {
     if (members.length <= 1) continue;
 
     // Sort to pick the best canonical file:
@@ -496,7 +424,8 @@ export function buildFirebaseMediaCleanupPlan(
     const safeDuplicates: StorageFileEntry[] = [];
 
     for (const dup of duplicates) {
-      if (protectHistoryFiles && protectedHistoryPaths.has(dup.fullPath)) continue;
+      if (protectedOriginalPaths.has(dup.fullPath)) continue;
+      if (protectedHistoryPaths.has(dup.fullPath)) continue;
       const isReferenced = referencedPaths.has(dup.fullPath);
       if (isReferenced && !canonicalUrl) {
         continue;
@@ -510,7 +439,7 @@ export function buildFirebaseMediaCleanupPlan(
       const reclaimableBytes = safeDuplicates.reduce((acc, f) => acc + (f.size || 0), 0);
       duplicateGroups.push({
         signature: normalizeStorageBaseName(canonical.name || canonical.fullPath) || canonical.fullPath,
-        reason: groupReasonByRoot.get(root) || 'md5',
+        reason: 'md5',
         canonical,
         duplicates: safeDuplicates,
         reclaimableBytes
@@ -540,7 +469,7 @@ export function buildFirebaseMediaCleanupPlan(
     }
 
     const isRefInHistory = protectedHistoryPaths.has(file.fullPath);
-    if (isRefInHistory && protectHistoryFiles) {
+    if (isRefInHistory) {
       historyProtectedFiles.push(file);
     } else {
       orphanedFiles.push(file);
@@ -570,6 +499,7 @@ export function buildFirebaseMediaCleanupPlan(
       'image',
       'src',
       'videoUrl',
+      'heroImageUrl',
       'heroVideoUrl',
       'portfolioHeroVideoUrl'
     ] as const;

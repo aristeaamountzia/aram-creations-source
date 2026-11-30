@@ -85,7 +85,7 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
     const catalogFilters = useCatalogFilters({ activeCollection, jewelryList });
     const productWorkspace = useProductWorkspace({ ...mediaUploads, isSaving });
     const shopSettingsController = useShopSettings({
-        ...catalogPreferences, ...mediaUploads, ...catalogHistory, currentUser, firebaseReady
+        ...catalogPreferences, ...mediaUploads, currentUser, firebaseReady
     });
     const catalogBulk = useCatalogBulk({
         ...catalogPreferences, ...catalogFilters, ...catalogHistory, jewelryList
@@ -94,7 +94,7 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
         ...catalogPreferences, ...productWorkspace, ...shopSettingsController, firebaseReady, jewelryList
     });
     const productMedia = useProductMedia({ ...catalogOptions, ...productWorkspace, ...mediaUploads });
-    const vintedCatalog = useVintedCatalog({ ...catalogOptions, ...catalogHistory, currentUser, jewelryList });
+    const vintedCatalog = useVintedCatalog({ ...catalogOptions, currentUser, jewelryList });
     const mediaStudio = useMediaStudio({ ...productWorkspace, ...productMedia });
     const productActions = createProductActions({
         ...productWorkspace, ...catalogPreferences, ...catalogOptions, ...mediaUploads, ...productMedia,
@@ -418,11 +418,14 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
                     </div>
                     <div className="bg-white p-4 rounded-xl shadow-sm border border-stone-200 flex flex-col items-center justify-center text-center transition">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1">{statsCopy.value}</span>
-                        <span className="text-xl sm:text-2xl font-black text-stone-950">{dashboardStats.value.toFixed(2)}€</span>
+                        <span className="text-xl sm:text-2xl font-black text-stone-950">{dashboardStats.value === null ? '—' : `${dashboardStats.value.toFixed(2)}€`}</span>
                     </div>
                     <div className="bg-white p-4 rounded-xl shadow-sm border border-stone-200 flex flex-col items-center justify-center text-center transition">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1">{statsCopy.profit}</span>
-                        <span className="text-xl sm:text-2xl font-black text-stone-950">{dashboardStats.profit.toFixed(2)}€</span>
+                        <span className="text-xl sm:text-2xl font-black text-stone-950">
+                            {dashboardStats.profit === null ? '—' : `${dashboardStats.profit.toFixed(2)}€`}
+                        </span>
+                        {dashboardStats.profit === null && <span className="text-[10px] text-stone-500">{dashboardStats.value === null ? 'Έλεγξε τις τιμές προϊόντων' : 'Συμπλήρωσε τα κόστη υλικών'}</span>}
                     </div>
                 </div>}
             </div>

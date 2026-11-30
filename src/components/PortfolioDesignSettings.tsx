@@ -54,8 +54,9 @@ export function PortfolioDesignSettings({
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-bold text-stone-700 mb-1">Κεντρική Επικεφαλίδα</label>
+            <label htmlFor="portfolio-design-title" className="block text-xs font-bold text-stone-700 mb-1">Κεντρική Επικεφαλίδα</label>
             <input
+              id="portfolio-design-title"
               aria-label="Κεντρική Επικεφαλίδα Portfolio"
               className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:bg-white focus:border-stone-400"
               value={design.title}
@@ -63,8 +64,9 @@ export function PortfolioDesignSettings({
             />
           </div>
           <div>
-            <label className="block text-xs font-bold text-stone-700 mb-1">Κείμενο Κουμπιού Επικοινωνίας</label>
+            <label htmlFor="portfolio-design-contact-label" className="block text-xs font-bold text-stone-700 mb-1">Κείμενο Κουμπιού Επικοινωνίας</label>
             <input
+              id="portfolio-design-contact-label"
               aria-label="Κείμενο Κουμπιού Επικοινωνίας Portfolio"
               className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:bg-white focus:border-stone-400"
               value={design.contactLabel}
@@ -73,8 +75,9 @@ export function PortfolioDesignSettings({
           </div>
         </div>
         <div>
-          <label className="block text-xs font-bold text-stone-700 mb-1">Υπότιτλος & Περιγραφή</label>
+          <label htmlFor="portfolio-design-subtitle" className="block text-xs font-bold text-stone-700 mb-1">Υπότιτλος & Περιγραφή</label>
           <textarea
+            id="portfolio-design-subtitle"
             aria-label="Υπότιτλος και Περιγραφή Portfolio"
             rows={2}
             className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs outline-none focus:bg-white focus:border-stone-400 resize-none"
@@ -141,7 +144,9 @@ export function PortfolioDesignSettings({
                   ⠿
                 </span>
                 <div className="flex-1">
+                  <label htmlFor={`portfolio-category-title-${index}`} className="sr-only">Όνομα κατηγορίας {index + 1}</label>
                   <input
+                    id={`portfolio-category-title-${index}`}
                     aria-label={`Όνομα κατηγορίας ${index + 1}`}
                     placeholder="Όνομα κατηγορίας"
                     className="w-full rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-800 outline-none focus:border-stone-400"
@@ -176,6 +181,7 @@ export function PortfolioDesignSettings({
                   </button>
                   <button
                     type="button"
+                    aria-label={`Διαγραφή κατηγορίας ${cat.title}`}
                     onClick={() =>
                       update({
                         categories: design.categories.filter(c => c.id !== cat.id)
@@ -187,7 +193,9 @@ export function PortfolioDesignSettings({
                 </div>
               </div>
               <div className="mt-2 pl-7">
+                <label htmlFor={`portfolio-category-description-${index}`} className="sr-only">Σύντομη περιγραφή κατηγορίας {index + 1}</label>
                 <input
+                  id={`portfolio-category-description-${index}`}
                   aria-label={`Σύντομη περιγραφή κατηγορίας ${index + 1}`}
                   placeholder="Σύντομη περιγραφή (προαιρετικό)"
                   className="w-full rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-[11px] text-stone-600 outline-none focus:border-stone-400"
@@ -234,13 +242,15 @@ export function PortfolioDesignSettings({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {design.statuses.map(status => (
+          {design.statuses.map((status, index) => (
             <div
               key={status.id}
               className="flex items-center gap-2 bg-stone-50 border border-stone-200 rounded-xl p-2.5"
             >
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
+              <label htmlFor={`portfolio-status-label-${index}`} className="sr-only">Όνομα κατάστασης διαθεσιμότητας</label>
               <input
+                id={`portfolio-status-label-${index}`}
                 aria-label={`Όνομα κατάστασης διαθεσιμότητας: ${status.label}`}
                 className="flex-1 bg-white border border-stone-200 rounded-lg px-2.5 py-1 text-xs font-bold text-stone-800 outline-none"
                 value={status.label}
@@ -254,6 +264,7 @@ export function PortfolioDesignSettings({
               />
               <button
                 type="button"
+                aria-label={`Διαγραφή κατάστασης ${status.label}`}
                 onClick={() =>
                   update({
                     statuses: design.statuses.filter(s => s.id !== status.id)
@@ -286,6 +297,7 @@ export function PortfolioDesignSettings({
               {mat}
               <button
                 type="button"
+                aria-label={`Αφαίρεση υλικού ${mat}`}
                 onClick={() => handleRemoveMaterial(mat)}
                 className="text-stone-400 hover:text-rose-600 font-bold"
                 title="Αφαίρεση"
@@ -296,7 +308,9 @@ export function PortfolioDesignSettings({
 
         {/* Add tag form */}
         <form onSubmit={handleAddMaterial} className="flex gap-2 max-w-sm pt-2">
+          <label htmlFor="portfolio-new-material" className="sr-only">Προσθήκη νέου υλικού ή τεχνικής</label>
           <input
+            id="portfolio-new-material"
             aria-label="Προσθήκη νέου υλικού ή τεχνικής"
             type="text"
             placeholder="Προσθήκη νέου υλικού..."
@@ -330,10 +344,11 @@ export function PortfolioDesignSettings({
               } as Record<string, string>)[key] || key;
             return (
               <div key={key} className="bg-stone-50 border border-stone-200 rounded-xl p-3">
-                <label className="block text-[10px] font-black uppercase tracking-wider text-stone-400 mb-1">
+                <label htmlFor={`portfolio-field-label-${key}`} className="block text-[10px] font-black uppercase tracking-wider text-stone-400 mb-1">
                   {greekName}
                 </label>
                 <input
+                  id={`portfolio-field-label-${key}`}
                   aria-label={`Ετικέτα πεδίου Portfolio: ${greekName}`}
                   className="w-full bg-white border border-stone-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-stone-800 outline-none"
                   value={label}

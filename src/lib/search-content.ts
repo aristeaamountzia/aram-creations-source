@@ -9,8 +9,10 @@ export const searchPages = {
     title: 'Χειροποίητα κοσμήματα με αληθινά άνθη | Aram Creations',
     description: 'Χειροποίητα κολιέ, σκουλαρίκια και σετ με αληθινά άνθη σε ρητίνη. Ανακάλυψε τη συλλογή, τις κατά παραγγελία δημιουργίες και το portfolio του Aram Creations. Δημιουργίες από το εργαστήριο στον Βόλο.',
     heading: 'Χειροποίητα κοσμήματα',
-    image: '/assets/hero/shop-hero-v1.jpg',
-    imageAlt: 'Χειροποίητα κοσμήματα Aram Creations',
+    // The packaged shop photo is synthetic; use the brand mark until the owner
+    // chooses a real storefront image in Back Office.
+    image: '/logo.png',
+    imageAlt: 'Aram Creations logo',
   },
   portfolio: {
     path: '/portfolio/',

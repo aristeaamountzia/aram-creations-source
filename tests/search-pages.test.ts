@@ -110,7 +110,7 @@ test('generated sitemap includes public detail URLs, locale alternates and safe 
       { id: 'deleted-product', name: 'Old', deletedAt: '2026-01-01' },
     ],
     artworks: [
-      { id: 'work-1', title: 'Work', mediaList: [{ url: 'https://cdn.example.test/work.jpg', type: 'image' }] },
+      { id: 'work-1', title: 'Work', mediaList: [{ url: 'https://cdn.example.test/work.jpg', type: 'image', showInShop: true }] },
       { id: 'archived-work', title: 'Old work', isDeleted: true },
     ],
   });
@@ -147,7 +147,7 @@ test('SEO detail pages preserve seed content, honor portfolio tombstones, and es
   assert.match(artworkPage, /"@type":"CreativeWork"/);
   assert.match(artworkPage, /canonical" href="https:\/\/aramcreationsofficial\.netlify\.app\/en\/portfolio\/work"/);
   const originalWixImage = 'https://static.wixstatic.com/media/artwork~mv2.png';
-  const wixArtworkPage = renderPublicArtwork({ id: 'wix-work', title: 'Wix work', mediaList: [{ url: originalWixImage, type: 'image' }] }, 'en');
+  const wixArtworkPage = renderPublicArtwork({ id: 'wix-work', title: 'Wix work', mediaList: [{ url: originalWixImage, type: 'image', showInShop: true }] }, 'en');
   assert.match(wixArtworkPage, /src="https:\/\/static\.wixstatic\.com\/media\/artwork~mv2\.png\/v1\/fit\/w_760,h_760\/file\.webp"/);
   assert.match(wixArtworkPage, /property="og:image" content="https:\/\/static\.wixstatic\.com\/media\/artwork~mv2\.png"/);
 });
@@ -202,6 +202,24 @@ test('catalogue aliases share swatches and explicitly public listing links remai
   assert.deepEqual(record.postedPlatforms, [{ site: 'Public', url: 'https://example.com/public', showInShop: true }]);
 });
 
+test('public catalogue projection rejects coercible non-decimal numeric values', () => {
+  const projected = publicJewelryRecord({ price: true, originalPrice: '0x10', stock: false, stockCount: '0x10', shopViews: {}, likes: '2' });
+  assert.equal('price' in projected, false);
+  assert.equal('originalPrice' in projected, false);
+  assert.equal('stock' in projected, false);
+  assert.equal('stockCount' in projected, false);
+  assert.equal('shopViews' in projected, false);
+  assert.equal(projected.likes, 2);
+});
+
+test('an explicit empty public media list does not expose legacy catalog images', () => {
+  const privateUrl = 'https://private.example.test/legacy-original.jpg';
+  const projected = publicJewelryRecord({ mediaList: [], imageUrl: privateUrl, images: [privateUrl], src: privateUrl });
+  assert.deepEqual(projected.mediaList, []);
+  assert.equal(projected.imageUrl, '');
+  assert.equal(projected.images.length, 0);
+});
+
 test('public catalog applies field-specific visibility defaults', () => {
   const record = publicJewelryRecord({
     mediaList: [
@@ -238,4 +256,25 @@ test('public catalog applies field-specific visibility defaults', () => {
     { site: 'Public legacy', url: 'https://example.test/legacy-public' },
     { site: 'Unspecified legacy', url: 'https://example.test/legacy-unspecified' },
   ]);
+});
+
+test('server-rendered product pages retain public images after the catalog projection strips visibility flags', () => {
+  const publicUrl = 'https://cdn.example.test/approved.jpg';
+  const privateUrl = 'https://private.example.test/original.jpg';
+  const projected = {
+    id: 'projected-product',
+    name: 'Projected product',
+    ...publicJewelryRecord({
+      mediaList: [
+        { url: publicUrl, type: 'image', showInShop: true },
+        { url: privateUrl, type: 'image', showInShop: false },
+      ],
+      imageUrl: privateUrl,
+      images: [privateUrl],
+    }),
+  };
+  const html = renderPublicProduct(projected, 'en');
+
+  assert.match(html, /cdn\.example\.test\/approved\.jpg/);
+  assert.doesNotMatch(html, /private\.example\.test/);
 });

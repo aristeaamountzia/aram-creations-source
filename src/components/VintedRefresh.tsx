@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { applyVintedRefresh } from '../lib/vinted-storage';
 import { db } from '../firebase';
 import { vintedRefreshPatch, chooseRefreshPatch, RefreshChoice } from '../lib/vinted-refresh';
+import { moneyFromCents, moneyToCents } from '../lib/money';
 
 type Row = {
   choices?: RefreshChoice;
@@ -95,7 +96,7 @@ export function VintedRefresh({
           if (!expectedId || String(payload.item.id) !== expectedId) {
             throw new Error('Τα στοιχεία δεν αντιστοιχούν στο επιλεγμένο Vinted link.');
           }
-          const update = vintedRefreshPatch(item, payload.item, pricing(Number(payload.item.price)));
+          const update = vintedRefreshPatch(item, payload.item, pricing(payload.item.price));
           const hasAnyChange = Object.keys(update.patch).length > 0;
           setRows(prev => [
             ...prev,
@@ -386,8 +387,10 @@ export function VintedRefresh({
               {displayedRows.map(row => {
                 const previewImg = row.item.imageUrl || row.item.image || row.item.mediaList?.[0]?.url;
                 const hasChanges = Object.keys(row.patch).length > 0 && !row.error;
-                const priceDiff = row.choices?.priceValue && row.item.price
-                  ? Number(row.choices.priceValue) - Number(row.item.price)
+                const nextPriceCents = moneyToCents(row.choices?.priceValue);
+                const currentPriceCents = moneyToCents(row.item.price);
+                const priceDiff = Number.isSafeInteger(nextPriceCents) && Number.isSafeInteger(currentPriceCents)
+                  ? moneyFromCents(nextPriceCents - currentPriceCents)
                   : 0;
 
                 return (

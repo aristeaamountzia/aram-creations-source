@@ -6,6 +6,7 @@ import { assertUnchangedInventory, assertInventoryChangeAllowed, inventoryEditor
 import { addJewelryItem, writeJewelryChanges } from '../../lib/jewelry-store';
 import { stageHistory, equalHistoryValue } from '../../lib/catalog-history';
 import { notifyOperationSuccess, notifyOperationError } from '../../lib/sound-notifications';
+import { moneyFromCents, moneyToCents } from '../../lib/money';
 import { validateMediaFile, validatePreparedMedia, verifyStoredMedia } from '../../lib/media-validation';
 import { db } from '../../firebase';
 import { storage } from '../../firebase-storage';
@@ -138,8 +139,8 @@ export function createProductActions(dependencies: ProductActionsDependencies) {
         setNewPostedSite('Instagram'); setNewPostedUrl(''); setNewPostedVisible(false); setIsCustomPostedSite(false);
 
         const existingMedia = item.mediaList || (item.imageUrl ? [{ url: item.imageUrl, type: item.fileType || 'image', showInShop: true }] : []);
-        const shopMedia = existingMedia.filter(m => m.showInShop !== false).map(m => ({ ...m, isNew: false }));
-        const privateMedia = existingMedia.filter(m => m.showInShop === false).map(m => ({ ...m, isNew: false }));
+        const shopMedia = existingMedia.filter(m => m.showInShop === true).map(m => ({ ...m, isNew: false }));
+        const privateMedia = existingMedia.filter(m => m.showInShop !== true).map(m => ({ ...m, isNew: false }));
 
         setFormShopMediaList(shopMedia);
         setFormPrivateMediaList(privateMedia);
@@ -210,12 +211,12 @@ export function createProductActions(dependencies: ProductActionsDependencies) {
         e.preventDefault();
         if (!formName.trim() || isSaving || mediaPreparing) return;
 
-        const parsedPrice = formPrice === '' ? 0 : Number(formPrice);
-        const parsedOriginalPrice = formOriginalPrice === '' ? null : Number(formOriginalPrice);
-        const parsedCost = formCost === '' ? 0 : Number(formCost);
+        const parsedPrice = formPrice === '' ? 0 : moneyFromCents(moneyToCents(formPrice));
+        const parsedOriginalPrice = formOriginalPrice === '' ? null : moneyFromCents(moneyToCents(formOriginalPrice));
+        const parsedCost = formCost === '' ? 0 : moneyFromCents(moneyToCents(formCost));
         const parsedStock = formStock === '' ? 1 : Number(formStock);
         const parsedShopOrder = isEditMode && currentItem ? parseInt(formShopOrder || currentItem.shopOrder || 0, 10) : 0;
-        if ([parsedPrice, parsedCost, parsedStock, parsedShopOrder].some(value => Number.isNaN(value)) || !Number.isInteger(parsedStock) || parsedPrice < 0 || parsedCost < 0 || parsedStock < 0 || parsedShopOrder < 0) {
+        if ([parsedPrice, parsedCost, parsedStock, parsedShopOrder].some(value => !Number.isFinite(value)) || (parsedOriginalPrice !== null && (!Number.isFinite(parsedOriginalPrice) || parsedOriginalPrice < 0)) || !Number.isInteger(parsedStock) || parsedPrice < 0 || parsedCost < 0 || parsedStock < 0 || parsedShopOrder < 0) {
             alert("Ελέγξτε τιμή, κόστος και απόθεμα. Επιτρέπονται μόνο μη αρνητικοί αριθμοί.");
             return;
         }
@@ -292,7 +293,7 @@ export function createProductActions(dependencies: ProductActionsDependencies) {
                 const entry: CatalogRecord = {
                     url,
                     type: media.type || 'image',
-                    showInShop: media.showInShop !== false
+                    showInShop: media.showInShop === true
                 };
                 const restoreUrl = originalUrl || media.originalUrl || '';
                 if (restoreUrl && restoreUrl !== url) {
@@ -323,9 +324,6 @@ export function createProductActions(dependencies: ProductActionsDependencies) {
 
             setUploadStatus('Αποθήκευση στοιχείων...');
             setUploadProgress(100);
-
-            if (isEditMode && currentItem) {
-            }
 
             const mainImage = finalMediaUrls.find(m => m.showInShop) || finalMediaUrls[0] || { url: '', type: 'image' };
             const sanitizedPurchaseLinks = formPurchaseLinks.map(link => ({

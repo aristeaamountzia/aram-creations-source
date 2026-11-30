@@ -1,9 +1,13 @@
 import { publicProductDescription } from './catalog-labels';
+import { moneyToCents } from './money';
 export const PUBLIC_JEWELRY_COLLECTION = 'shopCatalog';
 
 const textFields = ['name', 'title', 'titleEn', 'subtitle', 'description', 'descriptionEn', 'category', 'collection', 'status', 'badge', 'weight', 'dimensions', 'edition', 'condition', 'vintedUrl'] as const;
 const numberFields = ['price', 'originalPrice', 'stock', 'stockCount', 'shopOrder', 'shopFavorites', 'shopViews', 'favorites', 'likes', 'views', 'viewCount', 'vintedFavorites', 'vintedViews'] as const;
 const booleanFields = ['inStock', 'showInNewCollection', 'showAsHeroVideo', 'showInShop', 'isCustomOrder', 'vintedSynced'] as const;
+const decimalValue = (value: unknown) => typeof value === 'number'
+  ? Number.isFinite(value)
+  : typeof value === 'string' && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value.trim()) && Number.isFinite(Number(value));
 const publicUrl = (value: unknown) => {
   if (typeof value !== 'string') return '';
   if (value.startsWith('/') && !value.startsWith('//')) return value;
@@ -17,7 +21,14 @@ const links = (value: unknown, includeUnspecifiedVisibility = false) => Array.is
 export function publicJewelryRecord(item: Record<string, any>): Record<string, any> {
   const result: Record<string, any> = {};
   for (const key of textFields) if (typeof item[key] === 'string') result[key] = item[key];
-  for (const key of numberFields) if (item[key] != null && item[key] !== '' && Number.isFinite(Number(item[key]))) result[key] = Number(item[key]);
+  for (const key of numberFields) {
+    const value = item[key];
+    if (!decimalValue(value)) continue;
+    const numericValue = Number(value);
+    if (!Number.isFinite(numericValue)) continue;
+    if ((key === 'price' || key === 'originalPrice') && !Number.isFinite(moneyToCents(value))) continue;
+    result[key] = numericValue;
+  }
   for (const key of booleanFields) if (typeof item[key] === 'boolean') result[key] = item[key];
   for (const key of ['materials', 'colors']) if (Array.isArray(item[key])) result[key] = item[key].filter((value: unknown) => typeof value === 'string');
   for (const key of ['createdAt', 'updatedAt', 'showInNewCollectionAt']) {
@@ -29,7 +40,7 @@ export function publicJewelryRecord(item: Record<string, any>): Record<string, a
 
   result.description = publicProductDescription(item);
 
-  const media = Array.isArray(item.mediaList) && item.mediaList.length
+  const media = Array.isArray(item.mediaList)
     ? item.mediaList.filter((entry: any) => entry && entry.showInShop === true && publicUrl(entry.url))
         .map((entry: any) => ({ url: publicUrl(entry.url), type: entry.type === 'video' || /\.(mp4|webm|ogg|mov)(\?|$)/i.test(entry.url) ? 'video' : 'image', ...(typeof entry.title === 'string' ? { title: entry.title } : {}) }))
     : [...new Set([item.imageUrl, item.src, item.videoUrl, ...(Array.isArray(item.images) ? item.images : [])].map(publicUrl).filter(Boolean))]

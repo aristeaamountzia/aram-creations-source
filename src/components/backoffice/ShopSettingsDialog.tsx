@@ -23,11 +23,11 @@ import type { BackOfficeSharedState } from './backoffice-types';
 
 type ShopSettingsDialogProps = Pick<
     ShopSettingsController,
-    'activeFieldFilter' | 'activeSettingsTab' | 'draggedCategoryIdx' | 'handleHeroImageUpload' | 'handleHeroVideoUpload' |
-    'handleSaveSettings' | 'heroImageUploadStatus' | 'heroUploadStatus' | 'isSavingSettings' | 'isSettingsOpen' |
+    'activeFieldFilter' | 'activeSettingsTab' | 'draggedCategoryIdx' | 'selectHeroImage' | 'removeHeroImage' | 'handleHeroVideoUpload' |
+    'handleSaveSettings' | 'heroImagePreviewUrl' | 'heroImageUploadStatus' | 'heroUploadStatus' | 'isSavingSettings' | 'isSettingsOpen' |
     'portfolioHeroUploadStatus' | 'setActiveFieldFilter' | 'setActiveSettingsTab' | 'setDraggedCategoryIdx' |
-    'setHeroImageUploadStatus' | 'setHeroUploadStatus' | 'setIsSettingsOpen' | 'setPortfolioHeroUploadStatus' | 'setSettingsSuccessMessage' |
-    'setShopSettings' | 'settingsLoaded' | 'settingsLoadError' | 'settingsSuccessMessage' | 'shopSettings' |
+    'setHeroUploadStatus' | 'setIsSettingsOpen' | 'setPortfolioHeroUploadStatus' | 'setSettingsSuccessMessage' |
+    'setShopSettings' | 'settingsLoaded' | 'settingsLoadError' | 'settingsSaveError' | 'settingsSuccessMessage' | 'shopSettings' |
     'updateAssistantSetting'
 > &
     Pick<ProductAi, 'assistantSettings'> &
@@ -49,14 +49,14 @@ type ShopSettingsDialogProps = Pick<
 export function ShopSettingsDialog(props: ShopSettingsDialogProps) {
     const {
         activeFieldFilter, activeSettingsTab, assistantSettings, categoryUsageCounts, collectionUsageCounts,
-        colorUsageCounts, draggedCategoryIdx, handleHeroImageUpload, handleHeroVideoUpload, handleSaveSettings, heroImageUploadStatus, heroUploadStatus,
+        colorUsageCounts, draggedCategoryIdx, selectHeroImage, removeHeroImage, handleHeroVideoUpload, handleSaveSettings, heroImagePreviewUrl, heroImageUploadStatus, heroUploadStatus,
         hiddenCategoryOptions, hiddenCollectionOptions, hiddenColorOptions, hiddenMaterialOptions,
         hiddenPlatformOptions, hiddenStatusOptions, isSavingSettings, isSettingsOpen, materialUsageCounts,
         mediaPreparing, platformUsageCounts, portfolioHeroUploadStatus, renderFieldOptionManager,
-        setActiveFieldFilter, setActiveSettingsTab, setDraggedCategoryIdx, setHeroImageUploadStatus, setHeroUploadStatus,
+        setActiveFieldFilter, setActiveSettingsTab, setDraggedCategoryIdx, setHeroUploadStatus,
         setIsSettingsOpen, setPortfolioHeroUploadStatus, setSettingsSuccessMessage, setShopSettings,
         settingsCategoryOptions, settingsCollectionOptions, settingsColorOptions, settingsLoaded, settingsLoadError,
-        settingsMaterialOptions, settingsPlatformOptions, settingsStatusOptions, settingsSuccessMessage,
+        settingsMaterialOptions, settingsPlatformOptions, settingsStatusOptions, settingsSaveError, settingsSuccessMessage,
         shopSettings, statusUsageCounts, updateAssistantSetting, videoAbort, videoCompressing, videoProgress,
         vintedReviews, vintedReviewsData
     } = props;
@@ -212,6 +212,12 @@ export function ShopSettingsDialog(props: ShopSettingsDialogProps) {
                         </div>
                     )}
 
+                    {settingsSaveError && (
+                        <div role="alert" className="rounded-xl border border-stone-300 bg-stone-100 p-3.5 text-xs font-bold text-stone-900">
+                            Δεν αποθηκεύτηκαν οι ρυθμίσεις. {settingsSaveError}
+                        </div>
+                    )}
+
                     {!settingsLoaded && !settingsLoadError && <p role="status" className="text-sm text-stone-600">Φόρτωση κοινών ρυθμίσεων…</p>}
                     <fieldset disabled={!settingsLoaded || isSavingSettings} className="min-w-0 border-0 p-0">
                     {activeSettingsTab === 'design' && (
@@ -280,23 +286,20 @@ export function ShopSettingsDialog(props: ShopSettingsDialogProps) {
                                         onChange={event => {
                                             const file = event.target.files?.[0];
                                             event.target.value = '';
-                                            if (file) handleHeroImageUpload(file);
+                                            if (file) void selectHeroImage(file);
                                         }}
                                         className="mt-2 w-full text-xs text-stone-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-stone-900 file:text-white hover:file:bg-stone-800 cursor-pointer"
                                     />
                                 </label>
-                                <p className="text-[10px] text-stone-400">Η εικόνα γίνεται αυτόματα πιο ελαφριά πριν ανέβει. Οι αλλαγές εφαρμόζονται στο Shop αφού πατήσεις «Αποθήκευση Ρυθμίσεων».</p>
+                                <p className="text-[10px] text-stone-500">Η φωτογραφία ανεβαίνει και εμφανίζεται στο Shop όταν πατήσεις «Αποθήκευση Ρυθμίσεων».</p>
                                 {heroImageUploadStatus && <p role="status" className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl">{heroImageUploadStatus}</p>}
-                                {shopSettings.heroImageUrl ? (
+                                {heroImagePreviewUrl ? (
                                     <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 border-t border-stone-100 pt-4">
-                                        <img src={shopSettings.heroImageUrl} alt="Προεπισκόπηση εικόνας βιτρίνας Shop" className="w-full sm:w-64 aspect-video rounded-xl bg-stone-100 object-cover" />
+                                        <img src={heroImagePreviewUrl} alt="Προεπισκόπηση εικόνας βιτρίνας Shop" className="w-full sm:w-64 aspect-video rounded-xl bg-stone-100 object-cover" />
                                         <button
                                             type="button"
                                             disabled={mediaPreparing || isSavingSettings}
-                                            onClick={() => {
-                                                setShopSettings(prev => ({ ...prev, heroImageUrl: '' }));
-                                                setHeroImageUploadStatus('Η εικόνα αφαιρέθηκε. Πατήστε Αποθήκευση Ρυθμίσεων για να εφαρμοστεί.');
-                                            }}
+                                            onClick={removeHeroImage}
                                             className="rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 px-3 py-2 text-xs font-bold transition"
                                         >
                                             Αφαίρεση εικόνας
@@ -307,10 +310,10 @@ export function ShopSettingsDialog(props: ShopSettingsDialogProps) {
 
                             <details className="overflow-hidden rounded-xl border border-stone-200">
                                 <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Προεπισκόπηση βιτρίνας Shop</summary>
-                                <CollectionHero preview collection="shop" key={`${shopSettings.heroVideoUrl}-${shopSettings.heroImageUrl}`}
+                                <CollectionHero preview collection="shop" key={`${shopSettings.heroVideoUrl}-${heroImagePreviewUrl}`}
                                     title={shopSettings.heroTitle.trim() || 'Χειροποίητα κοσμήματα'}
                                     description={shopSettings.heroSubtitle.trim()} appearance={shopSettings.heroAppearance}
-                                    posterUrl={shopSettings.heroImageUrl}
+                                    posterUrl={heroImagePreviewUrl}
                                     videoUrl={portfolioHeroVideoUrl(shopSettings.heroVideoUrl)} />
                             </details>
 

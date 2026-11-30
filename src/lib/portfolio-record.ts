@@ -58,8 +58,6 @@ export function buildPortfolioRecord(form: PortfolioRecordForm, updatedAt: unkno
     featured: form.featured,
     inquiryOnly: form.inquiryOnly,
     ...portfolioMediaFields(form.mediaList),
-    isDeleted: false,
-    deletedAt: null,
     updatedAt
   };
 }

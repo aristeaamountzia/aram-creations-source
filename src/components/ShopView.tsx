@@ -4,8 +4,9 @@ import { PUBLIC_SHOP_LANDINGS, publicCollectionPath, storefrontLink } from '../l
 import { usePublicLanguage } from "../lib/use-public-language";
 import { CollectionHero } from './content/CollectionHero';
 import { ImageLightbox } from './ImageLightbox';
-import { compareSoldLast, inventoryLabel, isAvailableForSale, isSoldItem } from '../lib/stock-edit';
+import { compareSoldLast, inventoryLabel, isAvailableForSale, isOrderableForSale, isSoldItem } from '../lib/stock-edit';
 import { compareShopPrice } from '../lib/shop-price-sort';
+import { discountPercentage, formatMoney, moneyToCents } from '../lib/money';
 import { ContentCard } from './content/ContentCard';
 import { DetailView } from './content/DetailView';
 import { FilterBar } from './content/FilterBar';
@@ -492,7 +493,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
     url.searchParams.delete('product');
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
 
-    if (addToBagId && isAvailableForSale(item)) {
+    if (addToBagId && isOrderableForSale(item)) {
       onAddToCart(item);
       return;
     }
@@ -547,6 +548,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
 
   const handleAdd = (item: JewelryItem, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
+    if (!isOrderableForSale(item)) return;
     onAddToCart(item);
     setAddedIds((prev) => ({ ...prev, [item.id]: true }));
     setTimeout(() => {
@@ -597,6 +599,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
   const currentModalIndex = selectedItem ? filteredItems.findIndex((it) => it.id === selectedItem.id) : -1;
   const hasPrevModalItem = currentModalIndex > 0;
   const hasNextModalItem = currentModalIndex !== -1 && currentModalIndex < filteredItems.length - 1;
+  const selectedDiscount = selectedItem ? discountPercentage(selectedItem.price, selectedItem.originalPrice) : null;
 
   const handlePrevModalItem = () => {
     if (hasPrevModalItem) {
@@ -783,6 +786,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
             {filteredItems.map((item) => {
               const isFav = favoriteIds.includes(item.id);
               const isAvailable = isAvailableForSale(item);
+              const canPurchase = isOrderableForSale(item);
+              const discount = discountPercentage(item.price, item.originalPrice);
               const isSold = isSoldItem(item);
               const isAdded = !!addedIds[item.id];
               const vintedLink = (item.purchaseLinks || []).find((l) => l.site?.toLowerCase() === 'vinted')?.url;
@@ -837,10 +842,10 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                     )}
 
                     {/* Discount badge if has originalPrice */}
-                    {isAvailable && item.originalPrice && Number(item.originalPrice) > Number(item.price) && (
+                    {isAvailable && discount !== null && (
                       <div className="absolute top-2.5 left-2.5 z-10">
                         <span className="px-2.5 py-0.5 text-[10px] font-black tracking-wider uppercase rounded-full bg-rose-600 text-white shadow-xs">
-                          -{Math.round(((Number(item.originalPrice) - Number(item.price)) / Number(item.originalPrice)) * 100)}%
+                          -{discount}%
                         </span>
                       </div>
                     )}
@@ -929,18 +934,18 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                     {/* Footer: Price & Subtle Actions */}
                     <div className="catalog-card-footer">
                       <div className="flex items-baseline gap-1.5 flex-wrap">
-                        {item.originalPrice && Number(item.originalPrice) > Number(item.price) ? (
+                        {discount !== null ? (
                           <>
                             <span className="text-base font-bold text-stone-900 tracking-tight" style={{ fontFamily: 'inherit' }}>
-                              {item.price ? `${item.price}€` : '-'}
+                              {moneyToCents(item.price) > 0 ? `${formatMoney(item.price)}€` : '-'}
                             </span>
                             <span className="text-xs font-medium text-stone-400 line-through">
-                              {Number(item.originalPrice).toFixed(2)}€
+                              {formatMoney(item.originalPrice)}€
                             </span>
                           </>
                         ) : (
                           <span className="text-base font-semibold text-stone-900 tracking-tight" style={{ fontFamily: 'inherit' }}>
-                            {item.price ? `${item.price}€` : '-'}
+                            {moneyToCents(item.price) > 0 ? `${formatMoney(item.price)}€` : '-'}
                           </span>
                         )}
                       </div>
@@ -961,10 +966,10 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                         )}
 
                         <button
-                          disabled={!isAvailable}
+                          disabled={!canPurchase}
                           onClick={(e) => handleAdd(item, e)}
                           className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
-                            !isAvailable
+                            !canPurchase
                               ? 'bg-stone-100 text-stone-400 border border-stone-200/80 cursor-not-allowed'
                               : isAdded
                               ? 'bg-emerald-700 text-white font-semibold'
@@ -979,7 +984,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                           ) : (
                             <>
                               <ShoppingBag className="w-3.5 h-3.5" />
-                              <span>{!isAvailable ? (isSold ? t("Πουλήθηκε", "Sold") : t("Μη διαθέσιμο", "Unavailable")) : t("Καλάθι", "Bag")}</span>
+                              <span>{!isAvailable ? (isSold ? t("Πουλήθηκε", "Sold") : t("Μη διαθέσιμο", "Unavailable")) : !canPurchase ? t("Τιμή μη διαθέσιμη", "Price unavailable") : t("Καλάθι", "Bag")}</span>
                             </>
                           )}
                         </button>
@@ -1059,15 +1064,15 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                   </h2>
                   <div className="mt-2 flex items-baseline gap-3 flex-wrap">
                     <span className="text-lg sm:text-2xl font-semibold text-stone-900">
-                      {selectedItem.price ? `${selectedItem.price}€` : '-'}
+                      {moneyToCents(selectedItem.price) > 0 ? `${formatMoney(selectedItem.price)}€` : '-'}
                     </span>
-                    {selectedItem.originalPrice && Number(selectedItem.originalPrice) > Number(selectedItem.price) && (
+                    {selectedDiscount !== null && (
                       <>
                         <span className="text-lg text-stone-400 line-through font-medium">
-                          {Number(selectedItem.originalPrice).toFixed(2)}€
+                          {formatMoney(selectedItem.originalPrice)}€
                         </span>
                         <span className="text-xs font-black px-2 py-0.5 rounded-full bg-rose-600 text-white shadow-xs">
-                          -{Math.round(((Number(selectedItem.originalPrice) - Number(selectedItem.price)) / Number(selectedItem.originalPrice)) * 100)}%
+                          -{selectedDiscount}%
                         </span>
                       </>
                     )}
@@ -1153,13 +1158,13 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
               {/* Purchase and Add to Bag Actions */}
               <div className="pt-6 border-t border-stone-100 space-y-2.5 mt-6">
                 <button
-                  disabled={!isAvailableForSale(selectedItem)}
+                  disabled={!isOrderableForSale(selectedItem)}
                   onClick={() => {
                     handleAdd(selectedItem);
                     setSelectedItem(null);
                   }}
                   className={`w-full py-3.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md ${
-                    !isAvailableForSale(selectedItem)
+                    !isOrderableForSale(selectedItem)
                       ? 'bg-stone-200 text-stone-500 cursor-not-allowed'
                       : 'bg-stone-900 hover:bg-stone-800 text-white'
                   }`}
@@ -1168,6 +1173,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                   <span>
                     {!isAvailableForSale(selectedItem)
                       ? localizedTerm(inventoryLabel(selectedItem), locale)
+                      : !isOrderableForSale(selectedItem)
+                      ? t("Τιμή μη διαθέσιμη", "Price unavailable")
                       : t("Προσθήκη στην Τσάντα Αγορών", "Add to bag")}
                   </span>
                 </button>

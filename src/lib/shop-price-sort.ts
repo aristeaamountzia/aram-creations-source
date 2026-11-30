@@ -1,11 +1,11 @@
 import { compareSoldLast } from './stock-edit';
+import { moneyToCents } from './money';
 
 export type ShopPriceDirection = 'asc' | 'desc';
 
 function validPrice(item: { price?: unknown }) {
-  if (item.price == null || item.price === '') return null;
-  const price = Number(item.price);
-  return Number.isFinite(price) && price >= 0 ? price : null;
+  const cents = moneyToCents(item.price);
+  return Number.isFinite(cents) && cents >= 0 ? cents : null;
 }
 
 export function compareShopPrice<T extends { price?: unknown; status?: string; stock?: number | string | null; stockCount?: number | string | null }>(

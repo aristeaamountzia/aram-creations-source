@@ -21,6 +21,7 @@ test('price sorts keep unpriced items after priced items and sold items last', (
 test('zero is a valid price while blank and invalid values are unpriced', () => {
   const values = [
     { id: 'blank', price: '' }, { id: 'zero', price: 0 }, { id: 'invalid', price: 'nope' },
+    { id: 'hex', price: '0x10' }, { id: 'boolean', price: true },
   ];
-  assert.deepEqual(values.sort((a, b) => compareShopPrice(a, b, 'asc')).map(item => item.id), ['zero', 'blank', 'invalid']);
+  assert.deepEqual(values.sort((a, b) => compareShopPrice(a, b, 'asc')).map(item => item.id), ['zero', 'blank', 'invalid', 'hex', 'boolean']);
 });

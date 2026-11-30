@@ -5,6 +5,7 @@ import React, { useState, useMemo } from 'react';
 import { CartItem, OrderCustomerInfo } from '../types';
 import { ShippingSettings } from '../shopSettings';
 import { normalizeShippingSettings } from '../lib/shipping';
+import { formatMoney, hasChargeablePrice, moneyFromCents, moneyToCents } from '../lib/money';
 import { notifyOperationSuccess, notifyOperationError } from '../lib/sound-notifications';
 import {
   X,
@@ -92,10 +93,19 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
   if (!isOpen) return null;
 
-  const subtotal = items.reduce((sum, item) => sum + (Number(item.item.price) || 0) * item.quantity, 0);
+  const subtotalCents = items.reduce((sum, entry) => {
+    const cents = moneyToCents(entry.item.price);
+    return sum + (Number.isFinite(cents) && cents > 0 ? cents : 0) * entry.quantity;
+  }, 0);
   const activeShippingObj = shippingOptions.find((s) => s.id === selectedShipping) || shippingOptions[0];
-  const shippingCost = (activeShippingObj.freeThreshold > 0 && subtotal >= activeShippingObj.freeThreshold) ? 0 : activeShippingObj.price;
-  const total = subtotal + shippingCost;
+  const freeThresholdCents = moneyToCents(activeShippingObj.freeThreshold);
+  const shippingCents = activeShippingObj.freeThreshold > 0 && subtotalCents >= freeThresholdCents ? 0 : moneyToCents(activeShippingObj.price);
+  const resolvedShippingCents = Number.isFinite(shippingCents) ? shippingCents : 0;
+  const totalCents = subtotalCents + resolvedShippingCents;
+  const subtotal = moneyFromCents(subtotalCents);
+  const shippingCost = moneyFromCents(resolvedShippingCents);
+  const total = moneyFromCents(totalCents);
+  const hasUnpricedItem = items.some(({ item }) => !hasChargeablePrice(item.price));
 
   const handleCopy = (text: string, field: 'number' | 'phone') => {
     try {
@@ -110,6 +120,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting || !items.length) return;
+    if (hasUnpricedItem) {
+      setOrderError(t("Αφαίρεσε από την τσάντα κάθε προϊόν χωρίς έγκυρη τιμή πριν συνεχίσεις.", "Remove any item without a valid price from your bag before continuing."));
+      return;
+    }
     const deliveryCustomer = isBoxNow
       ? { ...customer, address: locker.name, city: locker.area, postalCode: '' }
       : customer;
@@ -124,7 +138,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     try {
       const payload = {
         customer: deliveryCustomer,
-        expectedTotal: Math.round(total * 100) / 100,
+        expectedTotal: total,
         shippingMethod: selectedShipping,
         paymentMethod,
         website,
@@ -418,7 +432,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         </p>
                       )}
                       <div className="text-xs font-bold text-stone-900 mt-0.5" style={{ fontFamily: 'inherit' }}>
-                        €{item.price}
+                        {hasChargeablePrice(item.price) ? `€${formatMoney(item.price)}` : t("Τιμή μη διαθέσιμη", "Price unavailable")}
                       </div>
 
                       <p className="mt-1 text-[11px] text-stone-500">{t("Μοναδικό κομμάτι · 1 τεμάχιο", "One-of-a-kind piece · 1 item")}</p>
@@ -435,6 +449,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 );
               })}
 
+              {hasUnpricedItem && (
+                <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
+                  {t("Αφαίρεσε τα προϊόντα χωρίς έγκυρη τιμή για να συνεχίσεις.", "Remove items without a valid price to continue.")}
+                </p>
+              )}
+
               {/* Shipping method selector */}
               <div className="pt-4 border-t border-stone-200">
                 <label className="text-xs uppercase tracking-wider text-stone-500 font-bold mb-2.5 block flex items-center gap-1.5">
@@ -443,8 +463,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 </label>
                 <div className="space-y-2">
                   {shippingOptions.map((opt) => {
-                    const isFree = opt.freeThreshold > 0 && subtotal >= opt.freeThreshold;
-                    const priceLabel = isFree ? t("ΔΩΡΕΑΝ", "FREE") : opt.price === 0 ? t("ΔΩΡΕΑΝ", "FREE") : `+€${opt.price.toFixed(2)}`;
+                    const isFree = opt.freeThreshold > 0 && subtotalCents >= moneyToCents(opt.freeThreshold);
+                    const optionCents = moneyToCents(opt.price);
+                    const priceLabel = isFree ? t("ΔΩΡΕΑΝ", "FREE") : optionCents === 0 ? t("ΔΩΡΕΑΝ", "FREE") : `+€${formatMoney(opt.price)}`;
                     return (
                       <button
                         key={opt.id}
@@ -495,18 +516,18 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             <div className="space-y-1.5 text-xs text-stone-600">
               <div className="flex justify-between">
                 <span>{t("Υποσύνολο:", "Subtotal:")}</span>
-                <span className="font-bold text-stone-900">€{subtotal.toFixed(2)}</span>
+                <span className="font-bold text-stone-900">€{formatMoney(subtotal)}</span>
               </div>
               <div className="flex justify-between">
                 <span>{t("Μεταφορικά (", "Shipping (")}{activeShippingObj.label.split(' ')[0]}):</span>
                 <span className="font-bold text-stone-900">
-                  {shippingCost === 0 ? t("ΔΩΡΕΑΝ", "FREE") : `€${shippingCost.toFixed(2)}`}
+                  {shippingCost === 0 ? t("ΔΩΡΕΑΝ", "FREE") : `€${formatMoney(shippingCost)}`}
                 </span>
               </div>
               <div className="flex justify-between text-sm font-bold text-stone-900 pt-2 border-t border-stone-200">
                 <span>{t("Τελικό Σύνολο:", "Total:")}</span>
                 <span className="text-xl font-bold text-stone-900" style={{ fontFamily: 'inherit' }}>
-                  €{total.toFixed(2)}
+                  €{formatMoney(total)}
                 </span>
               </div>
             </div>
@@ -549,7 +570,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 <button
                   type="submit"
                   form="order-form"
-                  disabled={isSubmitting}
+                disabled={isSubmitting || hasUnpricedItem}
                   className="w-full py-3.5 rounded-xl bg-stone-900 hover:bg-stone-800 disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all"
                 >
                   {isSubmitting ? (
@@ -568,7 +589,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             ) : (
               <button
                 onClick={() => setIsCheckoutStep(true)}
-                className="w-full py-3.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all"
+                disabled={hasUnpricedItem}
+                className="w-full py-3.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all disabled:cursor-not-allowed disabled:bg-stone-300"
               >
                 <span>{t("Συνέχεια στην παραγγελία", "Continue to checkout")}</span>
               </button>

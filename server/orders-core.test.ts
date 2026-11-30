@@ -27,8 +27,24 @@ test('shipping threshold uses exact cents, and removed pickup is rejected', () =
   const raw = makeInput({ shippingMethod: 'pickup' }); raw.customer.address = ''; raw.customer.city = '';
   assert.throws(() => normalizeOrder(raw));
 });
+test('fractional-cent catalog prices are rounded once and checkout totals use those cents', () => {
+  const priced = priceOrder(normalizeOrder(makeInput({ expectedTotal: 5.18 })), [{ ...product, price: 2.675 }]);
+  assert.equal(priced.items[0].price, 2.68);
+  assert.equal(priced.subtotal, 2.68);
+  assert.equal(priced.total, 5.18);
+  assert.equal(normalizeOrder(makeInput({ expectedTotal: 5.18 })).expectedTotalCents, 518);
+});
 test('reject zero or invalid catalog price', () => {
   for (const price of [0, -1, NaN, undefined]) assert.throws(() => priceOrder(normalizeOrder(makeInput()), [{ ...product, price }]));
+});
+test('rejects unsafe order totals rather than losing cent precision', () => {
+  const hugeItem = { id: 'huge_item', quantity: 1 };
+  const input = normalizeOrder(makeInput({ expectedTotal: 90071992547409.91, items: [hugeItem, { ...hugeItem, id: 'huge_item_2' }] }));
+  assert.throws(() => priceOrder(input, [
+    { ...product, id: 'huge_item', price: 90071992547409.91 },
+    { ...product, id: 'huge_item_2', price: 90071992547409.91 },
+  ]));
+  assert.throws(() => normalizeOrder(makeInput({ expectedTotal: Number.MAX_VALUE })));
 });
 test('status transitions prevent reopening cancelled orders or shipping unpaid orders', () => {
   assert.doesNotThrow(() => nextStatus('pending', 'paid'));

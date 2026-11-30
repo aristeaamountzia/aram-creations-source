@@ -17,21 +17,23 @@ export const ContactModal: React.FC<ContactModalProps> = ({
   artItem,
 }) => {
   const { locale, t } = usePublicLanguage();
-  const [submitted, setSubmitted] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [formData, setFormData] = useState({
+  const createInitialFormData = () => ({
     name: '',
     email: '',
     interest: artItem ? t(`Έργο: ${artItem.title}`, `Artwork: ${localizedArt(artItem, locale).title}`) : t("Γενική Ανάθεση / Συνεργασία", "General enquiry or collaboration"),
     message: '',
   });
+  const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [formData, setFormData] = useState(createInitialFormData);
 
   const handleClose = () => {
     if (isSubmitting) return;
     setSubmitted(false);
     setIsSubmitting(false);
     setErrorMessage(null);
+    setFormData(createInitialFormData());
     onClose();
   };
 

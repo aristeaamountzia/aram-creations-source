@@ -3,6 +3,9 @@ import { publicProductDescription, uniqueCatalogLabels, colorKey, materialKey } 
 import { BASE_CATEGORIES, BASE_MATERIALS, BASE_COLORS, splitTags } from './catalog-config';
 import { duplicateJewelryData, inventoryStock, isArchivedJewelry, statusForEditedStock, stockForSelectedStatus } from '../../lib/stock-edit';
 import { writeJewelryChanges } from '../../lib/jewelry-store';
+import { catalogTextReplacer } from '../../lib/catalog-find-replace';
+import { adjustedBulkPriceCents, bulkPriceCents } from '../../lib/bulk-price';
+import { moneyFromCents } from '../../lib/money';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { notifyOperationSuccess, notifyOperationError } from '../../lib/sound-notifications';
 import { db } from '../../firebase';
@@ -282,26 +285,14 @@ export function useCatalogBulk(dependencies: CatalogBulkDependencies) {
         }
 
         const searchTarget = bulkFindText;
-        const replacement = isDeleteOnly ? '' : bulkReplaceText;
-
-        let patternStr = searchTarget.replace(/[-[\]/{}()*+?.\\^$|]/g, '\\$&');
-        if (bulkWholeWord) {
-            patternStr = `\\b${patternStr}\\b`;
-        }
-        const flags = bulkCaseSensitive ? 'g' : 'gi';
-        const regex = new RegExp(patternStr, flags);
+        const replaceInString = catalogTextReplacer(searchTarget, bulkReplaceText, {
+            caseSensitive: bulkCaseSensitive,
+            wholeWord: bulkWholeWord,
+            deleteOnly: isDeleteOnly
+        });
 
         let matchCount = 0;
         const updatesList = [];
-
-        const replaceInString = (val) => {
-            if (!val || typeof val !== 'string') return val;
-            let res = val.replace(regex, replacement);
-            if (isDeleteOnly) {
-                res = res.replace(/\s{2,}/g, ' ').trim();
-            }
-            return res;
-        };
 
         selectedItems.forEach(item => {
             const newData: CatalogRecord = {};
@@ -400,12 +391,29 @@ export function useCatalogBulk(dependencies: CatalogBulkDependencies) {
             if (updates.status === 'Πουλήθηκε') updates.stock = 0;
         }
         if (bulkDraft.price !== '') {
-            const parsedBulkPrice = Number(bulkDraft.price);
-            if (Number.isNaN(parsedBulkPrice) || parsedBulkPrice < 0) {
+            const parsedBulkPrice = bulkPriceCents(bulkDraft.price);
+            if (!Number.isSafeInteger(parsedBulkPrice)) {
                 alert("Η μαζική τιμή πρέπει να είναι μη αρνητικός αριθμός.");
                 return;
             }
-            updates.price = parsedBulkPrice;
+            updates.price = moneyFromCents(parsedBulkPrice);
+        }
+        const hasPriceAdjustment = bulkPriceAdjustmentMode !== 'none';
+        const adjustment = hasPriceAdjustment ? bulkPriceCents(bulkPriceAdjustmentValue) : 0;
+        if (hasPriceAdjustment && (updates.price !== undefined || !(adjustment > 0))) {
+            alert('Επίλεξε είτε σταθερή τιμή είτε μία θετική σχετική προσαρμογή.');
+            return;
+        }
+        const adjustedPrices = new Map<string, number>();
+        if (hasPriceAdjustment) {
+            for (const item of selectedItems) {
+                const cents = adjustedBulkPriceCents(bulkPriceCents(item.price), adjustment, bulkPriceAdjustmentMode);
+                if (!Number.isSafeInteger(cents)) {
+                    alert(`Δεν μπορεί να υπολογιστεί έγκυρη τιμή για το προϊόν «${item.name || item.id}».`);
+                    return;
+                }
+                adjustedPrices.set(item.id, moneyFromCents(cents));
+            }
         }
         if (bulkStock !== '') {
             const parsedStock = Number(bulkStock);
@@ -436,24 +444,8 @@ export function useCatalogBulk(dependencies: CatalogBulkDependencies) {
                 itemUpdates.stock = stockForSelectedStatus(updates.status, inventoryStock(item));
             }
 
-            // Handle price percentage or fixed amount adjustment
-            if (bulkPriceAdjustmentMode !== 'none' && bulkPriceAdjustmentValue !== '') {
-                const adjVal = Number(bulkPriceAdjustmentValue);
-                if (!Number.isNaN(adjVal) && adjVal > 0) {
-                    const curPrice = Number(item.price) || 0;
-                    let nextPrice = curPrice;
-                    if (bulkPriceAdjustmentMode === 'percent_increase') {
-                        nextPrice = Math.round((curPrice * (1 + adjVal / 100)) * 2) / 2;
-                    } else if (bulkPriceAdjustmentMode === 'percent_decrease') {
-                        nextPrice = Math.max(0, Math.round((curPrice * (1 - adjVal / 100)) * 2) / 2);
-                    } else if (bulkPriceAdjustmentMode === 'fixed_increase') {
-                        nextPrice = Math.round((curPrice + adjVal) * 2) / 2;
-                    } else if (bulkPriceAdjustmentMode === 'fixed_decrease') {
-                        nextPrice = Math.max(0, Math.round((curPrice - adjVal) * 2) / 2);
-                    }
-                    itemUpdates.price = nextPrice;
-                }
-            }
+            const adjustedPrice = adjustedPrices.get(item.id);
+            if (adjustedPrice !== undefined) itemUpdates.price = adjustedPrice;
 
             // Handle tag modes (append, remove, overwrite)
             if (bulkMaterials.length > 0) {

@@ -164,8 +164,9 @@ export function createPortfolioActions(dependencies: Dependencies) {
         if (form.id && baseline && !equalHistoryValue(portfolioMedia(baseline), portfolioMedia(current))) {
           throw new Error('Οι εικόνες του έργου άλλαξαν. Άνοιξε ξανά τη φόρμα.');
         }
-        const { updatedAt, ...fields } = record;
-        tx.set(target, { ...record, ...(!snap.exists() ? { createdAt: serverTimestamp() } : {}) }, { merge: true });
+        const { updatedAt, ...editableFields } = record;
+        const fields = snap.exists() ? editableFields : { ...editableFields, isDeleted: false, deletedAt: null };
+        tx.set(target, { ...fields, updatedAt, ...(!snap.exists() ? { createdAt: serverTimestamp() } : {}) }, { merge: true });
         stageHistory(db, tx, {
           type: form.id ? 'PORTFOLIO_UPDATE' : 'ADD', collection: 'portfolio', id: target.id, name: form.title,
           message: form.id && !equalHistoryValue(portfolioMedia(current), form.mediaList) ? 'Αλλαγή εικόνων έργου Portfolio' : 'Αποθήκευση έργου Portfolio',

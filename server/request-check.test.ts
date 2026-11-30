@@ -64,7 +64,7 @@ test('manual price and selected fields do not accept declined availability or me
   assert.equal(statusOnly.status, 'Πουλήθηκε'); assert.equal(statusOnly.stock, 0); assert.ok(!('price' in statusOnly));
 });
 test('invalid prices and checkout reservation overrides are rejected', () => {
-  for (const value of ['', '-1', 'NaN', '100001']) assert.throws(() => chooseRefreshPatch(current, proposed, { ...choices, priceValue: value }));
+  for (const value of ['', '-1', 'NaN', '0x10', '100001']) assert.throws(() => chooseRefreshPatch(current, proposed, { ...choices, priceValue: value }));
   assert.throws(() => chooseRefreshPatch({ ...current, checkoutReservations: { x: 1 } }, proposed, { ...choices, availability: true }));
   assert.notEqual(refreshBaseline(current), refreshBaseline({ ...current, vintedFavorites: 100 }));
 });

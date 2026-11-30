@@ -167,8 +167,7 @@ test('buildFirebaseMediaCleanupPlan detects orphaned files, 2x/3x/4x duplicates,
   });
 
   const plan = buildFirebaseMediaCleanupPlan(storageFiles, docs, {
-    protectedHistoryPaths,
-    protectHistoryFiles: true
+    protectedHistoryPaths
   });
 
   // 1. Orphan detection: ONLY orphanPath is marked orphaned; historyUndoPath, originalUneditedPath, and vintedBackupPath are all protected!
@@ -196,9 +195,43 @@ test('buildFirebaseMediaCleanupPlan detects orphaned files, 2x/3x/4x duplicates,
   assert.equal(plan.documentUpdates.length, 2);
 
   protectedHistoryPaths.add(dupPath2);
-  const protectedPlan = buildFirebaseMediaCleanupPlan(storageFiles, docs, { protectedHistoryPaths, protectHistoryFiles: true });
+  const protectedPlan = buildFirebaseMediaCleanupPlan(storageFiles, docs, { protectedHistoryPaths });
   assert.ok(protectedPlan.duplicateGroups.every(group => group.duplicates.every(file => file.fullPath !== dupPath2)));
   assert.ok(protectedPlan.orphanedFiles.every(file => file.fullPath !== dupPath2));
+});
+
+test('cleanup never substitutes same-name, same-size files when a content hash is missing', () => {
+  const paths = ['jewelry/qa-a/photo.jpg', 'jewelry/qa-b/photo.jpg', 'jewelry/qa-c/photo.jpg'];
+  const urls = paths.map(path => `gs://qa-bucket/${path}`);
+  const files = paths.map((fullPath, index) => ({
+    fullPath, name: 'photo.jpg', size: 10, downloadUrl: urls[index],
+    md5Hash: [undefined, 'hash-a', 'hash-b'][index]
+  }));
+  const docs: FirestoreMediaDoc[] = urls.map((imageUrl, index) => ({
+    id: `qa-${index}`, collection: 'jewelry', imageUrl, raw: {}
+  }));
+  const plan = buildFirebaseMediaCleanupPlan(files, docs);
+  assert.deepEqual(plan.duplicateFilesToDelete, []);
+  assert.deepEqual(plan.documentUpdates, []);
+  assert.deepEqual(plan.orphanedFiles, []);
+});
+
+test('cleanup protects the Shop hero and historical media even when a Shop deletion shares the settings ID', () => {
+  const heroPath = 'jewelry/hero/shop/qa-selected.jpg';
+  const oldHeroPath = 'jewelry/hero/shop/qa-previous.jpg';
+  const paths = [heroPath, oldHeroPath];
+  const files = paths.map(fullPath => ({ fullPath, name: fullPath, size: 10, md5Hash: 'matching-hash', downloadUrl: `gs://qa-bucket/${fullPath}` }));
+  const docs: FirestoreMediaDoc[] = [
+    { id: 'shop', collection: 'jewelry', raw: {} },
+    { id: 'shop', collection: 'settings', heroImageUrl: files[0].downloadUrl, raw: {} }
+  ];
+  const plan = buildFirebaseMediaCleanupPlan(files, docs, {
+    includeDuplicateVintedDocIdsToDelete: new Set(['shop']),
+    protectedHistoryPaths: new Set([oldHeroPath])
+  });
+  assert.equal(plan.referencedPaths.has(heroPath), true);
+  assert.deepEqual(plan.historyProtectedFiles.map(file => file.fullPath), [oldHeroPath]);
+  assert.deepEqual(plan.totalFilesToDelete, []);
 });
 
 test('cleanup selection deletes only explicitly chosen paths and deduplicates overlapping categories', async () => {

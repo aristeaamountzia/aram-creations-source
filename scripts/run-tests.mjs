@@ -2,8 +2,14 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-// Credentialed Firestore integration is explicitly opt-in; all offline tests are discovered.
-const integration = new Set(['server/orders-integration.test.ts']);
+// The Firestore emulator integration runs separately; all offline tests are discovered.
+const integration = new Set([
+  'server/orders-integration.test.ts',
+  'server/portfolio-integration.test.ts',
+  'server/shop-catalog-integration.test.ts',
+  'server/shop-settings-integration.test.ts',
+  'server/vinted-import-integration.test.ts',
+]);
 function discover(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     const path = join(directory, entry.name);

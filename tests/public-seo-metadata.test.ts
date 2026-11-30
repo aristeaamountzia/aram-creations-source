@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { renderPublicProduct } from '../src/lib/public-seo';
+import { renderPublicArtwork, renderPublicCollection, renderPublicProduct } from '../src/lib/public-seo';
 
 test('generated product metadata uses product Open Graph type and localized image hints', () => {
   const html = renderPublicProduct({
@@ -21,4 +21,128 @@ test('generated product metadata uses product Open Graph type and localized imag
   assert.match(html, /<meta property="og:image:alt" content="Handmade Necklace">/);
   assert.match(html, /<meta name="twitter:image:alt" content="Handmade Necklace">/);
   assert.match(html, /<link rel="canonical" href="https:\/\/aramcreationsofficial\.netlify\.app\/en\/product\/sample-product">/);
+  assert.match(html, /href="\/en\/\?addToBag=sample-product"/);
+  assert.match(html, /Add to bag<\/a>/);
+});
+
+test('unavailable product detail pages return to the shop without an add-to-bag action', () => {
+  const html = renderPublicProduct({
+    id: 'sold-product',
+    name: 'Sold Necklace',
+    status: 'Πουλήθηκε',
+    stock: 0,
+    price: 25,
+  }, 'en');
+
+  assert.match(html, /href="\/en\/\?product=sold-product"/);
+  assert.match(html, /View item in shop<\/a>/);
+  assert.doesNotMatch(html, /addToBag=sold-product/);
+});
+
+test('products without a positive price are not shown as free or offered for direct purchase', () => {
+  for (const price of [undefined, null, '', 'not-a-price', 0, -1, 0.001, 0.004]) {
+    const html = renderPublicProduct({
+      id: 'unpriced-product',
+      name: 'Unpriced Necklace',
+      status: 'Διαθέσιμο',
+      stock: 1,
+      price,
+    }, 'en');
+
+    assert.doesNotMatch(html, /€0\.00/);
+    assert.doesNotMatch(html, /"price":"0\.00"/);
+    assert.doesNotMatch(html, /addToBag=unpriced-product/);
+    assert.match(html, /\?product=unpriced-product/);
+  }
+});
+
+test('a price that rounds below one cent is not offered for direct purchase', () => {
+  const html = renderPublicProduct({
+    id: 'sub-cent-product',
+    name: 'Sub-cent Necklace',
+    status: 'Διαθέσιμο',
+    stock: 1,
+    price: 0.004,
+  }, 'en');
+
+  assert.match(html, /\?product=sub-cent-product/);
+  assert.doesNotMatch(html, /addToBag=sub-cent-product/);
+  assert.doesNotMatch(html, /€0\.00/);
+});
+
+test('product page price text and structured data use checkout cents', () => {
+  const html = renderPublicProduct({ id: 'rounding-product', name: 'Rounding product', price: 2.675, status: 'Διαθέσιμο', stock: 1 }, 'en');
+  assert.match(html, /<p class="price">€2\.68<\/p>/);
+  assert.match(html, /"price":"2\.68"/);
+});
+
+test('collection cards omit invalid prices and use checkout-cent rounding', () => {
+  const shared = { collection: 'Real Flowers Collection', status: 'Διαθέσιμο', stock: 1 };
+  const html = renderPublicCollection([
+    { ...shared, id: 'zero-price', name: 'Zero price', price: 0 },
+    { ...shared, id: 'sub-cent-price', name: 'Sub-cent price', price: 0.004 },
+    { ...shared, id: 'rounded-price', name: 'Rounded price', price: 2.675 },
+  ], 'en', 'real-flowers');
+  assert.match(html, /Rounded price/);
+  assert.match(html, /€2\.68/);
+  assert.doesNotMatch(html, /€0\.00/);
+});
+
+test('explicitly private product media never leaks through legacy image fields', () => {
+  const privateUrl = 'https://private.example.test/original.jpg';
+  const html = renderPublicProduct({
+    id: 'private-media-product',
+    name: 'Private media product',
+    mediaList: [{ url: privateUrl, type: 'image', showInShop: false }],
+    imageUrl: privateUrl,
+    src: privateUrl,
+    images: [privateUrl],
+  }, 'en');
+
+  assert.doesNotMatch(html, /private\.example\.test/);
+  assert.match(html, /application\/ld\+json/);
+  assert.match(html, /https:\/\/aramcreationsofficial\.netlify\.app\/logo\.png/);
+});
+
+test('explicit empty media lists keep legacy images private on product and artwork pages', () => {
+  const privateUrl = 'https://private.example.test/legacy-original.jpg';
+  const product = renderPublicProduct({ id: 'empty-media-product', name: 'Private', mediaList: [], imageUrl: privateUrl, images: [privateUrl] }, 'en');
+  const artwork = renderPublicArtwork({ id: 'empty-media-artwork', title: 'Private', mediaList: [], image: privateUrl, images: [privateUrl] }, 'en');
+  assert.doesNotMatch(product, /private\.example\.test/);
+  assert.doesNotMatch(artwork, /private\.example\.test/);
+});
+
+test('SEO product and artwork pages retain default-visible media and exclude explicit private media', () => {
+  const hiddenUrl = 'https://private.example.test/hidden.jpg';
+  const unspecifiedUrl = 'https://legacy.example.test/unspecified.jpg';
+  const publicUrl = 'https://cdn.example.test/public.jpg';
+  const product = renderPublicProduct({
+    id: 'visibility-product', name: 'Visibility product', imageUrl: hiddenUrl,
+    mediaList: [
+      { url: hiddenUrl, type: 'image', showInShop: false },
+      { url: unspecifiedUrl, type: 'image' },
+      { url: publicUrl, type: 'image', showInShop: true },
+    ],
+  }, 'en');
+  const artwork = renderPublicArtwork({
+    id: 'visibility-artwork', title: 'Visibility artwork', image: hiddenUrl,
+    mediaList: [
+      { url: hiddenUrl, type: 'image', showInShop: false },
+      { url: unspecifiedUrl, type: 'image' },
+      { url: publicUrl, type: 'image', showInShop: true },
+    ],
+  }, 'en');
+
+  for (const html of [product, artwork]) {
+    assert.doesNotMatch(html, /private\.example\.test/);
+    assert.match(html, /legacy\.example\.test\/unspecified\.jpg/);
+    assert.match(html, /cdn\.example\.test\/public\.jpg/);
+  }
+});
+
+test('SEO artwork pages retain migrated Portfolio media without a storefront visibility flag', () => {
+  const unapprovedUrl = 'https://legacy.example.test/unapproved.jpg';
+  const artwork = renderPublicArtwork({ id: 'unapproved-artwork', title: 'Unapproved', mediaList: [{ url: unapprovedUrl }] }, 'en');
+
+  assert.match(artwork, /legacy\.example\.test\/unapproved\.jpg/);
 });

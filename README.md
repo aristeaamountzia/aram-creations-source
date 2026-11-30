@@ -18,7 +18,7 @@ npm run build
 
 Το Netlify χρησιμοποιεί το `netlify.toml` και το API endpoint βρίσκεται στο `netlify/functions/api.ts`. Οι κανόνες Firebase είναι στα `firestore.rules` και `storage.rules`. Μεταβλητές περιβάλλοντος, όπως `GEMINI_API_KEY`, ρυθμίζονται στις υπηρεσίες και δεν αποθηκεύονται στο αποθετήριο.
 
-Το `prebuild` εκτελεί υποχρεωτικά TypeScript και `npm test` πριν από το build. Το Netlify καλεί την ίδια εντολή: αποτυχία ελέγχου σταματά τη δημοσίευση. Το test runner βρίσκει αυτόματα όλα τα offline `.test.ts` στα `server/` και `tests/`. Το credentialed integration παραμένει χωριστό (`npm run test:integration`) και απαιτεί ρητά τοπικά διαπιστευτήρια.
+Το `prebuild` εκτελεί υποχρεωτικά TypeScript και `npm test` πριν από το build. Το Netlify καλεί την ίδια εντολή: αποτυχία ελέγχου σταματά τη δημοσίευση. Το test runner βρίσκει αυτόματα όλα τα offline `.test.ts` στα `server/` και `tests/`. Η δοκιμή συναλλαγών Firestore εκτελείται χωριστά με `npm run test:integration` και απαιτεί τοπικό emulator.
 
 Τα πλήρη backups και η διαδικασία επαναφοράς περιγράφονται στο [docs/BACKUP-RECOVERY.md](docs/BACKUP-RECOVERY.md). Η λήψη JSON περιέχει το ευρετήριο και τα δεδομένα· τα πραγματικά αντίγραφα αρχείων φυλάσσονται ιδιωτικά στο Storage.
 

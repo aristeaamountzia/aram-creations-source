@@ -1,3 +1,5 @@
+import { hasChargeablePrice } from './money';
+
 type Inventory = { status?: string; stock?: number | string | null; stockCount?: number | string | null; isDeleted?: boolean; deletedAt?: unknown; checkoutReservations?: Record<string, number> };
 
 export const hasActiveReservations = (item: Inventory) => Object.values(item.checkoutReservations || {}).some(quantity => Number(quantity) > 0);
@@ -25,6 +27,10 @@ export function inventoryStock(item: Inventory) {
 export function isAvailableForSale(item: Inventory) {
   const stock = inventoryStock(item);
   return !isArchivedJewelry(item) && item.status === 'Διαθέσιμο' && Number.isInteger(stock) && stock > 0;
+}
+
+export function isOrderableForSale(item: Inventory & { price?: unknown }) {
+  return isAvailableForSale(item) && hasChargeablePrice(item.price);
 }
 
 export function isSoldItem(item: Inventory) {

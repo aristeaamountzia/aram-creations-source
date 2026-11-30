@@ -15,8 +15,8 @@ test('Stripe uses the storefront language and preserves the same order on both r
   });
   const order = {
     orderId: 'order-1', orderNumber: 'ARAM-TEST-1',
-    items: [{ name: 'Test jewelry', price: 25, quantity: 2 }],
-    shippingMethod: 'boxnow', shippingCost: 2.5, customerEmail: 'test@example.com',
+    items: [{ name: 'Test jewelry', price: 2.675, quantity: 2 }],
+    shippingMethod: 'boxnow', shippingCost: 1.005, customerEmail: 'test@example.com',
     origin: 'https://aramcreationsofficial.netlify.app', cancelToken: 'test-cancel-token',
   };
   for (const [index, locale, path] of [[0, 'el', '/'], [1, 'en', '/en/']] as const) {
@@ -24,7 +24,8 @@ test('Stripe uses the storefront language and preserves the same order on both r
     const body = new URLSearchParams(fetchMock.mock.calls[index].arguments[1].body as string);
     assert.equal(body.get('locale'), locale);
     assert.equal(body.get('client_reference_id'), order.orderId);
-    assert.equal(body.get('line_items[0][price_data][unit_amount]'), '2500');
+    assert.equal(body.get('line_items[0][price_data][unit_amount]'), '268');
+    assert.equal(body.get('line_items[1][price_data][unit_amount]'), '101');
     const success = new URL(body.get('success_url')!);
     const cancel = new URL(body.get('cancel_url')!);
     assert.equal(success.pathname, path);

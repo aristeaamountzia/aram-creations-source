@@ -5,6 +5,8 @@ const current = { price: 12, status: 'Διαθέσιμο', stock: 2, shopFavorit
 test('missing metrics, invalid price and unknown availability do not erase local data', () => {
   const result = vintedRefreshPatch(current, { price: null, vintedFavorites: null, availabilityKnown: false }, { sitePrice: 0 });
   assert.deepEqual(result.patch, {});
+  const coercible = vintedRefreshPatch(current, { price: '0x10', currency: 'EUR' }, { sitePrice: 16 });
+  assert.equal(coercible.patch.price, undefined);
 });
 test('explicit Vinted sale updates stock, but an order reservation protects it', () => {
   const row = { price: 10, currency: 'EUR', isSold: true, availabilityKnown: true };

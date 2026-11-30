@@ -28,5 +28,5 @@
 
 `pnpm exec tsx --test server/orders-core.test.ts`, `pnpm lint`, `pnpm build`.
 
-Η δοκιμή `server/orders-integration.test.ts` χρησιμοποιεί πραγματικές συναλλαγές Firestore σε απομονωμένες συλλογές και τις καθαρίζει μετά. Ελέγχει αποθήκευση, διπλή υποβολή, ταυτόχρονες αγορές τελευταίου τεμαχίου, ακύρωση και απαγόρευση επαναφοράς ακυρωμένης παραγγελίας. Ορίζεις μόνο το τοπικό path του κλειδιού στη μεταβλητή `ORDER_TEST_CREDENTIAL_PATH` και εκτελείς `pnpm exec tsx server/orders-integration.test.ts`. Η δοκιμή υποκαθιστά την αποκωδικοποίηση admin token· ο τελικός έλεγχος σύνδεσης διαχειριστή γίνεται στο deploy.
+Εκκίνησε το Firestore emulator με `npx firebase-tools emulators:start --only firestore --project demo-aram-qa`. Σε δεύτερο παράθυρο PowerShell όρισε `$env:FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080'` και εκτέλεσε `npm run test:integration`. Η δοκιμή ελέγχει αποθήκευση, διπλή υποβολή, ταυτόχρονες αγορές τελευταίου τεμαχίου, ακύρωση, ιστορικό καταστάσεων και απόθεμα. Χρησιμοποιεί δοκιμαστικό admin token και προσομοιωμένη αποστολή email. Οι εγγραφές παραμένουν στον emulator για επιθεώρηση όσο εκτελείται.
 

@@ -1,12 +1,14 @@
 import { isVintedHost } from './vinted-url';
+import { moneyFromCents, moneyToCents } from './money';
 export function vintedRefreshPatch(current: any, row: any, pricing: any) {
   const patch: Record<string, any> = {};
   const notes: string[] = [];
-  const amount = Number(row.price);
-  if (row.priceKnown !== false && row.price !== null && row.price !== '' && Number.isFinite(amount) && amount > 0 && (!row.currency || row.currency === 'EUR')) {
-    if (Number.isFinite(pricing?.sitePrice) && pricing.sitePrice > 0) {
-      patch.price = pricing.sitePrice;
-      patch.vintedBasePrice = amount;
+  const amountCents = moneyToCents(row.price);
+  const sitePriceCents = moneyToCents(pricing?.sitePrice);
+  if (row.priceKnown !== false && Number.isSafeInteger(amountCents) && amountCents > 0 && (!row.currency || row.currency === 'EUR')) {
+    if (Number.isSafeInteger(sitePriceCents) && sitePriceCents > 0) {
+      patch.price = moneyFromCents(sitePriceCents);
+      patch.vintedBasePrice = moneyFromCents(amountCents);
       patch.vintedPricing = pricing;
     }
   } else notes.push('Δεν βρέθηκε έγκυρη τιμή σε ευρώ· η τιμή μένει ίδια.');
@@ -55,9 +57,9 @@ export type RefreshChoice = { price: boolean; availability: boolean; favorites: 
 export function chooseRefreshPatch(item: any, proposed: any, choices: RefreshChoice) {
   const patch: Record<string, any> = {};
   if (choices.price) {
-    const price = Number(choices.priceValue);
-    if (!choices.priceValue.trim() || !Number.isFinite(price) || price <= 0 || price > 100000) throw new Error('Συμπλήρωσε θετική τιμή έως 100.000 €.');
-    patch.price = Math.round(price * 100) / 100;
+    const priceCents = moneyToCents(choices.priceValue);
+    if (!choices.priceValue.trim() || !Number.isSafeInteger(priceCents) || priceCents <= 0 || priceCents > 10_000_000) throw new Error('Συμπλήρωσε θετική τιμή έως 100.000 €.');
+    patch.price = moneyFromCents(priceCents);
     if (proposed.vintedBasePrice !== undefined) patch.vintedBasePrice = proposed.vintedBasePrice;
     patch.vintedPricing = patch.price === proposed.price ? proposed.vintedPricing || item.vintedPricing || { sitePrice: patch.price } : { ...(proposed.vintedPricing || item.vintedPricing || {}), sitePrice: patch.price, mode: 'manual' };
   }

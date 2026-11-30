@@ -438,7 +438,7 @@ export function ProductEditorDialog(props: ProductEditorDialogProps) {
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                 <div>
                                     <label htmlFor="shop-product-price" className="block text-xs font-bold text-stone-600 mb-1">Τιμή Πώλησης (€)</label>
-                                    <input id="shop-product-price" type="number" step="any" className="w-full border border-stone-200 rounded-lg px-4 py-2.5 bg-stone-50 focus:bg-white focus:border-stone-500 outline-none" value={formPrice} onChange={e => setFormPrice(e.target.value)} />
+                                    <input id="shop-product-price" type="number" min="0" step="0.01" className="w-full border border-stone-200 rounded-lg px-4 py-2.5 bg-stone-50 focus:bg-white focus:border-stone-500 outline-none" value={formPrice} onChange={e => setFormPrice(e.target.value)} />
                                 </div>
                                 <div>
                                     <div className="flex items-center justify-between mb-1">
@@ -449,7 +449,7 @@ export function ProductEditorDialog(props: ProductEditorDialogProps) {
                                             </span>
                                         )}
                                     </div>
-                                    <input id="shop-product-original-price" type="number" step="any" placeholder="π.χ. 24.00 (προαιρετικό)" className="w-full border border-stone-200 rounded-lg px-4 py-2.5 bg-stone-50 focus:bg-white focus:border-stone-500 outline-none" value={formOriginalPrice} onChange={e => setFormOriginalPrice(e.target.value)} />
+                                    <input id="shop-product-original-price" type="number" min="0" step="0.01" placeholder="π.χ. 24.00 (προαιρετικό)" className="w-full border border-stone-200 rounded-lg px-4 py-2.5 bg-stone-50 focus:bg-white focus:border-stone-500 outline-none" value={formOriginalPrice} onChange={e => setFormOriginalPrice(e.target.value)} />
                                 </div>
                                 <div>
                                     <label htmlFor="shop-product-material-cost" className="block text-xs font-bold text-stone-600 mb-1">Κόστος Υλικών (€)</label>

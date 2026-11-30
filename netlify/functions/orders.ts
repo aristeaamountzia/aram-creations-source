@@ -9,6 +9,7 @@ import { createStripeCheckoutSession, retrieveStripeCheckoutSession } from '../.
 import { cancelOrder, initialOrderStatus, markStripeOrderPaid, resolveStripeOrderId, reservationPatch } from '../../server/order-lifecycle';
 import { cancelUnpaidCheckout, closeUnpaidStripeCheckout, hashCancelToken } from '../../server/checkout-cancellation';
 import { normalizeShippingSettings } from '../../src/lib/shipping';
+import { moneyToCents } from '../../src/lib/money';
 
 function isAllowedOrigin(origin: string | null): boolean {
   if (!origin) return true;
@@ -174,12 +175,12 @@ export function createOrdersHandler(connect: typeof database = database, notify:
         const shippingSettings = normalizeShippingSettings(shopData?.shippingSettings);
         const customShipping = {
           boxnow: {
-            cents: Math.round(shippingSettings.boxnowPrice * 100),
-            free: Math.round(shippingSettings.boxnowFreeThreshold * 100)
+            cents: moneyToCents(shippingSettings.boxnowPrice),
+            free: moneyToCents(shippingSettings.boxnowFreeThreshold)
           },
           courier: {
-            cents: Math.round(shippingSettings.courierPrice * 100),
-            free: Math.round(shippingSettings.courierFreeThreshold * 100)
+            cents: moneyToCents(shippingSettings.courierPrice),
+            free: moneyToCents(shippingSettings.courierFreeThreshold)
           }
         };
 
@@ -215,7 +216,7 @@ export function createOrdersHandler(connect: typeof database = database, notify:
 
         const snapshots = await Promise.all(input.items.map(item => transaction.get(db.doc(`jewelry/${item.id}`))));
         const priced = priceOrder(input, snapshots.map(doc => doc.exists ? { ...doc.data(), id: doc.id } : null), customShipping);
-        if (Math.round(priced.total * 100) !== input.expectedTotalCents) {
+        if (moneyToCents(priced.total) !== input.expectedTotalCents) {
           throw new OrderError('Η τιμή ή τα μεταφορικά άλλαξαν. Έλεγξε το νέο σύνολο στο καλάθι και δοκίμασε ξανά.', 409);
         }
 

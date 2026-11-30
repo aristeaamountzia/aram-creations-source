@@ -57,7 +57,8 @@ export const FALLBACK_HERO_SNAPSHOT: HeroSnapshot = {
   heroSubtitle: 'Κολιέ, σκουλαρίκια και σετ με αληθινά άνθη διατηρημένα σε διάφανη ρητίνη.',
   heroTitleSize: 'text-3xl md:text-4xl',
   heroImageUrl: '',
-  heroVideoUrl: SHOP_HERO_VIDEO_PATH,
+  // Keep the Shop hero media owner-selected; the packaged synthetic poster is not brand photography.
+  heroVideoUrl: '',
   portfolioHeroVideoUrl: TRANSCODED_HERO_H264_PATH,
 };
 
@@ -86,6 +87,9 @@ export function pickHeroSnapshot(data: unknown, base: HeroSnapshot = FALLBACK_HE
   if (isVisualTheme(source.visualTheme)) result.visualTheme = source.visualTheme;
   // Store resolved (optimised/local) video URLs so the shell and first render agree.
   result.heroVideoUrl = portfolioHeroVideoUrl(result.heroVideoUrl);
+  // Older saved settings can still point at the bundled demo video (directly or
+  // through its legacy Firebase URL). Keep that placeholder out of the Shop.
+  if (result.heroVideoUrl === SHOP_HERO_VIDEO_PATH) result.heroVideoUrl = '';
   result.portfolioHeroVideoUrl = portfolioHeroVideoUrl(result.portfolioHeroVideoUrl);
   return { ...result, ...shopHeroCopy(result.heroTitle, result.heroSubtitle) };
 }

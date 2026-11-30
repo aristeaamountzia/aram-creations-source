@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { initializeApp, cert } from 'firebase-admin/app';
+import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { createOrdersHandler } from '../netlify/functions/orders';
 import { notifyOrder } from './order-notifications';
 
-// Run explicitly with a local credential path. No production catalog records are touched.
-const path = process.env.ORDER_TEST_CREDENTIAL_PATH;
-if (!path) throw new Error('Set ORDER_TEST_CREDENTIAL_PATH to a local service account file.');
-const app = initializeApp({ credential: cert(JSON.parse(readFileSync(path, 'utf8'))) }, 'order-integration');
+// Require a loopback Firestore emulator. The fixture sends no mail and never calls Stripe.
+if (!/^127\.0\.0\.1:\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST || '')) {
+  throw new Error('Set FIRESTORE_EMULATOR_HOST to the local emulator (127.0.0.1:port).');
+}
+const app = initializeApp({ projectId: 'demo-aram-qa' }, 'order-integration');
 const realDb = getFirestore(app);
 const prefix = `checkout_test_${randomUUID().replaceAll('-', '')}_`;
 const scopedDb = {
@@ -26,10 +26,11 @@ const fixtureAuth = Object.assign(Object.create(realAuth), {
 let sentCount = 0;
 const handler = createOrdersHandler(() => ({ db: scopedDb as any, auth: fixtureAuth }), (db, id) => notifyOrder(db, id, async () => { sentCount++; return 'fixture-email'; }));
 const first = randomUUID(), second = randomUUID();
-const payload = (id: string) => ({ requestId: id, expectedTotal: 22.5, shippingMethod: 'boxnow', paymentMethod: 'iris', items: [{ id: 'fixture', quantity: 1 }], customer: { name: 'Checkout verification', email: 'test@example.invalid', phone: '6900000000', address: 'Test 1', city: 'Test', postalCode: '', notes: 'Automated isolated verification' } });
-const send = (method: string, body?: any, admin = false) => handler(new Request('https://aramcreationsofficial.netlify.app/api/orders', { method, headers: { 'content-type': 'application/json', ...(admin ? { authorization: 'Bearer fixture-admin' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }), { ip: prefix });
+const payload = (id: string) => ({ requestId: id, expectedTotal: 22.5, shippingMethod: 'boxnow', paymentMethod: 'iris', items: [{ id: 'fixture', quantity: 1 }], customer: { name: 'CODEX QA — Order verification', email: 'test@example.invalid', phone: '6900000000', address: 'Test 1', city: 'Test', postalCode: '', notes: 'Automated isolated verification' } });
+const send = (method: string, body?: any, admin = false) => handler(new Request('http://127.0.0.1/api/orders', { method, headers: { 'content-type': 'application/json', ...(admin ? { authorization: 'Bearer fixture-admin' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }), { ip: prefix });
 try {
-  await scopedDb.doc('jewelry/fixture').set({ name: 'Isolated fixture', price: 20, stock: 9, status: 'Διαθέσιμο' });
+  const product = scopedDb.doc('jewelry/fixture');
+  await product.set({ name: 'CODEX QA — Order fixture', price: 20, stock: 1, status: 'Διαθέσιμο' });
   assert.equal((await send('GET')).status, 401);
   const attempts = await Promise.all([send('POST', payload(first)), send('POST', payload(second))]);
   assert.deepEqual(attempts.map(r => r.status).sort(), [201, 409]);
@@ -50,14 +51,31 @@ try {
   assert.equal((await send('PATCH', { id: winner, status: 'cancelled' }, true)).status, 200);
   assert.equal((await scopedDb.doc('jewelry/fixture').get()).data()?.stock, 1);
   assert.equal((await send('PATCH', { id: winner, status: 'paid' }, true)).status, 409);
-  assert.equal((await send('GET', undefined, true)).status, 200);
-  console.log('PASS: Firestore concurrency, persistence, retries, cancellation and private access.');
-} finally {
-  for (const collection of ['jewelry', 'orders', 'orderRateLimits', 'orderNotifications']) {
-    const docs = await scopedDb.collection(collection).get();
-    const batch = realDb.batch();
-    docs.docs.forEach(doc => batch.delete(doc.ref));
-    await batch.commit();
+  const finished = randomUUID();
+  const placed = await send('POST', payload(finished));
+  assert.equal(placed.status, 201);
+  const { order } = await placed.json();
+  assert.equal(order.total, 22.5);
+  assert.equal(order.shippingCost, 2.5);
+  for (const status of ['waiting_payment', 'paid', 'shipped', 'delivered']) {
+    const change = await send('PATCH', { id: finished, status, tracking: 'CODEX-QA-TRACKING' }, true);
+    assert.equal(change.status, 200);
   }
+  const reopened = await send('GET', undefined, true);
+  assert.equal(reopened.status, 200);
+  const orders = (await reopened.json()).orders;
+  const cancelled = orders.find(order => order.id === winner);
+  assert.deepEqual(cancelled.history.map(entry => entry.status), ['pending', 'cancelled']);
+  const delivered = orders.find(order => order.id === finished);
+  assert.equal(delivered.status, 'delivered');
+  assert.equal(delivered.tracking, 'CODEX-QA-TRACKING');
+  assert.deepEqual(delivered.history.map(entry => entry.status), ['pending', 'waiting_payment', 'paid', 'shipped', 'delivered']);
+  const stock = (await product.get()).data();
+  assert.equal(stock?.stock, 0);
+  assert.equal(stock?.status, 'Πουλήθηκε');
+  assert.equal(stock?.checkoutReservations?.[finished], undefined);
+  assert.equal(sentCount, 2);
+  console.log(JSON.stringify({ result: 'PASS', fixture: prefix, cancelled: winner, delivered: finished }));
+} finally {
   await app.delete();
 }

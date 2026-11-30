@@ -32,7 +32,7 @@ export const GlobalNotificationToast: React.FC = () => {
   return (
     <div
       aria-live="polite"
-      className="fixed top-5 right-5 z-[99999] flex flex-col gap-3 max-w-sm w-full pointer-events-none"
+      className="fixed top-20 right-5 z-[99999] flex flex-col gap-3 w-[calc(100vw-2.5rem)] max-w-sm pointer-events-none"
     >
       {notifications.map(n => {
         const isSuccess = n.type === 'success';
