@@ -9,6 +9,7 @@ const integration = new Set([
   'server/shop-catalog-integration.test.ts',
   'server/shop-settings-integration.test.ts',
   'server/vinted-import-integration.test.ts',
+  'server/stripe-checkout-integration.test.ts',
 ]);
 function discover(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
