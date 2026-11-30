@@ -388,6 +388,7 @@ body:has(.studio-shell [role="dialog"][aria-modal="true"]) #nl-badge-frame {
   .gallery-hero .collection-hero-media :is(img, video) { object-position: 63% center; }
   .gallery-hero .collection-hero-media::after { background: linear-gradient(0deg, #090909ed, #09090936 72%), linear-gradient(180deg, #090909de, transparent 28%); }
   .gallery-hero .collection-hero-copy { width: 100%; justify-content: flex-end; padding: min(var(--gallery-hero-top-padding, 5rem), 5rem) 1rem min(var(--gallery-hero-bottom-padding, 1.5rem), 2rem); }
+  .gallery-hero--portfolio .collection-hero-copy { background: linear-gradient(90deg, rgb(9 9 9 / .97), rgb(9 9 9 / .92)); }
   .gallery-hero .collection-title { font-size: min(var(--gallery-hero-title-size, 2.35rem), clamp(1.75rem, 8vw, 2.35rem)); }
   .portfolio-art-grid[data-layout="grid"] .portfolio-card-media { aspect-ratio: 5 / 4; }
   .gallery-hero .collection-hero-actions { margin-top: .95rem; }
