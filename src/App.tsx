@@ -1,4 +1,4 @@
-import { isAvailableForSale } from './lib/stock-edit';
+import { isOrderableForSale } from './lib/stock-edit';
 import { ArtistProfileDialog } from './components/ArtistProfile';
 import { initialHeroSnapshot } from './lib/hero-media';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -158,8 +158,15 @@ const Site: React.FC = () => {
   }, () => {}), []);
   const cartIds = cartItems.map(entry => entry.item.id).sort().join(',');
   useEffect(() => {
-    const unsubscribes = cartIds.split(',').filter(Boolean).map(id => onSnapshot(doc(db, 'shopCatalog', id), snapshot => {
-      setCartItems(items => items.map(entry => entry.item.id === id ? { ...entry, item: snapshot.exists() ? { ...entry.item, ...snapshot.data(), id } : { ...entry.item, stock: 0, status: 'Μη διαθέσιμο' } } : entry));
+    const unsubscribes = cartIds.split(',').filter(Boolean).map(id => onSnapshot(doc(db, 'shopCatalog', id), { includeMetadataChanges: true }, snapshot => {
+      if (snapshot.metadata.fromCache) return;
+      setCartItems(items => items.map(entry => {
+        if (entry.item.id !== id) return entry;
+        const item = snapshot.exists()
+          ? { ...snapshot.data(), id } as JewelryItem
+          : { ...entry.item, stock: 0, status: 'Μη διαθέσιμο' };
+        return { ...entry, item };
+      }));
     }, () => {}));
     return () => unsubscribes.forEach(unsubscribe => unsubscribe());
   }, [cartIds]);
@@ -281,12 +288,12 @@ const Site: React.FC = () => {
   }, [selectMode, currentMode]);
 
   const handleAddToCart = (item: JewelryItem, customInscription?: string) => {
-    if (!isAvailableForSale(item)) return;
+    if (!isOrderableForSale(item)) return;
     setCartItems((prev) => {
       const existingIdx = prev.findIndex((ci) => ci.item.id === item.id);
       if (existingIdx > -1) {
         const next = [...prev];
-        next[existingIdx] = { ...next[existingIdx], quantity: 1 };
+        next[existingIdx] = { ...next[existingIdx], item, quantity: 1 };
         if (customInscription) {
           next[existingIdx].customInscription = customInscription;
         }
