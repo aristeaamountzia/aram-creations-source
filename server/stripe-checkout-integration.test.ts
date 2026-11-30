@@ -73,6 +73,19 @@ const reopen = async (id: string) => (await db.doc(`orders/${id}`).get()).data()
 
 try {
     await product.set({ name: 'CODEX QA — Stripe item', price: 20, stock: 1, status: 'Διαθέσιμο' });
+    for (const missingKey of [undefined, '   ']) {
+        if (missingKey === undefined) delete process.env.STRIPE_SECRET_KEY;
+        else process.env.STRIPE_SECRET_KEY = missingKey;
+        const unavailableId = randomUUID();
+        const unavailable = await send(payload(unavailableId));
+        assert.equal((await product.get()).data()?.stock, 1);
+        assert.equal(unavailable.status, 503);
+        assert.equal((await db.doc(`orders/${unavailableId}`).get()).exists, false);
+        assert.equal((await db.doc(`orderNotifications/${unavailableId}`).get()).exists, false);
+        assert.equal(sessions.size, 0);
+        assert.equal(notifications, 0);
+    }
+    process.env.STRIPE_SECRET_KEY = 'qa-fixture-not-a-real-key';
     const first = await send(payload(cancelledId));
     assert.equal(first.status, 201);
     const checkout = await first.json();

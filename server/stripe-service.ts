@@ -26,11 +26,16 @@ const SHIPPING_LABELS: Record<string, string> = {
   courier: 'Courier (ACS / Speedex)'
 };
 
-export async function createStripeCheckoutSession(params: CreateSessionParams): Promise<{ id: string; url: string }> {
-  const secretKey = process.env.STRIPE_SECRET_KEY;
+export function requireStripeCheckoutKey(): string {
+  const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
   if (!secretKey) {
     throw new OrderError('Η πληρωμή μέσω Stripe δεν είναι διαθέσιμη αυτή τη στιγμή (απαιτείται κλειδί API).', 503);
   }
+  return secretKey;
+}
+
+export async function createStripeCheckoutSession(params: CreateSessionParams): Promise<{ id: string; url: string }> {
+  const secretKey = requireStripeCheckoutKey();
   const lineItemCents = params.items.map(item => moneyToCents(item.price));
   const shippingCents = moneyToCents(params.shippingCost);
   if (lineItemCents.some(cents => !Number.isSafeInteger(cents) || cents <= 0) || !Number.isSafeInteger(shippingCents) || shippingCents < 0) {

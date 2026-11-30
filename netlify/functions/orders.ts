@@ -5,7 +5,7 @@ import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { normalizeOrder, priceOrder, nextStatus, OrderError } from '../../server/orders-core';
 import { notifyOrder } from '../../server/order-notifications';
 import { localizedName } from '../../src/lib/public-copy';
-import { createStripeCheckoutSession, retrieveStripeCheckoutSession } from '../../server/stripe-service';
+import { createStripeCheckoutSession, requireStripeCheckoutKey, retrieveStripeCheckoutSession } from '../../server/stripe-service';
 import { cancelOrder, initialOrderStatus, markStripeOrderPaid, resolveStripeOrderId, reservationPatch } from '../../server/order-lifecycle';
 import { cancelUnpaidCheckout, closeUnpaidStripeCheckout, hashCancelToken } from '../../server/checkout-cancellation';
 import { normalizeShippingSettings } from '../../src/lib/shipping';
@@ -206,6 +206,8 @@ export function createOrdersHandler(connect: typeof database = database, notify:
             checkoutUrl: stripeCheckoutUrl
           };
         }
+
+        if (input.paymentMethod === 'stripe') requireStripeCheckoutKey();
 
         const rate = await transaction.get(rateRef);
         const rateData = rate.data();
