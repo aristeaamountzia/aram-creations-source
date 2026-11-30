@@ -5,8 +5,8 @@ import { usePublicLanguage } from "../lib/use-public-language";
 import { CollectionHero } from './content/CollectionHero';
 import { ImageLightbox } from './ImageLightbox';
 import { compareSoldLast, inventoryLabel, isAvailableForSale, isOrderableForSale, isSoldItem } from '../lib/stock-edit';
-import { compareShopPrice } from '../lib/shop-price-sort';
-import { discountPercentage, formatMoney, moneyToCents } from '../lib/money';
+import { compareShopPrice, hasShopPrice } from '../lib/shop-price-sort';
+import { discountPercentage, formatMoney } from '../lib/money';
 import { ContentCard } from './content/ContentCard';
 import { DetailView } from './content/DetailView';
 import { FilterBar } from './content/FilterBar';
@@ -930,7 +930,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                         {discount !== null ? (
                           <>
                             <span className="text-base font-bold text-stone-900 tracking-tight" style={{ fontFamily: 'inherit' }}>
-                              {moneyToCents(item.price) > 0 ? `${formatMoney(item.price)}€` : '-'}
+                              {hasShopPrice(item.price) ? `${formatMoney(item.price)}€` : '-'}
                             </span>
                             <span className="text-xs font-medium text-stone-400 line-through">
                               {formatMoney(item.originalPrice)}€
@@ -938,7 +938,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                           </>
                         ) : (
                           <span className="text-base font-semibold text-stone-900 tracking-tight" style={{ fontFamily: 'inherit' }}>
-                            {moneyToCents(item.price) > 0 ? `${formatMoney(item.price)}€` : '-'}
+                            {hasShopPrice(item.price) ? `${formatMoney(item.price)}€` : '-'}
                           </span>
                         )}
                       </div>
@@ -1069,7 +1069,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                   </h2>
                   <div className="mt-2 flex items-baseline gap-3 flex-wrap">
                     <span className="text-lg sm:text-2xl font-semibold text-stone-900">
-                      {moneyToCents(selectedItem.price) > 0 ? `${formatMoney(selectedItem.price)}€` : '-'}
+                      {hasShopPrice(selectedItem.price) ? `${formatMoney(selectedItem.price)}€` : '-'}
                     </span>
                     {selectedDiscount !== null && (
                       <>

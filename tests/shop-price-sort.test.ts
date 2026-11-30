@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compareShopPrice } from '../src/lib/shop-price-sort';
+import { compareShopPrice, hasShopPrice } from '../src/lib/shop-price-sort';
 
 const items = [
   { id: 'no-price', status: 'Ιδιωτική Συλλογή', price: undefined },
@@ -24,4 +24,22 @@ test('zero is a valid price while blank and invalid values are unpriced', () => 
     { id: 'hex', price: '0x10' }, { id: 'boolean', price: true },
   ];
   assert.deepEqual(values.sort((a, b) => compareShopPrice(a, b, 'asc')).map(item => item.id), ['zero', 'blank', 'invalid', 'hex', 'boolean']);
+});
+
+test('personal collection zero price is displayed as a price and unpriced records sort last', () => {
+  const items = [
+    { id: 'unpriced-collection', status: 'Προσωπική Συλλογή', stock: 1, price: undefined },
+    { id: 'expensive', status: 'available', stock: 1, price: 10 },
+    { id: 'zero-collection', status: 'Προσωπική Συλλογή', stock: 1, price: 0 },
+    { id: 'cheap', status: 'available', stock: 1, price: 2 },
+  ];
+
+  assert.equal(hasShopPrice(items[2].price), true);
+  assert.equal(hasShopPrice(items[0].price), false);
+  assert.deepEqual([...items].sort((a, b) => compareShopPrice(a, b, 'asc')).map(item => item.id), [
+    'zero-collection', 'cheap', 'expensive', 'unpriced-collection',
+  ]);
+  assert.deepEqual([...items].sort((a, b) => compareShopPrice(a, b, 'desc')).map(item => item.id), [
+    'expensive', 'cheap', 'zero-collection', 'unpriced-collection',
+  ]);
 });

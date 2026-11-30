@@ -3,9 +3,17 @@ import { moneyToCents } from './money';
 
 export type ShopPriceDirection = 'asc' | 'desc';
 
-function validPrice(item: { price?: unknown }) {
-  const cents = moneyToCents(item.price);
+function validShopPrice(value: unknown) {
+  const cents = moneyToCents(value);
   return Number.isFinite(cents) && cents >= 0 ? cents : null;
+}
+
+export function hasShopPrice(value: unknown) {
+  return validShopPrice(value) !== null;
+}
+
+function validPrice(item: { price?: unknown }) {
+  return validShopPrice(item.price);
 }
 
 export function compareShopPrice<T extends { price?: unknown; status?: string; stock?: number | string | null; stockCount?: number | string | null }>(
