@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createPublicContentHandler } from '../netlify/functions/public-content';
+
+const fixtures: Record<string, Record<string, Record<string, unknown>>> = {
+    shopCatalog: {
+        'qa-necklace': {
+            name: 'Δοκιμαστικό κολιέ', titleEn: 'QA necklace', category: ' ΚΟΛΙΕ ', price: 20, stock: 1, status: 'Διαθέσιμο'
+        },
+        'qa-archived-product': { name: 'QA archived product', category: 'Κολιέ', isDeleted: true },
+    },
+    portfolio: {
+        'qa-artwork': { title: 'Δοκιμαστικό έργο', titleEn: 'QA artwork' },
+        'qa-archived-artwork': { title: 'QA archived artwork', deletedAt: '2026-11-30' },
+    },
+};
+const document = (id: string, fields?: Record<string, unknown>) => ({ id, exists: Boolean(fields), data: () => fields });
+const db = {
+    collection(name: string) {
+        const rows = fixtures[name];
+        assert.ok(rows, `Unexpected collection: ${name}`);
+        return {
+            get: async () => ({ docs: Object.entries(rows).map(([id, fields]) => document(id, fields)) }),
+            doc: (id: string) => ({ get: async () => document(id, rows[id]) })
+        };
+    },
+};
+type Connect = NonNullable<Parameters<typeof createPublicContentHandler>[0]>;
+const handler = createPublicContentHandler(() => ({ db } as unknown as ReturnType<Connect>));
+const origin = 'https://aramcreationsofficial.netlify.app';
+const request = (path: string, method = 'GET') => handler(new Request(origin + path, { method }));
+
+test('sitemap and localized collection handler agree on normalized catalog labels', async () => {
+    const sitemap = await request('/sitemap.xml');
+    assert.equal(sitemap.status, 200);
+    assert.match(sitemap.headers.get('content-type')!, /application\/xml/);
+    const xml = await sitemap.text();
+    assert.ok(xml.includes(`<loc>${origin}/en/collection/necklaces</loc>`));
+    assert.doesNotMatch(xml, /qa-archived/);
+    for (const prefix of ['', '/en']) {
+        const path = `${prefix}/collection/necklaces`;
+        const response = await request(path);
+        assert.equal(response.status, 200);
+        const page = await response.text();
+        assert.ok(page.includes(`rel="canonical" href="${origin}${path}"`));
+        assert.ok(page.includes(`href="${prefix}/product/qa-necklace"`));
+        assert.doesNotMatch(page, /qa-archived/);
+    }
+});
+
+test('public paths control resource, identity and locale while the old function endpoint still resolves', async () => {
+    const product = await request('/en/product/qa-necklace?resource=sitemap&id=qa-archived-product&locale=el');
+    assert.equal(product.status, 200);
+    const page = await product.text();
+    assert.match(page, /<html lang="en">/);
+    assert.match(page, /"@type":"Product"/);
+    assert.ok(page.includes(`rel="canonical" href="${origin}/en/product/qa-necklace"`));
+    assert.match(page, /hreflang="el"/);
+    const artwork = await request('/en/portfolio/qa-artwork');
+    assert.match(await artwork.text(), /"@type":"CreativeWork"/);
+    assert.equal((await request('/.netlify/functions/public-content?resource=product&id=qa-necklace&locale=en')).status, 200);
+});
+
+test('archived, missing and malformed routes stay uncacheable and HEAD has no body', async () => {
+    for (const path of ['/en/portfolio/qa-archived-artwork', '/product/qa-archived-product', '/product/missing',
+        '/en/product/qa-necklace/extra', '/collection/bogus?resource=product&id=qa-necklace']) {
+        const response = await request(path);
+        assert.equal(response.status, 404, path);
+        assert.equal(response.headers.get('cache-control'), 'no-store', path);
+    }
+    const head = await request('/sitemap.xml', 'HEAD');
+    assert.equal(head.status, 200);
+    assert.equal(await head.text(), '');
+    assert.equal((await request('/sitemap.xml', 'POST')).status, 405);
+    const offline = createPublicContentHandler(() => { throw new Error('fixture database unavailable'); });
+    const response = await offline(new Request(origin + '/sitemap.xml'));
+    assert.equal(response.status, 503);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+});

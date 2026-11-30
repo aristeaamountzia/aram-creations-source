@@ -76,6 +76,7 @@ export function publicContentRoute(pathname: string, routeId = '') {
   if (pathname === '/sitemap.xml') return { resource: 'sitemap', id: '', locale: 'el' as PublicLocale };
   const locale: PublicLocale = parts[0] === 'en' ? 'en' : 'el';
   const offset = locale === 'en' ? 1 : 0;
+  if (parts.length > offset + 2) return null;
   const section = parts[offset];
   if (section === 'collection') {
     const slug = parts[offset + 1] || routeId;
