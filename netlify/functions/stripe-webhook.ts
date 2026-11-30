@@ -25,7 +25,18 @@ export function verifyStripeSignature(payload: string, header: string, secret: s
   }
 }
 
-export default async function handler(request: Request) {
+type WebhookDependencies = {
+  connect: () => Pick<ReturnType<typeof adminDatabase>, 'db'>;
+  retrieve: typeof retrieveStripeCheckoutSession;
+  notify: typeof notifyOrder;
+  secret: () => string | undefined;
+};
+
+export function createStripeWebhookHandler(dependencies: WebhookDependencies) {
+  return (request: Request) => respond(request, dependencies);
+}
+
+async function respond(request: Request, { connect, retrieve, notify, secret }: WebhookDependencies) {
   if (request.method !== 'POST') {
     return new Response('Method Not Allowed', { status: 405 });
   }
@@ -33,7 +44,7 @@ export default async function handler(request: Request) {
   try {
     const rawBody = await request.text();
     const sigHeader = request.headers.get('stripe-signature');
-    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
+    const webhookSecret = secret()?.trim();
 
     if (!webhookSecret) return new Response('Webhook configuration missing', { status: 503 });
     if (!sigHeader || !verifyStripeSignature(rawBody, sigHeader, webhookSecret)) {
@@ -48,7 +59,7 @@ export default async function handler(request: Request) {
       const sessionId = sessionData.id;
 
       // Double-verify directly with Stripe API
-      const session = await retrieveStripeCheckoutSession(sessionId);
+      const session = await retrieve(sessionId);
       if (session.payment_status !== 'paid') {
         console.warn(`Stripe session ${sessionId} payment_status is not paid: ${session.payment_status}`);
         return Response.json({ received: true, ignored: true });
@@ -60,10 +71,10 @@ export default async function handler(request: Request) {
         return Response.json({ received: true, missing_order: true });
       }
 
-      const { db } = adminDatabase();
+      const { db } = connect();
       await markStripeOrderPaid(db, targetOrderId, session, 'stripe_webhook');
 
-      await notifyOrder(db, targetOrderId).catch((err) => {
+      await notify(db, targetOrderId).catch((err) => {
         console.error('Failed to notify owner via webhook:', err);
       });
     } else if (event.type === 'checkout.session.expired' || event.type === 'checkout.session.async_payment_failed') {
@@ -71,11 +82,11 @@ export default async function handler(request: Request) {
       const targetOrderId = deliveredSession.client_reference_id || deliveredSession.metadata?.orderId;
       const reason = event.type === 'checkout.session.expired' ? 'stripe_checkout_expired' : 'stripe_async_payment_failed';
       if (targetOrderId && typeof deliveredSession.id === 'string' && deliveredSession.id) {
-        const session = await retrieveStripeCheckoutSession(deliveredSession.id);
+        const session = await retrieve(deliveredSession.id);
         if (session.payment_status === 'paid' || (event.type === 'checkout.session.expired' && session.status !== 'expired')) {
           return Response.json({ received: true, ignored: true });
         }
-        const { db } = adminDatabase();
+        const { db } = connect();
         await cancelOrder(db, targetOrderId, reason, ['waiting_payment', 'pending'], session.id);
       }
     }
@@ -86,4 +97,11 @@ export default async function handler(request: Request) {
     return new Response('Webhook processing failed', { status: 500 });
   }
 }
+
+export default createStripeWebhookHandler({
+  connect: adminDatabase,
+  retrieve: retrieveStripeCheckoutSession,
+  notify: notifyOrder,
+  secret: () => process.env.STRIPE_WEBHOOK_SECRET
+});
 

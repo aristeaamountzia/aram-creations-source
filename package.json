@@ -21,6 +21,7 @@
     "test:integration:settings": "tsx server/shop-settings-integration.test.ts",
     "test:integration:vinted": "tsx server/vinted-import-integration.test.ts",
     "test:integration:stripe": "tsx server/stripe-checkout-integration.test.ts",
+    "test:integration:stripe-webhook": "tsx server/stripe-webhook-integration.test.ts",
     "backup:restore": "tsx scripts/restore-catalog-backup.ts"
   },
   "dependencies": {

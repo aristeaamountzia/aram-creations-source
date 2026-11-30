@@ -93,7 +93,7 @@ export async function notifyOrder(db: Firestore, id: string, send = sendOrderEma
         return null;
       }
       if (!orderPayload.customer) {
-        orderPayload = {
+        const fallback = {
           number: orderData.number,
           total: orderData.total,
           subtotal: orderData.subtotal,
@@ -104,6 +104,7 @@ export async function notifyOrder(db: Firestore, id: string, send = sendOrderEma
           items: orderData.items,
           status: orderData.status
         };
+        orderPayload = Object.fromEntries(Object.entries(fallback).filter(([, value]) => value !== undefined));
       } else if (orderData.status) {
         orderPayload = { ...orderPayload, status: orderData.status };
       }
