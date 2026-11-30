@@ -677,13 +677,6 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                 {collections.map(collection => <option key={collection} value={collection}>{localizedTerm(collection, locale)}</option>)}
               </select>
             </label>
-            <nav aria-label={t("Επιλεγμένες κατηγορίες και συλλογές", "Featured categories and collections")} className="catalog-landing-nav">
-              {PUBLIC_SHOP_LANDINGS.map(landing => (
-                <a key={landing.slug} href={publicCollectionPath(locale, landing.slug)} className="catalog-landing-link">
-                  {locale === 'en' ? landing.labelEn : landing.labelEl}
-                </a>
-              ))}
-            </nav>
           </>
         )}
         <details className="gallery-filters">
@@ -995,6 +988,18 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
               );
             })}
           </div>
+        )}
+        {collections.length > 0 && (
+          <section className="mt-8" aria-labelledby="shop-explore-collections">
+            <h2 id="shop-explore-collections" className="mb-2 text-lg font-semibold">{t("Ανακαλύψτε τις συλλογές", "Explore collections")}</h2>
+            <nav aria-labelledby="shop-explore-collections" className="catalog-landing-nav">
+              {PUBLIC_SHOP_LANDINGS.map(landing => (
+                <a key={landing.slug} href={publicCollectionPath(locale, landing.slug)} className="catalog-landing-link">
+                  {locale === 'en' ? landing.labelEn : landing.labelEl}
+                </a>
+              ))}
+            </nav>
+          </section>
         )}
       </div>
 
