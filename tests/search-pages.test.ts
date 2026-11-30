@@ -138,8 +138,11 @@ test('SEO detail pages preserve seed content, honor portfolio tombstones, and es
   assert.deepEqual(artwork, [{ id: 'work', title: 'Seed', titleEn: 'English title' }]);
   const productPage = renderPublicProduct({ id: 'p1', name: '<Necklace>', description: 'A & B', price: 18 }, 'en');
   assert.match(productPage, /<html lang="en">/);
+  assert.match(productPage, /<nav class="locale-nav" aria-label="Language"><a href="\/product\/p1" hreflang="el" lang="el">Ελληνικά<\/a><\/nav>/);
   assert.match(productPage, /&lt;Necklace&gt;/);
   assert.match(productPage, /"@type":"Product"/);
+  const greekProductPage = renderPublicProduct({ id: 'p1', name: 'Κολιέ', price: 18 }, 'el');
+  assert.match(greekProductPage, /<nav class="locale-nav" aria-label="Γλώσσα"><a href="\/en\/product\/p1" hreflang="en" lang="en">English<\/a><\/nav>/);
   const artworkPage = renderPublicArtwork({ id: 'work', title: 'Blue', titleEn: 'Blue work' }, 'en');
   assert.match(artworkPage, /"@type":"CreativeWork"/);
   assert.match(artworkPage, /canonical" href="https:\/\/aramcreationsofficial\.netlify\.app\/en\/portfolio\/work"/);
