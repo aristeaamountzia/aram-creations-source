@@ -95,7 +95,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
             </div>
             <div className="space-y-1.5">
               <h4 className="text-xl font-bold text-stone-900" style={{ fontFamily: 'inherit' }}>{t("Το μήνυμά σας εστάλη επιτυχώς", "Your message was sent")}</h4>
-              <p className="text-xs text-stone-600 max-w-xs mx-auto leading-relaxed">{t("Ευχαριστούμε για την επικοινωνία. Το μήνυμά σας παραδόθηκε άμεσα στο atelier και θα λάβετε απάντηση στη διεύθυνση ", "Thank you for getting in touch. We’ll reply to ")}<span className="font-bold text-stone-900">{formData.email}</span>.
+              <p className="text-xs text-stone-600 max-w-xs mx-auto leading-relaxed">{t("Ευχαριστούμε για την επικοινωνία. Θα επικοινωνήσουμε μαζί σας στη διεύθυνση ", "Thank you for getting in touch. We’ll reply to ")}<span className="font-bold text-stone-900">{formData.email}</span>.
               </p>
             </div>
             <div className="pt-2">

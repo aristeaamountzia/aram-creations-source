@@ -9,6 +9,10 @@ export interface GalleryMedia {
   title?: string;
 }
 
+function sourceTextLanguage(value?: string) {
+  return value && /\p{Script=Greek}/u.test(value) ? 'el' : undefined;
+}
+
 interface MediaGalleryProps {
   media: GalleryMedia[];
   activeIndex: number;
@@ -38,6 +42,7 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
             key={current.url}
             src={current.url}
             alt={current.title || title}
+            lang={sourceTextLanguage(current.title)}
             referrerPolicy="no-referrer"
             loading="lazy"
             decoding="async"
@@ -61,7 +66,7 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
         )}
       </div>
 
-      {current?.title && <p className="media-gallery-caption">{current.title}</p>}
+      {current?.title && <p className="media-gallery-caption" lang={sourceTextLanguage(current.title)}>{current.title}</p>}
 
       {media.length > 1 && (
         <div className="media-gallery-thumbnails horizontal-scrollbar" aria-label={t("Επιλογή media", "Choose media")}>
@@ -77,7 +82,7 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
               {item.type === 'video' ? (
                 <span className="flex h-full w-full items-center justify-center bg-stone-900 text-white"><Play className="h-4 w-4 fill-current" aria-hidden="true" /></span>
               ) : (
-                <img src={item.url} alt={item.title || `Thumbnail ${index + 1}`} referrerPolicy="no-referrer" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                <img src={item.url} alt="" referrerPolicy="no-referrer" loading="lazy" decoding="async" className="h-full w-full object-cover" />
               )}
             </button>
           ))}

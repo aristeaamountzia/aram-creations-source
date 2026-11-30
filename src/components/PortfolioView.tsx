@@ -5,6 +5,7 @@ import { usePublicLanguage } from "../lib/use-public-language";
 import { usePortfolioDesign } from '../lib/use-portfolio-design';
 import { portfolioStatusLabel } from '../lib/portfolio-settings';
 import { portfolioMedia } from '../lib/video-links';
+import { wixImageFitUrl } from '../lib/wix-image-url';
 import { ImageLightbox } from './ImageLightbox';
 import { pickHeroSnapshot } from '../lib/hero-media';
 import { CollectionHero } from './content/CollectionHero';
@@ -352,16 +353,8 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                       setSelectedItem(item);
                       setActiveMediaIdx(0);
                     }}
-                    onKeyDown={(event) => {
-                      if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
-                        event.preventDefault();
-                        setSelectedItem(item);
-                        setActiveMediaIdx(0);
-                      }
-                    }}
                     role="group"
-                    tabIndex={0}
-                    aria-label={t(`${item.title}. Πατήστε Enter για άνοιγμα έργου.`, `${item.title}. Press Enter to view artwork.`)}
+                    aria-label={item.title}
                     className="border-stone-200/80 hover:border-stone-400/80"
                   >
                     {/* Media Container aspect-[4/5] identical to Shop */}
@@ -372,7 +365,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                         </div>
                       ) : (
                         <img
-                          src={mediaList[0]?.url || item.image}
+                          src={wixImageFitUrl(mediaList[0]?.url || item.image)}
                           alt={item.title}
                           referrerPolicy="no-referrer"
                           className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${
@@ -445,6 +438,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                         <button
                           type="button"
                           onClick={() => { setSelectedItem(item); setActiveMediaIdx(0); }}
+                          aria-label={t(`Προβολή έργου: ${item.title}`, `View artwork: ${item.title}`)}
                           className="px-3 py-1.5 bg-stone-900 hover:bg-stone-800 text-white rounded-lg text-xs font-semibold transition shadow-xs flex items-center gap-1.5 active:scale-98"
                         >
                           <span>{t("Προβολή", "View")}</span>

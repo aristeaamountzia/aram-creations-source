@@ -2,6 +2,7 @@ import { localizedDescription, localizedName } from './public-copy';
 import { catalogLabelKey } from './catalog-labels';
 import { isAvailableForSale } from './stock-edit';
 import { isPublicCollectionSlug, PUBLIC_SHOP_LANDINGS, publicCollectionPath, type PublicCollectionSlug, type PublicLocale } from './public-locale';
+import { wixImageFitUrl } from './wix-image-url';
 
 export const SITE_URL = 'https://aramcreationsofficial.netlify.app';
 
@@ -234,9 +235,10 @@ export function renderPublicCollection(items: PublicSeoItem[], locale: PublicLoc
   const cards = products.map(item => {
     const name = localizedName(item, locale) || (locale === 'en' ? 'Handmade jewelry' : 'Χειροποίητο κόσμημα');
     const image = mediaUrls(item, true)[0];
+    const cardImage = wixImageFitUrl(image);
     const price = Number(item.price);
     const priceText = Number.isFinite(price) && price >= 0 ? `<p>${new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'el-GR', { style: 'currency', currency: 'EUR' }).format(price)}</p>` : '';
-    return `<li><a href="${escapeHtml(publicProductPath(locale, item.id))}" style="display:block;padding:.75rem;border:1px solid #e4e4e4;border-radius:.75rem;background:#fff;text-decoration:none">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name)}" loading="lazy" decoding="async" style="width:100%;height:14rem;object-fit:cover;border-radius:.5rem">` : ''}<h2 style="font-size:1rem;line-height:1.35;margin:.75rem 0 .25rem">${escapeHtml(name)}</h2>${priceText}</a></li>`;
+    return `<li><a href="${escapeHtml(publicProductPath(locale, item.id))}" style="display:block;padding:.75rem;border:1px solid #e4e4e4;border-radius:.75rem;background:#fff;text-decoration:none">${image ? `<img src="${escapeHtml(cardImage)}" alt="${escapeHtml(name)}" loading="lazy" decoding="async" style="width:100%;height:14rem;object-fit:cover;border-radius:.5rem">` : ''}<h2 style="font-size:1rem;line-height:1.35;margin:.75rem 0 .25rem">${escapeHtml(name)}</h2>${priceText}</a></li>`;
   }).join('');
   const body = `<a class="back" href="${shopPath}">${locale === 'en' ? '← Back to Shop' : '← Επιστροφή στο Shop'}</a><h1>${escapeHtml(title.replace(' | Aram Creations', ''))}</h1><p style="max-width:48rem;line-height:1.7;color:#555">${escapeHtml(description)}</p><a class="cta" href="${escapeHtml(collectionPath)}">${locale === 'en' ? 'Shop the full collection' : 'Δες όλη τη συλλογή'}</a><ul style="list-style:none;padding:0;margin:2rem 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:1rem">${cards}</ul>`;
   const image = products.map(item => mediaUrls(item, true)[0]).find(Boolean) || '/assets/hero/shop-hero-v1.jpg';
@@ -251,7 +253,8 @@ export function renderPublicArtwork(item: PublicSeoItem, locale: PublicLocale) {
   const image = images[0] || '';
   const schema = { '@context': 'https://schema.org', '@type': 'CreativeWork', '@id': SITE_URL + path + '#work', name: title, description, image: images, url: SITE_URL + path, creator: { '@type': 'Organization', name: 'Aram Creations', url: SITE_URL } };
   const portfolioPath = locale === 'en' ? '/en/portfolio/' : '/portfolio/';
-  const body = `<a class="back" href="${portfolioPath}">${locale === 'en' ? '← Back to Portfolio' : '← Επιστροφή στο Portfolio'}</a><article class="card">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(title)}">` : '<div aria-hidden="true"></div>'}<div><h1>${escapeHtml(title)}</h1>${description ? `<p>${escapeHtml(description)}</p>` : ''}${item.medium ? `<p>${escapeHtml(item.medium)}${item.year ? ` · ${escapeHtml(item.year)}` : ''}</p>` : item.year ? `<p>${escapeHtml(item.year)}</p>` : ''}</div></article>${media.length > 1 ? `<div class="gallery">${media.slice(1).map((entry: any) => `<img src="${escapeHtml(safeHttpUrl(entry.url))}" alt="${escapeHtml(entry.title || title)}">`).join('')}</div>` : ''}`;
+  const bodyImage = wixImageFitUrl(image);
+  const body = `<a class="back" href="${portfolioPath}">${locale === 'en' ? '← Back to Portfolio' : '← Επιστροφή στο Portfolio'}</a><article class="card">${image ? `<img src="${escapeHtml(bodyImage)}" alt="${escapeHtml(title)}">` : '<div aria-hidden="true"></div>'}<div><h1>${escapeHtml(title)}</h1>${description ? `<p>${escapeHtml(description)}</p>` : ''}${item.medium ? `<p>${escapeHtml(item.medium)}${item.year ? ` · ${escapeHtml(item.year)}` : ''}</p>` : item.year ? `<p>${escapeHtml(item.year)}</p>` : ''}</div></article>${media.length > 1 ? `<div class="gallery">${media.slice(1).map((entry: any) => `<img src="${escapeHtml(wixImageFitUrl(safeHttpUrl(entry.url)))}" alt="${escapeHtml(entry.title || title)}">`).join('')}</div>` : ''}`;
   return htmlPage({ locale, path, title: `${title} | Portfolio | Aram Creations`, description: description || title, image, imageAlt: title, schema, body });
 }
 

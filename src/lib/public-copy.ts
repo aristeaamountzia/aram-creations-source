@@ -1,7 +1,7 @@
 import { sanitizeVintedDescription } from './vinted-sanitizer';
 import { publicProductDescription } from './catalog-labels';
 import copy from './sites-english-copy.json';
-import { isGreekText, type PublicLocale } from './public-locale';
+import { isGreekText, PUBLIC_SHOP_LANDINGS, type PublicLocale } from './public-locale';
 
 type Translation = { title?: string[]; description?: string[] };
 const products: Record<string, Translation> = copy.products;
@@ -51,6 +51,13 @@ const terms: Record<string, string> = {
 
 const canonical = (value: string) => value.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('el');
 
+const greekSavedCollectionLabels: Record<string, string> = {
+  'collective items': 'Συλλογικά αντικείμενα',
+  'japanese style': 'Ιαπωνικό στυλ',
+  'single earrings': 'Μονά σκουλαρίκια',
+  'special ribbon flower bouquets': 'Ειδικές ανθοδέσμες με κορδέλες',
+};
+
 export function textFingerprint(value: string) {
   let hash = 2166136261;
   for (const character of canonical(value)) hash = Math.imul(hash ^ character.codePointAt(0)!, 16777619);
@@ -84,8 +91,10 @@ export function localizedDescription(item: PublicCopy, locale: PublicLocale) {
 }
 
 export function localizedTerm(term: string, locale: PublicLocale) {
-  if (locale === 'el') return term;
   const key = canonical(term);
+  const landing = PUBLIC_SHOP_LANDINGS.find(item => canonical(item.filterValue) === key);
+  if (landing) return locale === 'el' ? landing.labelEl : landing.labelEn;
+  if (locale === 'el') return greekSavedCollectionLabels[key] || term;
   return Object.hasOwn(terms, key) ? terms[key] : term;
 }
 

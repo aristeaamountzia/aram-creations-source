@@ -1,13 +1,26 @@
 import { catalogColorSwatch, catalogLabelKey, colorKey, materialKey, uniqueCatalogLabels } from '../src/lib/catalog-labels';
-import { localizedDescription } from '../src/lib/public-copy';
+import { localizedDescription, localizedTerm } from '../src/lib/public-copy';
 import { publicJewelryRecord } from '../src/lib/public-catalog';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import config from '../vite.config';
 import { initialContent, searchPage, searchPages } from '../src/lib/search-content';
-import { languageSwitchPath, modeFromLocation, portfolioItemId, portfolioItemPath, storefrontLink } from '../src/lib/public-locale';
+import { languageSwitchPath, modeFromLocation, portfolioItemId, portfolioItemPath, PUBLIC_SHOP_LANDINGS, storefrontLink } from '../src/lib/public-locale';
 import { buildPublicSitemap, mergePublicPortfolio, publicContentRoute, renderPublicArtwork, renderPublicProduct } from '../src/lib/public-seo';
+
+test('collection filter labels localize while their saved filter values stay stable', () => {
+  const butterflyCollection = PUBLIC_SHOP_LANDINGS.find(item => item.slug === 'butterflies');
+  assert.ok(butterflyCollection);
+  assert.equal(butterflyCollection.filterValue, 'Butterflies Collection');
+  assert.equal(localizedTerm(butterflyCollection.filterValue, 'el'), 'Πεταλούδες');
+  assert.equal(localizedTerm(butterflyCollection.filterValue, 'en'), 'Butterflies');
+  assert.equal(localizedTerm('Japanese style', 'el'), 'Ιαπωνικό στυλ');
+  assert.equal(localizedTerm('Single Earrings', 'el'), 'Μονά σκουλαρίκια');
+  assert.equal(localizedTerm('Special Ribbon Flower Bouquets', 'el'), 'Ειδικές ανθοδέσμες με κορδέλες');
+  assert.equal(localizedTerm('Collective items', 'el'), 'Συλλογικά αντικείμενα');
+  assert.equal(localizedTerm('New owner collection', 'el'), 'New owner collection');
+});
 
 test('search landing pages include readable content and distinct portfolio metadata', async () => {
   const resolved = typeof config === 'function' ? await config({ command: 'build', mode: 'production' }) : config;
@@ -130,6 +143,10 @@ test('SEO detail pages preserve seed content, honor portfolio tombstones, and es
   const artworkPage = renderPublicArtwork({ id: 'work', title: 'Blue', titleEn: 'Blue work' }, 'en');
   assert.match(artworkPage, /"@type":"CreativeWork"/);
   assert.match(artworkPage, /canonical" href="https:\/\/aramcreationsofficial\.netlify\.app\/en\/portfolio\/work"/);
+  const originalWixImage = 'https://static.wixstatic.com/media/artwork~mv2.png';
+  const wixArtworkPage = renderPublicArtwork({ id: 'wix-work', title: 'Wix work', mediaList: [{ url: originalWixImage, type: 'image' }] }, 'en');
+  assert.match(wixArtworkPage, /src="https:\/\/static\.wixstatic\.com\/media\/artwork~mv2\.png\/v1\/fit\/w_760,h_760\/file\.webp"/);
+  assert.match(wixArtworkPage, /property="og:image" content="https:\/\/static\.wixstatic\.com\/media\/artwork~mv2\.png"/);
 });
 
 test('Netlify uses a branded not-found page instead of the homepage rewrite for unknown paths', () => {

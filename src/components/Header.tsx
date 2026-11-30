@@ -77,7 +77,7 @@ export const Header: React.FC<HeaderProps> = ({ currentMode, onSelectMode, cartC
             </a>
           </nav>
           <div className="header-actions flex items-center gap-1">
-          <a href={languageHref} hrefLang={alternate} lang={alternate} aria-label={alternate === 'en' ? 'English' : 'Ελληνικά'} className="header-action grid min-h-11 min-w-9 place-items-center rounded-lg border text-xs font-semibold">
+          <a href={languageHref} hrefLang={alternate} lang={alternate} aria-label={alternate === 'en' ? 'EN — English' : 'ΕΛ — Ελληνικά'} className="header-action grid min-h-11 min-w-9 place-items-center rounded-lg border text-xs font-semibold">
             {alternate === 'en' ? 'EN' : 'ΕΛ'}
           </a>
           {isPortfolio ? (

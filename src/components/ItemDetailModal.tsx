@@ -1,5 +1,6 @@
 import { sanitizeVintedDescription } from '../lib/vinted-sanitizer';
-import React, { useState, useEffect } from 'react';
+import { useDialogKeyboard } from '../lib/use-dialog-keyboard';
+import React, { useId, useState } from 'react';
 import { X } from 'lucide-react';
 
 export interface ItemDetailModalProps {
@@ -26,16 +27,8 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
   onEditImage
 }) => {
   const [activeMediaIdx, setActiveMediaIdx] = useState(0);
-
-  // Close on Escape key
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
+  const titleId = useId();
+  const dialog = useDialogKeyboard(open, onClose);
 
   if (!open || !item) return null;
 
@@ -53,9 +46,11 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
 
   return (
     <div
+      ref={dialog}
       role="dialog"
       aria-modal="true"
-      aria-label="Λεπτομέρειες"
+      aria-labelledby={titleId}
+      tabIndex={-1}
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -77,7 +72,7 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
               <span className="text-[10px] font-black uppercase tracking-wider text-stone-400">
                 {mode === 'shop' ? 'Shop Προϊόν' : 'Portfolio Έργο'}
               </span>
-              <h2 className="text-base font-black text-stone-900 leading-tight break-words">{title}</h2>
+              <h2 id={titleId} className="text-base font-black text-stone-900 leading-tight break-words">{title}</h2>
             </div>
           </div>
           <button

@@ -801,15 +801,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                 <ContentCard
                   key={item.id}
                   onClick={() => handleOpenDetail(item)}
-                  onKeyDown={(event) => {
-                    if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
-                      event.preventDefault();
-                      handleOpenDetail(item);
-                    }
-                  }}
                   role="group"
-                  tabIndex={0}
-                  aria-label={t(`${localizedName(item, locale) || 'Κόσμημα'}. Πατήστε Enter για λεπτομέρειες.`, `${localizedName(item, locale) || 'Jewelry'}. Press Enter for details.`)}
+                  aria-label={localizedName(item, locale) || t('Κόσμημα', 'Jewelry')}
                   muted={!isAvailable}
                   className="border-stone-200/80 hover:border-stone-400/80"
                 >
@@ -923,7 +916,13 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
 
                       {/* Clean Product Title */}
                       <h3 className="catalog-card-title">
-                        <span lang={publicTextLanguage(localizedName(item, locale), locale)}>{localizedName(item, locale)}</span>
+                        <button
+                          type="button"
+                          aria-label={t(`Προβολή λεπτομερειών για ${localizedName(item, locale) || 'Κόσμημα'}`, `View details for ${localizedName(item, locale) || 'Jewelry'}`)}
+                          className="w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
+                        >
+                          <span lang={publicTextLanguage(localizedName(item, locale), locale)}>{localizedName(item, locale)}</span>
+                        </button>
                       </h3>
                     </div>
 
