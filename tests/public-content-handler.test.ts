@@ -30,6 +30,23 @@ const handler = createPublicContentHandler(() => ({ db } as unknown as ReturnTyp
 const origin = 'https://aramcreationsofficial.netlify.app';
 const request = (path: string, method = 'GET') => handler(new Request(origin + path, { method }));
 
+test('public Function responses carry the same browser protections as the static storefront', async () => {
+    for (const [path, method, status] of [
+        ['/en/product/qa-necklace', 'GET', 200],
+        ['/portfolio/qa-artwork', 'GET', 200],
+        ['/en/collection/necklaces', 'GET', 200],
+        ['/sitemap.xml', 'HEAD', 200],
+        ['/product/missing', 'GET', 404]
+    ] as const) {
+        const response = await request(path, method);
+        assert.equal(response.status, status, path);
+        assert.equal(response.headers.get('x-content-type-options'), 'nosniff', path);
+        assert.equal(response.headers.get('x-frame-options'), 'DENY', path);
+        assert.equal(response.headers.get('referrer-policy'), 'strict-origin-when-cross-origin', path);
+        assert.equal(response.headers.get('permissions-policy'), 'camera=(), microphone=(), geolocation=()', path);
+    }
+});
+
 test('sitemap and localized collection handler agree on normalized catalog labels', async () => {
     const sitemap = await request('/sitemap.xml');
     assert.equal(sitemap.status, 200);

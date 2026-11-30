@@ -12,9 +12,13 @@ import {
 } from '../../src/lib/public-seo';
 import { isPublicCollectionSlug } from '../../src/lib/public-locale';
 
+// Functions return their own headers. Keep these aligned with the static routes in netlify.toml.
 const headers = {
   'Cache-Control': 'public, max-age=300, s-maxage=900, stale-while-revalidate=3600',
   'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
 };
 
 // Bind public SEO URLs directly to this function. Rewrites can lose to the
