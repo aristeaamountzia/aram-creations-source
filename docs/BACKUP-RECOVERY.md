@@ -48,3 +48,58 @@ npm run backup:restore -- --file aram-slot-1.json.gz --prefix recovery_drill_ --
 Οι δοκιμές `server/catalog-backups.test.ts` χρησιμοποιούν απομονωμένο Firestore/Storage και πραγματικά bytes. Ελέγχουν ιδιωτικότητα αντιγράφων, επαναχρησιμοποίηση generations, πλήρες/μερικό αποτέλεσμα, ιστορικό, απώλεια αρχικού, επαναφορά, συγκρούσεις και αλλοίωση. Δεν εκτελούν επαναφορά ή εγγραφές παραγωγής.
 
 Οι έλεγχοι generation και η αντιγραφή βασίζονται στο [Cloud Storage Objects: rewrite](https://cloud.google.com/storage/docs/json_api/v1/objects/rewrite).
+
+## Public artist profile and CV (local patch, not yet validated)
+
+Future backups also capture the optional `artistProfiles/public` document in the
+same read-only Firestore transaction as the catalog. Other documents in
+`artistProfiles` are excluded. The document retains the biography, English
+biography, CV display name and Storage key. A valid `cvKey` under
+`artist-profile/cv/` is discovered as owned media and copied through the existing
+private, generation-specific media archive flow; no public CV URL or download
+token is introduced.
+
+The format remains `aram-catalog-v2`. Use the updated restore code for backups
+containing the new document: older restore code rejects that path. The updated
+reader still accepts existing v2 backups. An absent profile document creates no
+placeholder and never deletes or replaces a destination profile. A present
+profile is subject to the existing create-only restore preflight and batch
+preconditions, including when a recovery prefix is used. `--media-only` continues
+to leave documents untouched. Existing v1 limitations are unchanged.
+
+A missing/unreadable referenced CV makes the backup partial rather than complete;
+ordinary apply remains blocked unless the operator explicitly allows partial
+recovery. Such a partial restore can leave a CV reference without its file.
+Recovery restores a missing archived CV to its original Storage key and retains
+its private cache metadata; an existing different file is not overwritten.
+Recovery prefixes scope Firestore documents, not Storage objects. These are the
+existing recovery semantics, not a new mechanism for replacing a live profile.
+
+This does not recover profiles omitted from older backups, unreferenced/deleted
+CVs never archived, or lost backup objects. Concurrent CV replacement/deletion
+between the document snapshot and media copy may still produce a partial backup.
+
+### Validation pending explicit execution approval
+
+No application server, build, real backup or restore was executed. Static review
+and `git diff --check` passed. The first combined test attempt was interrupted.
+A later bounded offline check passed eight selected backup/recovery regressions
+(including the six profile/CV regressions), one sender regression, three
+Portfolio/legal regressions and three state/wiring checks. It used synthetic
+Firestore value classes, injected in-memory services and a transpile-only test
+harness, not the real Firebase SDK. Type/build and isolated integration checks
+remain pending; no production behavior is inferred from those synthetic tests.
+
+1. In a credential-free shell, run the focused in-memory regression file:
+   `node --import tsx --test server/catalog-backups.test.ts server/artist-profile.test.ts`. It injects fake
+   Firestore, Storage and fetch services, with synthetic profile/PDF content.
+2. Run the existing type check (`npm run lint`), followed by the offline test
+   suite (`npm test`) to check compatibility with the shared profile path/key
+   validation. Do not run the restore CLI against production as a test.
+3. If integration validation is later authorized, use disposable Firestore and
+   Storage emulators or an isolated test project with synthetic data only. Verify
+   capture, missing-CV partial status, byte/content-type/cache-control recovery,
+   prefixed document creation and refusal to overwrite existing targets. Review
+   Storage targeting first: the current backup/media code uses the existing
+   project bucket allowlist, and a Firestore recovery prefix does not isolate
+   Storage. No production credential or live backup is needed for steps 1–2.

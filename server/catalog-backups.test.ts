@@ -5,7 +5,7 @@ import { Writable } from 'node:stream';
 import { gunzipSync } from 'node:zlib';
 import { Timestamp, GeoPoint } from 'firebase-admin/firestore';
 import { encodeBackupValue, decodeBackupValue, restoredDocuments, type FullBackup } from './backup-format';
-import { archiveMedia, restoreArchivedMedia } from './backup-media';
+import { archiveMedia, restoreArchivedMedia, collectBackupMedia } from './backup-media';
 import { createBackup, runBackupJob, backupJobStatus, backupWorkerUrl } from './catalog-backups';
 import { recoverBackup } from './backup-recovery';
 
@@ -41,7 +41,7 @@ function fixture() {
       }
     };
   } };
-  const ref = (path: string) => ({ path, id: path.split('/').at(-1), collection: (name: string) => collection(path + '/' + name) });
+  const ref = (path: string) => ({ path, id: path.split('/').at(-1), get: async () => snap(path), collection: (name: string) => collection(path + '/' + name) });
   const snap = (path: string) => ({ ref: ref(path), id: path.split('/').at(-1), exists: records.has(path), data: () => records.get(path) });
   const collection = (path: string) => {
     const query = { path, limit: (_count: number) => query, get: async () => {
@@ -61,6 +61,102 @@ function fixture() {
 const ownUrl = 'https://firebasestorage.googleapis.com/v0/b/aramcreations-e1529.firebasestorage.app/o/jewelry%2Foriginal.jpg?alt=media&token=original-token';
 const externalUrl = 'https://static.wixstatic.com/media/external.jpg';
 const externalFetch = async () => new Response(Buffer.from('external image bytes'), { headers: { 'Content-Type': 'image/jpeg' } });
+const cvKey = 'artist-profile/cv/12345678-1234-1234-1234-123456789abc.pdf';
+const cvUrl = `https://storage.googleapis.com/aramcreations-e1529.firebasestorage.app/${cvKey}`;
+const artistProfile = { biography: 'Fixture biography', biographyEn: 'English fixture biography', cvName: 'fixture-cv.pdf', cvKey };
+
+async function fixtureBackup(f: ReturnType<typeof fixture>) {
+  let token = '';
+  const job = await createBackup(new Date(), f as any, async (_id, value) => { token = value; }, 'fixture-key');
+  await runBackupJob(job.jobId, token, f as any, 'fixture-key', externalFetch as any);
+  const status = await backupJobStatus(job.jobId, f as any);
+  const backup: FullBackup = JSON.parse(gunzipSync(f.objects.get('backups/catalog/' + status.name).bytes).toString());
+  return { status, backup };
+}
+
+test('public artist profile and private CV survive backup and supported recovery', async () => {
+  const f = fixture();
+  f.records.set('artistProfiles/public', artistProfile);
+  f.records.set('artistProfiles/private', { biography: 'Not in backup' });
+  await f.bucket.file(cvKey).save('%PDF-1.7 synthetic CV bytes', { metadata: { contentType: 'application/pdf', cacheControl: 'private, no-store' } });
+  const { status, backup } = await fixtureBackup(f);
+  assert.equal(status.status, 'complete');
+  assert.equal(backup.format, 'aram-catalog-v2');
+  assert.deepEqual(decodeBackupValue(backup.documents.find(row => row.path === 'artistProfiles/public')!.value, f.db), artistProfile);
+  assert.equal(backup.documents.some(row => row.path === 'artistProfiles/private'), false);
+  const archived = backup.media.find(entry => entry.object === cvKey)!;
+  assert.ok(archived);
+  assert.deepEqual(archived.urls, [cvUrl]);
+  assert.equal(archived.contentType, 'application/pdf');
+  assert.equal(f.objects.get(archived.archive).metadata.cacheControl, 'private, no-store');
+  assert.equal(f.objects.get(archived.archive).metadata.metadata.firebaseStorageDownloadTokens, undefined);
+  f.objects.delete(cvKey);
+  const before = f.stats().writes;
+  await recoverBackup(backup, f, { prefix: 'recovery_profile_' });
+  assert.equal(f.stats().writes, before);
+  await recoverBackup(backup, f, { prefix: 'recovery_profile_', apply: true });
+  assert.deepEqual(f.records.get('recovery_profile_artistProfiles/public'), artistProfile);
+  assert.equal(f.records.has('recovery_profile_artistProfiles/private'), false);
+  assert.equal(f.objects.get(cvKey).bytes.toString(), '%PDF-1.7 synthetic CV bytes');
+  assert.equal(f.objects.get(cvKey).metadata.contentType, 'application/pdf');
+  assert.equal(f.objects.get(cvKey).metadata.cacheControl, 'private, no-store');
+  assert.equal(f.objects.get(cvKey).metadata.metadata.firebaseStorageDownloadTokens, undefined);
+});
+
+test('CV discovery is limited to valid referenced keys and deduplicates them', () => {
+  assert.deepEqual(collectBackupMedia([artistProfile, artistProfile]), [cvUrl]);
+  assert.deepEqual(collectBackupMedia([{ cvKey: null }, { cvKey: 'artist-profile/cv/invalid.pdf' }, { cvKey: 'private/secret.pdf' }, { biography: cvKey }]), []);
+});
+
+test('profile without a CV is captured and does not invent a media dependency', async () => {
+  const f = fixture(), profile = { biography: 'Text only', cvName: '', cvKey: null };
+  f.records.set('artistProfiles/public', profile);
+  const { status, backup } = await fixtureBackup(f);
+  assert.equal(status.status, 'complete');
+  assert.deepEqual(restoredDocuments(backup, f.db).find(row => row.path === 'artistProfiles/public')!.data, profile);
+  assert.equal(backup.media.some(entry => entry.object?.startsWith('artist-profile/')), false);
+});
+
+test('missing referenced CV marks the backup partial and blocks ordinary apply', async () => {
+  const f = fixture();
+  f.records.set('artistProfiles/public', artistProfile);
+  const { status, backup } = await fixtureBackup(f);
+  assert.equal(status.status, 'partial');
+  assert.equal(backup.mediaIncluded, false);
+  assert.deepEqual(backup.missingMedia.map(entry => entry.url), [cvUrl]);
+  assert.ok(backup.documents.some(row => row.path === 'artistProfiles/public'));
+  const before = f.stats().writes;
+  await assert.rejects(() => recoverBackup(backup, f, { prefix: 'recovery_partial_', apply: true }), /--allow-partial/);
+  assert.equal(f.stats().writes, before);
+});
+
+test('older backups without a profile preserve an existing profile and CV', async () => {
+  const f = fixture();
+  f.records.set('artistProfiles/public', artistProfile);
+  await f.bucket.file(cvKey).save('existing CV bytes', { metadata: { contentType: 'application/pdf' } });
+  const backup: FullBackup = { format: 'aram-catalog-v2', project: 'aramcreations-e1529', createdAt: '', mediaIncluded: true,
+    documents: [{ path: 'jewelry/a', value: encodeBackupValue({ name: 'Legacy fixture' }) }], seedPortfolio: [], media: [], missingMedia: [] };
+  await recoverBackup(backup, f, { prefix: '', apply: true });
+  assert.deepEqual(f.records.get('jewelry/a'), { name: 'Legacy fixture' });
+  assert.equal(f.records.get('artistProfiles/public'), artistProfile);
+  assert.equal(f.objects.get(cvKey).bytes.toString(), 'existing CV bytes');
+});
+
+test('profile restoration refuses an existing target and rejects non-public profile paths before writes', async () => {
+  const f = fixture();
+  const backup: FullBackup = { format: 'aram-catalog-v2', project: 'aramcreations-e1529', createdAt: '', mediaIncluded: true,
+    documents: [{ path: 'artistProfiles/public', value: encodeBackupValue(artistProfile) }], seedPortfolio: [], media: [], missingMedia: [] };
+  for (const prefix of ['', 'recovery_profile_']) {
+    f.records.set(prefix + 'artistProfiles/public', { biography: 'Keep existing' });
+    await assert.rejects(() => recoverBackup(backup, f, { prefix, apply: true }));
+    assert.deepEqual(f.records.get(prefix + 'artistProfiles/public'), { biography: 'Keep existing' });
+  }
+  for (const path of ['artistProfiles/private', 'artistProfiles/public/parts/0', 'artistProfiles/public/']) {
+    backup.documents[0].path = path;
+    await assert.rejects(() => recoverBackup(backup, f, { prefix: 'recovery_invalid_', apply: true }));
+  }
+  assert.equal(f.stats().writes, 0);
+});
 
 test('background jobs target their own Netlify deploy without depending on build-only env vars', () => {
   const old = process.env.CATALOG_BACKUP_WORKER_URL; delete process.env.CATALOG_BACKUP_WORKER_URL;

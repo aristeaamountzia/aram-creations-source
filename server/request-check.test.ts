@@ -106,6 +106,30 @@ test('order mail goes only to owner, uses canonical Back Office URL, and has an 
   }
 });
 
+test('order mail honors the existing configured sender and preserves its default', async () => {
+  const previousKey = process.env.RESEND_API_KEY;
+  const previousSender = process.env.ORDER_NOTIFICATION_FROM;
+  process.env.RESEND_API_KEY = 'offline-fixture-key';
+  try {
+    for (const [configured, expected] of [
+      ['studio@example.test', 'Aram Creations <studio@example.test>'],
+      ['', 'Aram Creations <onboarding@resend.dev>'],
+    ]) {
+      process.env.ORDER_NOTIFICATION_FROM = configured;
+      let body: any;
+      await sendOrderEmail('synthetic-order', { number: 'FIXTURE', total: 1 }, (async (_url: any, init: any) => {
+        body = JSON.parse(init.body);
+        return Response.json({ id: 'synthetic-email' });
+      }) as any);
+      assert.equal(body.from, expected);
+      assert.deepEqual(body.to, ['aristeaamnta@gmail.com']);
+    }
+  } finally {
+    if (previousKey === undefined) delete process.env.RESEND_API_KEY; else process.env.RESEND_API_KEY = previousKey;
+    if (previousSender === undefined) delete process.env.ORDER_NOTIFICATION_FROM; else process.env.ORDER_NOTIFICATION_FROM = previousSender;
+  }
+});
+
 test('selecting available restocks zero once and badges agree with legacy stock', () => {
   assert.equal(stockForSelectedStatus('Διαθέσιμο', 0), 1);
   assert.equal(stockForSelectedStatus('Διαθέσιμο', 7), 7);

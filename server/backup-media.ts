@@ -3,6 +3,7 @@ import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { mediaLocation } from './media-path';
 import type { ArchivedMedia } from './backup-format';
+import { isArtistCvKey } from './artist-profile-paths';
 
 export const MEDIA_BACKUP_PREFIX = 'backups/media/';
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -33,7 +34,12 @@ export function collectBackupMedia(values: any[]) {
       }
     } else if (Array.isArray(value)) value.forEach(item => visit(item, mediaContext));
     else if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
-      for (const [key, item] of Object.entries(value)) visit(item, mediaFields.has(key) || ((value.type === 'image' || value.type === 'video') && key === 'url'));
+      for (const [key, item] of Object.entries(value)) {
+        // CVs use private Storage keys, not public download URLs. Archive the
+        // referenced object through the same owned-media path as catalog files.
+        if (key === 'cvKey' && isArtistCvKey(item)) urls.add(`https://storage.googleapis.com/aramcreations-e1529.firebasestorage.app/${item}`);
+        visit(item, mediaFields.has(key) || ((value.type === 'image' || value.type === 'video') && key === 'url'));
+      }
     }
   };
   values.forEach(value => visit(value));

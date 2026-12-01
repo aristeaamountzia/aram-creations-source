@@ -1,14 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { adminDatabase } from './admin-database';
+import { ARTIST_PROFILE_PATH, isArtistCvKey } from './artist-profile-paths';
 
 type Services = Pick<ReturnType<typeof adminDatabase>, 'db' | 'bucket'>;
 type Profile = { biography: string; biographyEn?: string; cvName: string; cvKey: string | null };
 type ProfileUpdate = { biography: string; biographyEn?: string; removeCv?: boolean; cv?: { name: string; bytes: Uint8Array } };
 
-const documentPath = 'artistProfiles/public';
-
 function readProfile(data?: FirebaseFirestore.DocumentData): Profile {
-  const cvKey = typeof data?.cvKey === 'string' && /^artist-profile\/cv\/[\da-f-]{36}\.pdf$/.test(data.cvKey) ? data.cvKey : null;
+  const cvKey = isArtistCvKey(data?.cvKey) ? data.cvKey : null;
   return {
     biography: typeof data?.biography === 'string' ? data.biography : '',
     ...(typeof data?.biographyEn === 'string' ? { biographyEn: data.biographyEn } : {}),
@@ -18,7 +17,7 @@ function readProfile(data?: FirebaseFirestore.DocumentData): Profile {
 }
 
 export async function loadArtistProfile({ db }: Services) {
-  return readProfile((await db.doc(documentPath).get()).data());
+  return readProfile((await db.doc(ARTIST_PROFILE_PATH).get()).data());
 }
 
 export function artistProfileResponse({ biography, biographyEn, cvName, cvKey }: Profile) {
@@ -26,7 +25,7 @@ export function artistProfileResponse({ biography, biographyEn, cvName, cvKey }:
 }
 
 export async function saveArtistProfile({ db, bucket }: Services, update: ProfileUpdate, initializeOnly = false) {
-  const ref = db.doc(documentPath);
+  const ref = db.doc(ARTIST_PROFILE_PATH);
   if (initializeOnly && (await ref.get()).exists) return null;
 
   const uploadedKey = update.cv ? 'artist-profile/cv/' + randomUUID() + '.pdf' : null;

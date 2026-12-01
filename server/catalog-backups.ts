@@ -2,7 +2,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { adminDatabase } from './admin-database';
 import { ART_ITEMS } from '../src/data';
-import { BACKUP_COLLECTIONS, encodeBackupValue, historyPayloads, type FullBackup } from './backup-format';
+import { BACKUP_COLLECTIONS, BACKUP_DOCUMENT_PATHS, encodeBackupValue, historyPayloads, type FullBackup } from './backup-format';
 import { archiveMedia, collectBackupMedia, existingMetadata } from './backup-media';
 
 export const BACKUP_PREFIX = 'backups/catalog/';
@@ -63,6 +63,12 @@ async function captureDocuments(db: Services['db']) {
           result.push(...parts.docs.map(part => ({ path: part.ref.path, data: part.data() })));
         }
       }
+    }
+    for (const path of BACKUP_DOCUMENT_PATHS) {
+      const doc = await transaction.get(db.doc(path));
+      if (!capturedAt && doc.readTime) capturedAt = doc.readTime.toDate().toISOString();
+      // An absent singleton stays absent; older backups need no placeholder.
+      if (doc.exists) result.push({ path: doc.ref.path, data: doc.data() });
     }
     return { rows: result, capturedAt: capturedAt || new Date().toISOString() };
   }, { readOnly: true });

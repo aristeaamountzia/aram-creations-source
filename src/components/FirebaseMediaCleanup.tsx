@@ -589,7 +589,12 @@ export function FirebaseMediaCleanup({
   };
 
   const openAndScan = () => {
-    if (isScanning || isExecuting) return;
+    if (isExecuting) return;
+    // Closing a read-only scan does not cancel it or permit a second scan.
+    if (isScanning) {
+      setIsOpen(true);
+      return;
+    }
     setCleanDuplicates(false);
     setCleanOrphans(false);
     setCleanDocReferences(false);
@@ -643,8 +648,8 @@ export function FirebaseMediaCleanup({
               </div>
               <button
                 type="button"
-                onClick={() => !isScanning && !isExecuting && setIsOpen(false)}
-                disabled={isScanning || isExecuting}
+                onClick={() => !isExecuting && setIsOpen(false)}
+                disabled={isExecuting}
                 className="p-1.5 text-stone-400 hover:text-white disabled:opacity-40"
                 aria-label="Κλείσιμο"
               >
@@ -1062,8 +1067,8 @@ export function FirebaseMediaCleanup({
               <div className="flex items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setIsOpen(false)}
-                  disabled={isScanning || isExecuting}
+                  onClick={() => !isExecuting && setIsOpen(false)}
+                  disabled={isExecuting}
                   className="px-4 py-2 border border-stone-300 text-stone-700 hover:bg-stone-100 text-xs font-medium disabled:opacity-50"
                 >
                   Κλείσιμο

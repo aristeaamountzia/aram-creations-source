@@ -19,7 +19,8 @@ import { initialHeroSnapshot, cacheHeroSnapshot } from '../lib/hero-media';
 import { sanitizeVintedDescription } from '../lib/vinted-sanitizer';
 import React, { useState, useEffect, useMemo } from 'react';
 import { CategoryId, ArtItem, ArtMediaItem } from '../types';
-import { CATEGORIES, ART_ITEMS } from '../data';
+import { CATEGORIES } from '../data';
+import { PUBLIC_PORTFOLIO_SEED, publicPortfolioSnapshot } from '../lib/public-portfolio-catalog';
 import { sortPortfolio } from '../lib/portfolio-order';
 import { db } from '../firebase';
 import { collection, doc, onSnapshot } from 'firebase/firestore';
@@ -32,8 +33,8 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
     // Only the 8 independent art categories (excluding jewelry which is in Shop)
     const design = usePortfolioDesign();
     const artCategories = design.categories;
-    // Firebase Live Sync with fallback to ART_ITEMS
-    const [sourceItems, setItems] = useState<ArtItem[]>(ART_ITEMS);
+    // A populated curated fallback remains available when catalog sync is offline.
+    const [sourceItems, setItems] = useState<ArtItem[]>(PUBLIC_PORTFOLIO_SEED);
     const items = useMemo(() => sourceItems.map(item => localizedArt(item, locale)), [sourceItems, locale]);
     const [selectedCatId, setSelectedCatId] = useState<CategoryId | 'all'>('all');
     const [searchTerm, setSearchTerm] = useState('');
@@ -110,52 +111,20 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
     useEffect(() => {
         try {
             const colRef = collection(db, 'portfolio');
-            const unsubscribe = onSnapshot(colRef, (snapshot) => {
-                const firestoreItems: ArtItem[] = [];
-                const deletedIds = new Set<string>();
-                snapshot.forEach((docSnap) => {
-                    const data: any = { ...ART_ITEMS.find(item => item.id === docSnap.id), ...docSnap.data() };
-                    if (data.isDeleted || data.deletedAt) {
-                        deletedIds.add(docSnap.id);
-                        return;
-                    }
-                    const primaryImg = data.imageUrl || data.image || data.src || '';
-                    const resolvedMediaList = (data.mediaList && data.mediaList.length > 0)
-                        ? data.mediaList.map((m: any) => ({
-                            url: m.url,
-                            type: m.type || 'image',
-                            title: m.title || data.title || data.name || ''
-                        }))
-                        : (primaryImg ? [{ url: primaryImg, type: data.fileType || 'image', title: data.title || data.name || '' }] : []);
-                    firestoreItems.push({
-                        id: docSnap.id,
-                        ...data,
-                        title: data.title || data.name || t("Χωρίς Τίτλο", "Untitled"),
-                        portfolioOrder: data.portfolioOrder,
-                        description: data.description || data.notes || '',
-                        image: primaryImg,
-                        mediaList: resolvedMediaList,
-                        videoUrl: data.videoUrl || (data.fileType === 'video' ? primaryImg : undefined)
-                    } as ArtItem);
-                });
-                // Merge with local static items, avoiding duplicates and skipping deleted
-                const combinedMap = new Map<string, ArtItem>();
-                ART_ITEMS.forEach((it) => {
-                    if (!deletedIds.has(it.id))
-                        combinedMap.set(it.id, it);
-                });
-                firestoreItems.forEach((it) => {
-                    if (!deletedIds.has(it.id))
-                        combinedMap.set(it.id, it);
-                });
-                setItems(Array.from(combinedMap.values()));
+            const unsubscribe = onSnapshot(colRef, { includeMetadataChanges: true }, (snapshot) => {
+                const next = publicPortfolioSnapshot(
+                    snapshot.docs.map(item => ({ ...item.data(), id: item.id })),
+                    snapshot.metadata.fromCache,
+                    t("Χωρίς Τίτλο", "Untitled"),
+                );
+                if (next) setItems(next);
             }, (error) => {
                 console.warn('Firestore portfolio sync offline, using local curated catalog:', error);
             });
             return () => unsubscribe();
         }
         catch (e) {
-            console.warn('Firebase portfolio not configured, using ART_ITEMS', e);
+            console.warn('Firebase portfolio not configured, using curated catalog', e);
         }
     }, []);
     const toggleFavorite = (id: string, e?: React.MouseEvent) => {

@@ -1,6 +1,9 @@
 import { Timestamp, GeoPoint, DocumentReference } from 'firebase-admin/firestore';
+import { ARTIST_PROFILE_PATH } from './artist-profile-paths';
 
 export const BACKUP_COLLECTIONS = ['jewelry', 'portfolio', 'settings', 'orders', 'orderNotifications', 'catalogHistory'] as const;
+// Capture only the public singleton, not other artist profile documents.
+export const BACKUP_DOCUMENT_PATHS = [ARTIST_PROFILE_PATH] as const;
 export interface BackupRow { path: string; value: any }
 export interface ArchivedMedia {
   urls: string[]; bucket?: string; object?: string; originalMetadata?: Record<string, any>;
@@ -41,6 +44,7 @@ export function decodeBackupValue(node: any, db: { doc(path: string): any }): an
 }
 
 export function assertBackupPath(path: string) {
+  if ((BACKUP_DOCUMENT_PATHS as readonly string[]).includes(path)) return;
   const parts = String(path).split('/');
   if (!(BACKUP_COLLECTIONS as readonly string[]).includes(parts[0]) || !parts[1] ||
       !(parts.length === 2 || (parts[0] === 'catalogHistory' && parts.length === 4 && parts[2] === 'parts' && /^\d+$/.test(parts[3])))) {

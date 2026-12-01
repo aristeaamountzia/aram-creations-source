@@ -58,7 +58,7 @@ export async function sendOrderEmail(id: string, payload: any, send = fetch) {
       'Idempotency-Key': `order-notification/${id}`
     },
     body: JSON.stringify({
-      from: 'Aram Creations <onboarding@resend.dev>',
+      from: `Aram Creations <${process.env.ORDER_NOTIFICATION_FROM || 'onboarding@resend.dev'}>`,
       to: [OWNER_EMAIL],
       subject: `Νέα παραγγελία ${payload.number} (€${Number(payload.total).toFixed(2)})`,
       text: textLines.join('\n')

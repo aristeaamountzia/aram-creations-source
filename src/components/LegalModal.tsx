@@ -272,7 +272,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
             onClick={onClose}
             className="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs transition"
           >
-            Εντάξει, κατάλαβα
+            {t("Εντάξει, κατάλαβα", "OK, got it")}
           </button>
         </div>
       </div>
