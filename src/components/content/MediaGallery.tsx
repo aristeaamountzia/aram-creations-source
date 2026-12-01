@@ -59,8 +59,8 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
 
         {media.length > 1 && (
           <>
-            <button type="button" onClick={() => move(-1)} aria-label={t("Προηγούμενο media", "Previous media")} className="media-gallery-arrow media-gallery-arrow--previous"><ChevronLeft aria-hidden="true" /></button>
-            <button type="button" onClick={() => move(1)} aria-label={t("Επόμενο media", "Next media")} className="media-gallery-arrow media-gallery-arrow--next"><ChevronRight aria-hidden="true" /></button>
+            <button type="button" onClick={() => move(-1)} aria-label={t("Προηγούμενο πολυμέσο", "Previous media")} className="media-gallery-arrow media-gallery-arrow--previous"><ChevronLeft aria-hidden="true" /></button>
+            <button type="button" onClick={() => move(1)} aria-label={t("Επόμενο πολυμέσο", "Next media")} className="media-gallery-arrow media-gallery-arrow--next"><ChevronRight aria-hidden="true" /></button>
             <span className="media-gallery-count" aria-live="polite">{currentIndex + 1} / {media.length}</span>
           </>
         )}

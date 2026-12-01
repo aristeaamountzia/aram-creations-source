@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getItemMediaList } from '../src/components/ShopView';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MediaGallery } from '../src/components/content/MediaGallery';
+import { PublicLanguage } from '../src/lib/use-public-language';
 
 test('a video-first Shop listing preserves its photos as images', () => {
   const result = getItemMediaList({
@@ -15,4 +19,43 @@ test('a video-first Shop listing preserves its photos as images', () => {
     { url: '/typed-photo', type: 'image' },
     { url: '/extra-photo.jpg', type: 'image' },
   ]);
+});
+
+test('media gallery uses Greek previous/next labels for mixed image and video media', () => {
+  const markup = renderToStaticMarkup(React.createElement(
+    PublicLanguage.Provider,
+    { value: 'el' },
+    React.createElement(MediaGallery, {
+      media: [
+        { url: '/synthetic-image.jpg', type: 'image' },
+        { url: '/synthetic-video.mp4', type: 'video' },
+      ],
+      activeIndex: 1,
+      onActiveIndex: () => {},
+      title: 'Synthetic gallery',
+      autoPlayVideo: false,
+    }),
+  ));
+
+  assert.match(markup, /aria-label="Προηγούμενο πολυμέσο"/);
+  assert.match(markup, /aria-label="Επόμενο πολυμέσο"/);
+  assert.match(markup, /<img\b/);
+  assert.match(markup, /<video\b/);
+});
+
+test('media gallery keeps its English previous/next labels unchanged', () => {
+  const markup = renderToStaticMarkup(React.createElement(
+    PublicLanguage.Provider,
+    { value: 'en' },
+    React.createElement(MediaGallery, {
+      media: [{ url: '/synthetic-image.jpg', type: 'image' }, { url: '/synthetic-video.mp4', type: 'video' }],
+      activeIndex: 0,
+      onActiveIndex: () => {},
+      title: 'Synthetic gallery',
+      autoPlayVideo: false,
+    }),
+  ));
+
+  assert.match(markup, /aria-label="Previous media"/);
+  assert.match(markup, /aria-label="Next media"/);
 });

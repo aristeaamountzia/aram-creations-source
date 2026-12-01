@@ -55,6 +55,7 @@ const greekSavedCollectionLabels: Record<string, string> = {
   'collective items': 'Συλλογικά αντικείμενα',
   'japanese style': 'Ιαπωνικό στυλ',
   'single earrings': 'Μονά σκουλαρίκια',
+  'ribbon flower bouquets': 'Ανθοδέσμες με κορδέλες',
   'special ribbon flower bouquets': 'Ειδικές ανθοδέσμες με κορδέλες',
 };
 

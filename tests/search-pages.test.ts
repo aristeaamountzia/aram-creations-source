@@ -17,6 +17,8 @@ test('collection filter labels localize while their saved filter values stay sta
   assert.equal(localizedTerm(butterflyCollection.filterValue, 'en'), 'Butterflies');
   assert.equal(localizedTerm('Japanese style', 'el'), 'Ιαπωνικό στυλ');
   assert.equal(localizedTerm('Single Earrings', 'el'), 'Μονά σκουλαρίκια');
+  assert.equal(localizedTerm('Ribbon Flower Bouquets', 'el'), 'Ανθοδέσμες με κορδέλες');
+  assert.equal(localizedTerm('Ribbon Flower Bouquets', 'en'), 'Ribbon Flower Bouquets');
   assert.equal(localizedTerm('Special Ribbon Flower Bouquets', 'el'), 'Ειδικές ανθοδέσμες με κορδέλες');
   assert.equal(localizedTerm('Collective items', 'el'), 'Συλλογικά αντικείμενα');
   assert.equal(localizedTerm('New owner collection', 'el'), 'New owner collection');
