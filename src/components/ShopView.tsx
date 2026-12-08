@@ -1,3 +1,4 @@
+import { matchesShopCollectionShortcut, publicMarketplaceLink, type ShopCollectionShortcut } from '../lib/shop-discovery';
 import { catalogColorSwatch, catalogLabelKey, colorKey, materialKey, uniqueCatalogLabels } from '../lib/catalog-labels';
 import { localizedName, localizedDescription, localizedTerm, publicTextLanguage } from '../lib/public-copy';
 import { PUBLIC_SHOP_LANDINGS, publicCollectionPath, storefrontLink } from '../lib/public-locale';
@@ -337,7 +338,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
   const [selectedCollection, setSelectedCollection] = useState('');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<string>('featured');
-  const [availableOnly, setAvailableOnly] = useState<boolean>(false);
+  const [availableOnly, setAvailableOnly] = useState(false);
+  const [collectionShortcut, setCollectionShortcut] = useState<ShopCollectionShortcut | null>(null);
   const [showFavoritesOnly, setShowFavoritesOnly] = useState<boolean>(false);
 
   useEffect(() => {
@@ -559,7 +561,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
   // Filtered & Sorted items
   const filteredItems = useMemo(() => {
     return jewelryList.filter((item) => {
-      if (availableOnly && !isAvailableForSale(item)) return false;
+      if (availableOnly && !isOrderableForSale(item)) return false;
+      if (collectionShortcut && !matchesShopCollectionShortcut(item, collectionShortcut)) return false;
 
       const name = item.name || item.title || '';
       const cat = item.category || '';
@@ -588,14 +591,15 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
       if (availabilityOrder) return availabilityOrder;
       return (Number(b.shopOrder) || 0) - (Number(a.shopOrder) || 0);
     });
-  }, [jewelryList, selectedCategory, selectedCollection, searchQuery, showFavoritesOnly, favoriteIds, availableOnly, sortBy, locale]);
+  }, [jewelryList, selectedCategory, selectedCollection, searchQuery, showFavoritesOnly, favoriteIds, availableOnly, collectionShortcut, sortBy, locale]);
 
   // Catalog Stats
   const totalAvailable = useMemo(() => {
-    return jewelryList.filter(isAvailableForSale).length;
+    return jewelryList.filter(isOrderableForSale).length;
   }, [jewelryList]);
 
   // Modal item navigation
+  const showEmptyFavorites = showFavoritesOnly && favoriteIds.length === 0;
   const currentModalIndex = selectedItem ? filteredItems.findIndex((it) => it.id === selectedItem.id) : -1;
   const hasPrevModalItem = currentModalIndex > 0;
   const hasNextModalItem = currentModalIndex !== -1 && currentModalIndex < filteredItems.length - 1;
@@ -646,6 +650,17 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
     target.focus({ preventScroll: true });
   };
 
+  const clearCatalogFilters = () => {
+    setSelectedCategory('Όλα');
+    setSelectedCollection('');
+    setSearchQuery('');
+    setAvailableOnly(false);
+    setCollectionShortcut(null);
+    setShowFavoritesOnly(false);
+  };
+  const shortcutClass = (active: boolean) => `rounded-xl border px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 ${active
+    ? 'border-stone-900 bg-stone-900 text-white'
+    : 'border-stone-300 bg-white text-stone-800 hover:border-stone-700'}`;
   const announcementHref = storefrontLink(shopSettings.announcementLink, locale, window.location.origin);
 
   return (
@@ -667,6 +682,15 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
           <a href="#customer-reviews" onClick={handleScrollToReviews} className="inline-flex items-center gap-1 text-sm underline underline-offset-4"><Star size={14} aria-hidden="true" />{t(" Αξιολογήσεις", " Reviews")}</a>
         </div>
 
+        <div role="group" aria-label={t("Γρήγορα φίλτρα", "Quick filters")} className="mb-3 flex flex-wrap gap-2">
+          <button type="button" aria-pressed={availableOnly} className={shortcutClass(availableOnly)}
+            onClick={() => setAvailableOnly(value => !value)}>{t("Διαθέσιμα", "Available")}</button>
+          <button type="button" aria-pressed={collectionShortcut === 'orchids'} className={shortcutClass(collectionShortcut === 'orchids')}
+            onClick={() => setCollectionShortcut(value => value === 'orchids' ? null : 'orchids')}>{t("Ορχιδέες", "Orchids")}</button>
+          <button type="button" aria-pressed={collectionShortcut === 'gifts'} className={shortcutClass(collectionShortcut === 'gifts')}
+            onClick={() => setCollectionShortcut(value => value === 'gifts' ? null : 'gifts')}>{t("Δώρα", "Gifts")}</button>
+        </div>
+
         {collections.length > 0 && (
           <>
             <label className="gallery-collection catalog-sort">
@@ -686,16 +710,6 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
           categories={visibleCategories.map(category => ({ id: category, label: localizedTerm(category, locale) }))}
           selectedCategory={selectedCategory} onCategory={setSelectedCategory}
           actions={<>
-            <button
-              onClick={() => setAvailableOnly(!availableOnly)}
-              aria-pressed={availableOnly} type="button"
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
-                availableOnly
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                  : 'bg-white text-stone-600 border-stone-200 hover:border-stone-300'
-              }`}
-            >{t("Μόνο Διαθέσιμα", "In stock only")}</button>
-
             <button
               onClick={() => setShowFavoritesOnly(!showFavoritesOnly)}
               aria-pressed={showFavoritesOnly} type="button"
@@ -727,7 +741,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                 <option value="price-desc">{t("Τιμή (Υψηλή → Χαμηλή)", "Price (high to low)")}</option>
               </select>
               <span id="catalog-sort-note" className="basis-full text-[10px] font-normal text-stone-500">
-                {t("Τα εξαντλημένα εμφανίζονται τελευταία.", "Sold items appear last.")}
+                {sortBy === 'price-asc' || sortBy === 'price-desc' ? t("Πρώτα όσα μπορούν να αγοραστούν.", "Items you can buy appear first.") : t("Τα εξαντλημένα εμφανίζονται τελευταία.", "Sold items appear last.")}
               </span>
             </div>
           </>} />
@@ -737,15 +751,9 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
         {/* Catalog Results Header */}
         <div className="gallery-results flex items-center justify-between text-xs font-bold text-stone-500 px-1">
           <span aria-live="polite">{isCatalogLoading ? t("Φόρτωση καταλόγου…", "Loading catalog…") : t(`${filteredItems.length} δημιουργίες βρέθηκαν`, `${filteredItems.length} ${filteredItems.length === 1 ? 'product' : 'products'} found`)}</span>
-          {(selectedCategory !== 'Όλα' || selectedCollection || searchQuery || availableOnly || showFavoritesOnly) && (
+          {(selectedCategory !== 'Όλα' || selectedCollection || searchQuery || availableOnly || collectionShortcut || showFavoritesOnly) && (
             <button
-              onClick={() => {
-                setSelectedCategory('Όλα');
-                setSelectedCollection('');
-                setSearchQuery('');
-                setAvailableOnly(false);
-                setShowFavoritesOnly(false);
-              }}
+              onClick={clearCatalogFilters}
               className="text-stone-800 hover:underline font-bold"
             >{t("Καθαρισμός φίλτρων", "Clear filters")}</button>
           )}
@@ -761,16 +769,15 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
         ) : filteredItems.length === 0 ? (
           <div className="py-24 text-center bg-white border border-stone-200/90 rounded-2xl p-8 space-y-3">
             <p className="text-base font-bold text-stone-800">
-              {showFavoritesOnly ? t("Δεν έχεις προσθέσει ακόμα αγαπημένα κοσμήματα.", "You haven’t added any favorites yet.") : t("Δεν βρέθηκαν δημιουργίες που να ταιριάζουν στα κριτήριά σου.", "No products match your filters.")}
+              {showEmptyFavorites ? t("Δεν έχεις προσθέσει ακόμα αγαπημένα κοσμήματα.", "You haven’t added any favorites yet.") : t("Δεν βρέθηκαν δημιουργίες που να ταιριάζουν στα κριτήριά σου.", "No products match your filters.")}
             </p>
-            <p className="text-xs text-stone-500">{t("Δοκίμασε να αλλάξεις κατηγορία ή να καθαρίσεις τα ενεργά φίλτρα αναζήτησης.", "Try another category or clear the filters.")}</p>
+            <p className="text-xs text-stone-500">
+              {showEmptyFavorites
+                ? t("Πάτησε την καρδιά σε ένα κόσμημα για να το αποθηκεύσεις.", "Select the heart on a product to save it.")
+                : t("Δοκίμασε να αλλάξεις κατηγορία ή να καθαρίσεις τα ενεργά φίλτρα αναζήτησης.", "Try another category or clear the filters.")}
+            </p>
             <button
-              onClick={() => {
-                setSelectedCategory('Όλα');
-                setSearchQuery('');
-                setAvailableOnly(false);
-                setShowFavoritesOnly(false);
-              }}
+              onClick={clearCatalogFilters}
               className="mt-3 px-4 py-2 rounded-xl bg-stone-900 text-white text-xs font-bold hover:bg-stone-800 transition"
             >{t("Επιστροφή σε όλη τη συλλογή", "Back to the full collection")}</button>
           </div>
@@ -783,7 +790,9 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
               const discount = discountPercentage(item.price, item.originalPrice);
               const isSold = isSoldItem(item);
               const isAdded = !!addedIds[item.id];
-              const vintedLink = (item.purchaseLinks || []).find((l) => l.site?.toLowerCase() === 'vinted')?.url;
+              const vintedLink = (item.purchaseLinks || [])
+                .filter(link => link.site?.trim().toLowerCase() === 'vinted')
+                .map(link => publicMarketplaceLink(link.url, locale, window.location.origin)).find(Boolean);
 
               // Media list & active media index on card
               const mediaList = getItemMediaList(item);
@@ -932,7 +941,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                             <span className="text-base font-bold text-stone-900 tracking-tight" style={{ fontFamily: 'inherit' }}>
                               {hasShopPrice(item.price) ? `${formatMoney(item.price)}€` : '-'}
                             </span>
-                            <span className="text-xs font-medium text-stone-400 line-through">
+                            <span className="text-xs font-medium text-stone-600 line-through">
                               {formatMoney(item.originalPrice)}€
                             </span>
                           </>
@@ -944,20 +953,6 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                       </div>
 
                       <div className="catalog-card-actions">
-                        {vintedLink && (
-                          <a
-                            href={vintedLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className="px-2 py-1.5 rounded-lg bg-teal-50/80 border border-teal-200/80 text-teal-800 text-[11px] font-semibold hover:bg-teal-100 transition-colors flex items-center gap-1"
-                            title={t("Αγορά μέσω Vinted", "Buy on Vinted")}
-                          >
-                            <span>Vinted</span>
-                            <ExternalLink className="w-2.5 h-2.5" />
-                          </a>
-                        )}
-
                         <button
                           disabled={!canPurchase}
                           onClick={(e) => handleAdd(item, e)}
@@ -981,6 +976,19 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                             </>
                           )}
                         </button>
+                        {vintedLink && (
+                          <a
+                            href={vintedLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="px-2 py-1.5 rounded-lg bg-white border border-stone-300 text-stone-800 text-[11px] font-semibold hover:bg-stone-100 transition-colors flex items-center gap-1"
+                            aria-label={t("Αγορά στο Vinted (νέα καρτέλα)", "Buy on Vinted (new tab)")}
+                          >
+                            <span>Vinted</span>
+                            <ExternalLink className="w-2.5 h-2.5" />
+                          </a>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1146,19 +1154,23 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                   <div className="flex gap-6 text-xs text-stone-600 pt-2">
                     {selectedItem.dimensions && (
                       <div>
-                        <span className="block text-[10px] uppercase font-bold text-stone-400">{t("Διαστάσεις", "Dimensions")}</span>
+                        <span className="block text-[10px] uppercase font-bold text-stone-600">{t("Διαστάσεις", "Dimensions")}</span>
                         <span className="font-medium">{selectedItem.dimensions}</span>
                       </div>
                     )}
                     {selectedItem.weight && (
                       <div>
-                        <span className="block text-[10px] uppercase font-bold text-stone-400">{t("Βάρος", "Weight")}</span>
+                        <span className="block text-[10px] uppercase font-bold text-stone-600">{t("Βάρος", "Weight")}</span>
                         <span className="font-medium">{selectedItem.weight}</span>
                       </div>
                     )}
                   </div>
                 )}
               </div>
+
+              <a href="#returns" className="text-sm font-medium text-stone-800 underline underline-offset-4">
+                {t('Αποστολές και επιστροφές', 'Shipping and returns')}
+              </a>
 
               {/* Purchase and Add to Bag Actions */}
               <div className="pt-6 border-t border-stone-100 space-y-2.5 mt-6">
@@ -1186,23 +1198,23 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
 
                 {/* Vinted and External Purchase Links */}
                 {(selectedItem.purchaseLinks || []).map((link, idx) => {
-                  const href = storefrontLink(link.url || '', locale, window.location.origin);
+                  const href = publicMarketplaceLink(link.url, locale, window.location.origin);
                   return href && (
                   <a
                     key={idx}
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full py-3 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 font-bold text-xs flex items-center justify-center gap-2 transition"
+                    className="w-full py-3 rounded-xl bg-white hover:bg-stone-100 border border-stone-300 text-stone-900 font-bold text-xs flex items-center justify-center gap-2 transition"
                   >
-                    <span>{t("Αγορά μέσω ", "Buy on ")}{link.site || 'Vinted'}</span>
+                    <span>{t("Αγορά μέσω ", "Buy on ")}{link.site || new URL(href, window.location.origin).hostname || t('εξωτερικό σύνδεσμο', 'external link')}</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                   );
                 })}
                 {(selectedItem.postedPlatforms || []).filter(link => link.showInShop === true).map((link, idx) => {
-                  const href = storefrontLink(link.url || '', locale, window.location.origin);
-                  if (!href || (selectedItem.purchaseLinks || []).some(purchase => storefrontLink(purchase.url || '', locale, window.location.origin) === href)) return null;
+                  const href = publicMarketplaceLink(link.url, locale, window.location.origin);
+                  if (!href || (selectedItem.purchaseLinks || []).some(purchase => publicMarketplaceLink(purchase.url, locale, window.location.origin) === href)) return null;
                   return (
                     <a key={idx} href={href} target="_blank" rel="noopener noreferrer"
                       className="w-full py-3 rounded-xl border border-stone-200 text-stone-800 font-bold text-xs flex items-center justify-center gap-2">

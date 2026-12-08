@@ -1,7 +1,7 @@
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { adminDatabase } from './admin-database';
-import { ART_ITEMS } from '../src/data';
+import { PORTFOLIO_RECOVERY_SEED } from './portfolio-recovery-seed';
 import { BACKUP_COLLECTIONS, BACKUP_DOCUMENT_PATHS, encodeBackupValue, historyPayloads, type FullBackup } from './backup-format';
 import { archiveMedia, collectBackupMedia, existingMetadata } from './backup-media';
 
@@ -112,10 +112,10 @@ export async function runBackupJob(id: string, token: string, services = adminDa
   catch (error: any) { if (error.code === 412) return; throw error; }
   try {
     const { rows, capturedAt } = await captureDocuments(services.db);
-    const urls = collectBackupMedia([...rows.map(row => row.data), ...historyPayloads(rows), ...ART_ITEMS]);
+    const urls = collectBackupMedia([...rows.map(row => row.data), ...historyPayloads(rows), ...PORTFOLIO_RECOVERY_SEED]);
     const backup: FullBackup = { format: 'aram-catalog-v2', project: 'aramcreations-e1529', createdAt: capturedAt,
       mediaIncluded: false, documents: rows.map(row => ({ path: row.path, value: encodeBackupValue(row.data) })),
-      seedPortfolio: ART_ITEMS.map(encodeBackupValue), media: [], missingMedia: [] };
+      seedPortfolio: PORTFOLIO_RECOVERY_SEED.map(encodeBackupValue), media: [], missingMedia: [] };
     // The consistent document snapshot survives even if media transfer is interrupted.
     backup.missingMedia = urls.map(url => ({ url, error: 'Εκκρεμεί η αντιγραφή του αρχείου.' }));
     await publishBackup(backup, services.bucket, id);

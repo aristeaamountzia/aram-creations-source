@@ -191,7 +191,7 @@ export function ShopSettingsDialog(props: ShopSettingsDialogProps) {
                         <span>Αξιολογήσεις Vinted</span>
                         <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
                             activeSettingsTab === 'reviews' ? 'bg-stone-900 text-white' : 'bg-stone-200/70 text-stone-600'
-                        }`}>{vintedReviewsData.stats.feedbackCount ?? 10} Κριτικές</span>
+                        }`}>{vintedReviewsData.stats.feedbackCount ?? '—'} στο Vinted · {vintedReviewsData.reviews.length} αποθηκευμένες</span>
                     </button>
                 </div>
 

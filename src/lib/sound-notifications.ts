@@ -90,17 +90,21 @@ export type NotificationPayload = {
   title: string;
   message: string;
   duration?: number;
+  scope?: 'bag';
 };
+
+export const DISMISS_BAG_NOTIFICATIONS = 'aram-dismiss-bag-notifications';
 
 /**
  * Dispatches a prominent visual notification with audio feedback.
  */
-export function notifyOperationSuccess(title: string, message: string, duration: number = 4500) {
+export function notifyOperationSuccess(title: string, message: string, duration: number = 4500, scope?: NotificationPayload['scope']) {
   playSuccessChime();
   if (typeof window !== 'undefined') {
     const detail: NotificationPayload = {
       id: `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       type: 'success',
+      scope,
       title,
       message,
       duration

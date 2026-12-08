@@ -2,6 +2,7 @@ import { usePublicLanguage } from "../../lib/use-public-language";
 import React from 'react';
 import { ChevronLeft, ChevronRight, Maximize2, Play } from 'lucide-react';
 import { VideoPlayer } from '../VideoPlayer';
+import { wixImagePreview } from '../../lib/wix-image-url';
 
 export interface GalleryMedia {
   url: string;
@@ -40,7 +41,7 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
         ) : (
           <img
             key={current.url}
-            src={current.url}
+            {...wixImagePreview(current.url, 480)}
             alt={current.title || title}
             lang={sourceTextLanguage(current.title)}
             referrerPolicy="no-referrer"
@@ -82,7 +83,7 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
               {item.type === 'video' ? (
                 <span className="flex h-full w-full items-center justify-center bg-stone-900 text-white"><Play className="h-4 w-4 fill-current" aria-hidden="true" /></span>
               ) : (
-                <img src={item.url} alt="" referrerPolicy="no-referrer" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                <img {...wixImagePreview(item.url, 96)} alt="" referrerPolicy="no-referrer" loading="lazy" decoding="async" className="h-full w-full object-cover" />
               )}
             </button>
           ))}

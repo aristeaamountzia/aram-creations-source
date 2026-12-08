@@ -150,7 +150,9 @@ test('SEO detail pages preserve seed content, honor portfolio tombstones, and es
   assert.match(artworkPage, /canonical" href="https:\/\/aramcreationsofficial\.netlify\.app\/en\/portfolio\/work"/);
   const originalWixImage = 'https://static.wixstatic.com/media/artwork~mv2.png';
   const wixArtworkPage = renderPublicArtwork({ id: 'wix-work', title: 'Wix work', mediaList: [{ url: originalWixImage, type: 'image', showInShop: true }] }, 'en');
-  assert.match(wixArtworkPage, /src="https:\/\/static\.wixstatic\.com\/media\/artwork~mv2\.png\/v1\/fit\/w_760,h_760\/file\.webp"/);
+  const preview = (size: number) => originalWixImage + `/v1/fit/w_${size},h_${size}/file.webp`;
+  assert.ok(wixArtworkPage.includes(`src="${preview(480)}"`));
+  assert.ok(wixArtworkPage.includes(`srcset="${preview(480)} 1x, ${preview(960)} 2x"`));
   assert.match(wixArtworkPage, /property="og:image" content="https:\/\/static\.wixstatic\.com\/media\/artwork~mv2\.png"/);
 });
 

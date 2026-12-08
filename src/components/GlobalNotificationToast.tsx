@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
-import { NotificationPayload } from '../lib/sound-notifications';
+import { DISMISS_BAG_NOTIFICATIONS, type NotificationPayload } from '../lib/sound-notifications';
 
 export const GlobalNotificationToast: React.FC = () => {
   const [notifications, setNotifications] = useState<NotificationPayload[]>([]);
@@ -19,8 +19,13 @@ export const GlobalNotificationToast: React.FC = () => {
       return () => clearTimeout(timer);
     };
 
+    const dismissBag = () => setNotifications(prev => prev.filter(item => item.scope !== 'bag'));
     window.addEventListener('aram-notification', handleNotification);
-    return () => window.removeEventListener('aram-notification', handleNotification);
+    window.addEventListener(DISMISS_BAG_NOTIFICATIONS, dismissBag);
+    return () => {
+      window.removeEventListener('aram-notification', handleNotification);
+      window.removeEventListener(DISMISS_BAG_NOTIFICATIONS, dismissBag);
+    };
   }, []);
 
   const removeNotification = (id: string) => {

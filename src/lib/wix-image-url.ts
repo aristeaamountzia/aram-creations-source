@@ -11,3 +11,10 @@ export function wixImageFitUrl(value: unknown, maxDimension = 760): string {
   url.pathname = `${url.pathname}/v1/fit/w_${maxDimension},h_${maxDimension}/file.webp`;
   return url.href;
 }
+
+/** Use a smaller Wix preview at standard density and retain the original for zoom. */
+export function wixImagePreview(value: string, dimension: number): { src: string; srcSet?: string } {
+  const src = wixImageFitUrl(value, dimension);
+  const larger = wixImageFitUrl(value, dimension * 2);
+  return src === larger ? { src } : { src, srcSet: [src + ' 1x', larger + ' 2x'].join(', ') };
+}

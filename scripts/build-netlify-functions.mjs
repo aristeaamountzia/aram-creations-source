@@ -38,7 +38,10 @@ await build({
 });
 
 for (const name of ['artist-profile', 'shop-metrics', 'contact', 'catalog-backups', 'catalog-backup-schedule', 'catalog-backup-worker', 'order-email-retry', 'order-email-test', 'wix-project', 'stripe-confirm', 'stripe-webhook', 'vinted-reviews', 'public-content']) {
-  await build({ entryPoints: [join(source, `${name}.ts`)], outfile: join(output, `${name}.mjs`), bundle: true, platform: 'node', format: 'esm', packages: 'bundle', target: 'node20', external: ['firebase-admin'], banner: { js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' } });
+  const define = name === 'public-content'
+    ? { 'process.env.CONTEXT': JSON.stringify(process.env.CONTEXT || '') }
+    : undefined;
+  await build({ entryPoints: [join(source, `${name}.ts`)], outfile: join(output, `${name}.mjs`), bundle: true, define, platform: 'node', format: 'esm', packages: 'bundle', target: 'node20', external: ['firebase-admin'], banner: { js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' } });
 }
 
 // Firebase's Firestore SDK loads protobuf files relative to its own CommonJS
@@ -49,7 +52,7 @@ for (const name of bundles) await import(pathToFileURL(join(output, name)).href)
 const publicContent = await import(pathToFileURL(join(output, 'public-content.mjs')).href);
 const expectedPublicContentPaths = [
   '/sitemap.xml', '/product/:id', '/en/product/:id', '/portfolio/:id', '/en/portfolio/:id',
-  '/collection/:id', '/en/collection/:id',
+  '/collection/:id', '/en/collection/:id', '/api/public-portfolio',
 ];
 if (JSON.stringify(publicContent.config?.path) !== JSON.stringify(expectedPublicContentPaths)) {
   throw new Error('The public-content function is missing its expected Netlify custom paths.');

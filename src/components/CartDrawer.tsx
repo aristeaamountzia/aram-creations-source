@@ -6,7 +6,7 @@ import { CartItem, OrderCustomerInfo } from '../types';
 import { ShippingSettings } from '../shopSettings';
 import { normalizeShippingSettings } from '../lib/shipping';
 import { formatMoney, hasChargeablePrice, moneyFromCents, moneyToCents } from '../lib/money';
-import { notifyOperationSuccess, notifyOperationError } from '../lib/sound-notifications';
+import { DISMISS_BAG_NOTIFICATIONS, notifyOperationSuccess, notifyOperationError } from '../lib/sound-notifications';
 import {
   X,
   Trash2,
@@ -408,6 +408,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             /* Items List */
             <div className="space-y-4">
               {items.map(({ item, quantity, customInscription }) => {
+                const itemName = localizedName(item, locale);
+                const removeLabel = itemName ? t(`Αφαίρεση ${itemName} από το καλάθι`, `Remove ${itemName} from bag`) : t("Αφαίρεση προϊόντος από το καλάθι", "Remove item from bag");
                 const img = item.imageUrl || item.src || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=600&auto=format&fit=crop&q=80';
                 return (
                   <div
@@ -416,7 +418,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   >
                     <img
                       src={img}
-                      alt={localizedName(item, locale)}
+                      alt={itemName}
                       referrerPolicy="no-referrer"
                       loading="lazy"
                       decoding="async"
@@ -424,7 +426,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     />
                     <div className="flex-1 min-w-0">
                       <h4 className="text-xs font-bold text-stone-900 truncate">
-                        <span lang={publicTextLanguage(localizedName(item, locale), locale)}>{localizedName(item, locale)}</span>
+                        <span lang={publicTextLanguage(itemName, locale)}>{itemName}</span>
                       </h4>
                       {customInscription && (
                         <p className="text-[10px] text-stone-500 truncate italic">
@@ -439,11 +441,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     </div>
 
                     <button
+                      type="button"
                       onClick={() => onRemoveItem(item.id)}
+                      aria-label={removeLabel}
                       className="text-stone-400 hover:text-rose-600 p-1.5 transition"
-                      title={t("Αφαίρεση", "Remove")}
+                      title={removeLabel}
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 aria-hidden="true" className="w-4 h-4" />
                     </button>
                   </div>
                 );
@@ -588,7 +592,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               </div>
             ) : (
               <button
-                onClick={() => setIsCheckoutStep(true)}
+                onClick={() => {
+                  window.dispatchEvent(new Event(DISMISS_BAG_NOTIFICATIONS));
+                  setIsCheckoutStep(true);
+                }}
                 disabled={hasUnpricedItem}
                 className="w-full py-3.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all disabled:cursor-not-allowed disabled:bg-stone-300"
               >

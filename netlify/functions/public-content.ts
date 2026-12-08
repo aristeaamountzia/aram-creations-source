@@ -1,9 +1,9 @@
+import { previewCspHeader, previewCspValue } from '../../src/lib/preview-csp';
 import { adminDatabase } from '../../server/admin-database';
-import { ART_ITEMS } from '../../src/data';
+import { projectPublicPortfolio } from '../../server/public-portfolio-catalog';
 import {
   buildPublicSitemap,
   matchesPublicSeoLanding,
-  mergePublicPortfolio,
   publicContentRoute,
   renderPublicArtwork,
   renderPublicCollection,
@@ -13,7 +13,9 @@ import {
 import { isPublicCollectionSlug } from '../../src/lib/public-locale';
 
 // Functions return their own headers. Keep these aligned with the static routes in netlify.toml.
+const reportOnly = previewCspValue(process.env.CONTEXT);
 const headers = {
+  ...(reportOnly ? { [previewCspHeader]: reportOnly } : {}),
   'Cache-Control': 'public, max-age=300, s-maxage=900, stale-while-revalidate=3600',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
@@ -24,7 +26,7 @@ const headers = {
 // Bind public SEO URLs directly to this function. Rewrites can lose to the
 // site's existing SPA fallback, so sitemap and item routes must be explicit.
 export const config = {
-  path: ['/sitemap.xml', '/product/:id', '/en/product/:id', '/portfolio/:id', '/en/portfolio/:id', '/collection/:id', '/en/collection/:id'],
+  path: ['/sitemap.xml', '/product/:id', '/en/product/:id', '/portfolio/:id', '/en/portfolio/:id', '/collection/:id', '/en/collection/:id', '/api/public-portfolio'],
 };
 
 function html(body: string, status = 200) {
@@ -44,20 +46,17 @@ async function readPublicCatalog(db: PublicContentDatabase) {
   return productSnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id })) as PublicSeoItem[];
 }
 
-async function readSitemapContent(db: PublicContentDatabase) {
-  const [products, artworkSnapshot] = await Promise.all([readPublicCatalog(db), db.collection('portfolio').get()]);
-  const remoteArtworks = artworkSnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id })) as PublicSeoItem[];
-  const artworks = mergePublicPortfolio(ART_ITEMS as PublicSeoItem[], remoteArtworks);
-  return { products, artworks };
+async function readPublicArtworks(db: PublicContentDatabase) {
+  const snapshot = await db.collection('portfolio').get();
+  return projectPublicPortfolio(snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id })));
 }
 
-async function readPublicItem(db: PublicContentDatabase, resource: string, id: string) {
+async function readPublicItem(db: PublicContentDatabase, resource: string, id: string): Promise<PublicSeoItem | null> {
   const collection = resource === 'product' ? 'shopCatalog' : 'portfolio';
   const snapshot = await db.collection(collection).doc(id).get();
   const remote = snapshot.exists ? [{ ...snapshot.data(), id: snapshot.id } as PublicSeoItem] : [];
   if (resource === 'product') return remote[0] || null;
-  const seed = (ART_ITEMS as PublicSeoItem[]).filter(item => item.id === id);
-  return mergePublicPortfolio(seed, remote)[0] || null;
+  return projectPublicPortfolio(remote, id)[0] || null;
 }
 
 export function createPublicContentHandler(connect: () => { db: PublicContentDatabase } = adminDatabase) {
@@ -65,11 +64,17 @@ export function createPublicContentHandler(connect: () => { db: PublicContentDat
     if (request.method !== 'GET' && request.method !== 'HEAD') return html('Method not allowed', 405);
     try {
       const url = new URL(request.url);
+      if (url.pathname === '/api/public-portfolio') {
+        return Response.json(await readPublicArtworks(connect().db), {
+          headers: { ...headers, 'Cache-Control': 'no-store' },
+        });
+      }
       const route = publicContentRoute(url.pathname, context?.params?.id || '');
       const legacy = url.pathname === '/.netlify/functions/public-content' ? url.searchParams : null;
       const resource = route?.resource || legacy?.get('resource');
       if (resource === 'sitemap') {
-        const { products, artworks } = await readSitemapContent(connect().db);
+        const { db } = connect();
+        const [products, artworks] = await Promise.all([readPublicCatalog(db), readPublicArtworks(db)]);
         return xml(buildPublicSitemap({ products, artworks }));
       }
 

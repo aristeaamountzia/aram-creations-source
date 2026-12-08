@@ -230,7 +230,7 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 hover:text-stone-950 transition group"
             >
-              <span>Vinted</span>
+              <span>{t("Δείτε τις αξιολογήσεις στο Vinted", "See reviews on Vinted")}</span>
               <ExternalLink className="w-3.5 h-3.5 text-stone-400 group-hover:text-stone-900 transition-colors" strokeWidth={1.5} />
             </a>
           </div>

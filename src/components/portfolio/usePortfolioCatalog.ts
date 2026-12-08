@@ -14,6 +14,7 @@ export function usePortfolioCatalog() {
 
   const [remote, setRemote] = useState<PortfolioRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [summaryReady, setSummaryReady] = useState(false);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<CategoryId | 'all'>('all');
@@ -25,7 +26,9 @@ export function usePortfolioCatalog() {
     () =>
       onSnapshot(
         collection(db, 'portfolio'),
+        { includeMetadataChanges: true },
         snapshot => {
+          setSummaryReady(!snapshot.metadata.fromCache);
           setRemote(
             snapshot.docs.map(item => ({ ...item.data(), id: item.id } as PortfolioRecord))
           );
@@ -33,6 +36,7 @@ export function usePortfolioCatalog() {
           setError('');
         },
         err => {
+          setSummaryReady(false);
           setLoading(false);
           setError(`Δεν φορτώθηκε το Portfolio: ${err.message}`);
         }
@@ -88,7 +92,7 @@ export function usePortfolioCatalog() {
   }, [allItems, statsFilter, categoryFilter, query, sortBy]);
 
   return {
-    design, loading, error, setError, query, setQuery, categoryFilter, setCategoryFilter, statsFilter,
+    design, loading, summaryReady, error, setError, query, setQuery, categoryFilter, setCategoryFilter, statsFilter,
     setStatsFilter, sortBy, setSortBy, view, setView, allItems, metrics, items
   };
 }

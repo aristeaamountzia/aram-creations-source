@@ -52,10 +52,10 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Portfolio pages subscribe to this collection from the public site.
+    // Raw Portfolio records include archives and editor fields. The public server publishes a separate response.
     function validPortfolio(data) { return data is map && data.get('title', '') is string; }
     match /portfolio/{itemId} {
-      allow read: if true;
+      allow read: if isAdmin();
       allow create, update: if isAdmin() && validPortfolio(request.resource.data);
       allow delete: if isAdmin();
     }

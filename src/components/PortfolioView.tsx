@@ -5,7 +5,7 @@ import { usePublicLanguage } from "../lib/use-public-language";
 import { usePortfolioDesign } from '../lib/use-portfolio-design';
 import { portfolioStatusLabel } from '../lib/portfolio-settings';
 import { portfolioMedia } from '../lib/video-links';
-import { wixImageFitUrl } from '../lib/wix-image-url';
+import { wixImagePreview } from '../lib/wix-image-url';
 import { ImageLightbox } from './ImageLightbox';
 import { pickHeroSnapshot } from '../lib/hero-media';
 import { CollectionHero } from './content/CollectionHero';
@@ -20,10 +20,9 @@ import { sanitizeVintedDescription } from '../lib/vinted-sanitizer';
 import React, { useState, useEffect, useMemo } from 'react';
 import { CategoryId, ArtItem, ArtMediaItem } from '../types';
 import { CATEGORIES } from '../data';
-import { PUBLIC_PORTFOLIO_SEED, publicPortfolioSnapshot } from '../lib/public-portfolio-catalog';
 import { sortPortfolio } from '../lib/portfolio-order';
 import { db } from '../firebase';
-import { collection, doc, onSnapshot } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { Palette, Mail, ArrowUpRight, Filter, Search, Heart, Share2, X, Play, Compass, Check, Info } from 'lucide-react';
 interface PortfolioViewProps {
     onContactArtist: (item?: ArtItem) => void;
@@ -33,8 +32,8 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
     // Only the 8 independent art categories (excluding jewelry which is in Shop)
     const design = usePortfolioDesign();
     const artCategories = design.categories;
-    // A populated curated fallback remains available when catalog sync is offline.
-    const [sourceItems, setItems] = useState<ArtItem[]>(PUBLIC_PORTFOLIO_SEED);
+    const [sourceItems, setItems] = useState<ArtItem[]>([]);
+    const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
     const items = useMemo(() => sourceItems.map(item => localizedArt(item, locale)), [sourceItems, locale]);
     const [selectedCatId, setSelectedCatId] = useState<CategoryId | 'all'>('all');
     const [searchTerm, setSearchTerm] = useState('');
@@ -107,25 +106,21 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
         const sharedItem = items.find((item) => item.id === sharedId);
         setSelectedItem(sharedItem ?? null);
     }, [items, sharedId]);
-    // Optional Firestore real-time sync for portfolio items
     useEffect(() => {
-        try {
-            const colRef = collection(db, 'portfolio');
-            const unsubscribe = onSnapshot(colRef, { includeMetadataChanges: true }, (snapshot) => {
-                const next = publicPortfolioSnapshot(
-                    snapshot.docs.map(item => ({ ...item.data(), id: item.id })),
-                    snapshot.metadata.fromCache,
-                    t("Χωρίς Τίτλο", "Untitled"),
-                );
-                if (next) setItems(next);
-            }, (error) => {
-                console.warn('Firestore portfolio sync offline, using local curated catalog:', error);
+        const controller = new AbortController();
+        fetch('/api/public-portfolio', { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
+            .then(async response => {
+                if (!response.ok) throw new Error('Public Portfolio unavailable');
+                const catalog: unknown = await response.json();
+                if (!Array.isArray(catalog)) throw new Error('Invalid public Portfolio response');
+                if (controller.signal.aborted) return;
+                setItems(catalog);
+                setCatalogState('ready');
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) setCatalogState('unavailable');
             });
-            return () => unsubscribe();
-        }
-        catch (e) {
-            console.warn('Firebase portfolio not configured, using curated catalog', e);
-        }
+        return () => controller.abort();
     }, []);
     const toggleFavorite = (id: string, e?: React.MouseEvent) => {
         if (e)
@@ -291,7 +286,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
         
         {/* Results Header */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs mb-6 font-sans text-stone-500">
-          <span aria-live="polite">{t(`Έργα: ${filteredAndSortedItems.length}`, `Showing ${filteredAndSortedItems.length} ${filteredAndSortedItems.length === 1 ? 'work' : 'works'}`)}</span>
+          <span aria-live="polite">{catalogState === 'loading' ? t('Φόρτωση έργων…', 'Loading works…') : catalogState === 'ready' ? t(`Έργα: ${filteredAndSortedItems.length}`, `Showing ${filteredAndSortedItems.length} ${filteredAndSortedItems.length === 1 ? 'work' : 'works'}`) : null}</span>
           <div className="portfolio-layout" role="group" aria-label={t("Προβολή έργων", "Work layout")}>
             <button type="button" aria-pressed={layout === 'grid'} onClick={() => selectLayout('grid')}>{t("Πλέγμα", "Grid")}</button>
             <button type="button" aria-pressed={layout === 'list'} onClick={() => selectLayout('list')}>{t("Λίστα", "List")}</button>
@@ -299,7 +294,9 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
           {searchTerm && (<button onClick={() => setSearchTerm('')} className={`underline underline-offset-4 ${'hover:text-stone-950'}`}>{t("Καθαρισμός αναζήτησης", "Clear search")}</button>)}
         </div>
 
-        {filteredAndSortedItems.length === 0 ? (<div className="py-24 text-center border border-stone-200 bg-white rounded-2xl p-8">
+        {catalogState === 'loading' ? null : catalogState === 'unavailable' ? (
+          <p role="status" className="py-16 text-center">{t('Το Portfolio δεν είναι προσωρινά διαθέσιμο.', 'The Portfolio is temporarily unavailable.')}</p>
+        ) : filteredAndSortedItems.length === 0 ? (<div className="py-24 text-center border border-stone-200 bg-white rounded-2xl p-8">
             <Palette className="w-12 h-12 text-stone-400 mx-auto mb-4"/>
             <h3 className="text-lg font-sans font-semibold text-stone-900">{t("Δεν βρέθηκαν έργα", "No works found")}</h3>
             <p className="text-xs mt-1 max-w-sm mx-auto text-stone-500">{t("Δοκιμάστε να αλλάξετε τα φίλτρα, την αναζήτηση ή να επιλέξετε άλλη κατηγορία.", "Try changing the filters or searching for something else.")}</p>
@@ -334,7 +331,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                         </div>
                       ) : (
                         <img
-                          src={wixImageFitUrl(mediaList[0]?.url || item.image)}
+                          {...wixImagePreview(mediaList[0]?.url || item.image, 380)}
                           alt={item.title}
                           referrerPolicy="no-referrer"
                           className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${

@@ -58,7 +58,7 @@ export const CATEGORIES: CategoryInfo[] = [
     subtitle: 'Charcoal, Ink & Freehand Studies',
     pillar: 'fine-art',
     pillarLabel: 'Fine Art & Studies',
-    description: 'Ελεύθερα σχέδια 50x70 σε χαρτί Schoeller (Architecture, Angel, Ποσειδώνας με φύλλα χρυσού, Faces).',
+    description: 'Ελεύθερα σχέδια 50x70 σε χαρτί Schoeller (Angel, Ποσειδώνας με φύλλα χρυσού, Faces).',
     itemCount: 5,
     coverImage: 'https://static.wixstatic.com/media/a497a5_cdb716231b3845a48d4c2f5f14257e92~mv2.jpg'
   },

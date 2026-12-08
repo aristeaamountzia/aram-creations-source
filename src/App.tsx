@@ -302,13 +302,13 @@ const Site: React.FC = () => {
         return [...prev, { item, quantity: 1, customInscription }];
       }
     });
-    notifyOperationSuccess(t("Προσθήκη στο Καλάθι", "Added to bag"), t(`Το «${localizedName(item, locale) || 'κόσμημα'}» προστέθηκε στο καλάθι.`, `${localizedName(item, locale) || 'Jewelry'} was added to your bag.`));
+    notifyOperationSuccess(t("Προσθήκη στο Καλάθι", "Added to bag"), t(`Το «${localizedName(item, locale) || 'κόσμημα'}» προστέθηκε στο καλάθι.`, `${localizedName(item, locale) || 'Jewelry'} was added to your bag.`), undefined, 'bag');
     setIsCartOpen(true);
   };
 
   const handleRemoveItem = (itemId: string) => {
     setCartItems((prev) => prev.filter((ci) => ci.item.id !== itemId));
-    notifyOperationSuccess(t("Ενημέρωση Καλαθιού", "Bag updated"), t("Το είδος αφαιρέθηκε από το καλάθι.", "The item was removed from your bag."));
+    notifyOperationSuccess(t("Ενημέρωση Καλαθιού", "Bag updated"), t("Το είδος αφαιρέθηκε από το καλάθι.", "The item was removed from your bag."), undefined, 'bag');
   };
 
   const handleClearCart = () => {

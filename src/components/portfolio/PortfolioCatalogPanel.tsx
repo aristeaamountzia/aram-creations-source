@@ -17,7 +17,7 @@ type Props = Pick<PortfolioHistory, 'changes' | 'showHistory'> &
   Pick<
   PortfolioCatalog,
   'error' | 'metrics' | 'setStatsFilter' | 'statsFilter' | 'categoryFilter' | 'design' | 'query' |
-  'setCategoryFilter' | 'setQuery' | 'setSortBy' | 'setView' | 'sortBy' | 'view' | 'items' | 'loading'
+  'setCategoryFilter' | 'setQuery' | 'setSortBy' | 'setView' | 'sortBy' | 'view' | 'items' | 'loading' | 'summaryReady'
 > &
   Pick<
   PortfolioWorkspace,
@@ -40,7 +40,7 @@ export function PortfolioCatalogPanel(props: Props) {
     categoryFilter, design, query, setCategoryFilter, setQuery, setSortBy, setView, sortBy, view, bulkArchive,
     bulkRestore, items, selectedIds, selectedItems, setIsBulkEditOpen, setSelectedIds, cloneItem, draggedId,
     edit, finishLassoSelection, getStatusColor, handleArtworkSelectionClick, handleLassoMove, handleLassoStart,
-    lassoRect, loading, portfolioGridRef, remove, reorder, reordering, restore, selectItem, setDraggedId,
+    lassoRect, loading, summaryReady, portfolioGridRef, remove, reorder, reordering, restore, selectItem, setDraggedId,
     setImageEditorTarget, setInspectItem
   } = props;
   const touchReorder = useTouchReorder((from, to) => { void reorder(from, to); }, reordering || statsFilter !== 'active');
@@ -62,7 +62,8 @@ export function PortfolioCatalogPanel(props: Props) {
               </button>
             </div>
           )}
-    <div className="mb-6">
+    <section className="mb-6" aria-label="Στατιστικά καταλόγου Portfolio" aria-busy={loading}>
+            {!summaryReady && <p role="status" className="mb-2 text-sm text-stone-700">{error ? 'Δεν επιβεβαιώθηκαν τα σύνολα.' : 'Αναμονή για τα επιβεβαιωμένα σύνολα…'}</p>}
             <div className="flex flex-col sm:flex-row gap-2 sm:justify-between sm:items-end mb-3 px-1 min-w-0">
               <h3 className="text-xs font-black text-stone-500 uppercase tracking-wider">
                 Στατιστικα Καταλογου Portfolio
@@ -76,7 +77,7 @@ export function PortfolioCatalogPanel(props: Props) {
                       : 'text-stone-500 hover:text-stone-700 shadow-none'
                   }`}
                 >
-                  Ενεργά ({metrics.active})
+                  Ενεργά ({summaryReady ? metrics.active : '—'})
                 </button>
                 <button
                   onClick={() => setStatsFilter('archived')}
@@ -86,7 +87,7 @@ export function PortfolioCatalogPanel(props: Props) {
                       : 'text-stone-500 hover:text-stone-700 shadow-none'
                   }`}
                 >
-                  Αρχείο ({metrics.archived})
+                  Αρχείο ({summaryReady ? metrics.archived : '—'})
                 </button>
                 <button
                   onClick={() => setStatsFilter('featured')}
@@ -96,7 +97,7 @@ export function PortfolioCatalogPanel(props: Props) {
                       : 'text-stone-500 hover:text-stone-700 shadow-none'
                   }`}
                 >
-                  Προτεινόμενα ({metrics.featured})
+                  Προτεινόμενα ({summaryReady ? metrics.featured : '—'})
                 </button>
                 <button
                   onClick={() => setStatsFilter('all')}
@@ -106,7 +107,7 @@ export function PortfolioCatalogPanel(props: Props) {
                       : 'text-stone-500 hover:text-stone-700 shadow-none'
                   }`}
                 >
-                  Συνολικά ({metrics.total})
+                  Συνολικά ({summaryReady ? metrics.total : '—'})
                 </button>
               </div>
             </div>
@@ -117,28 +118,28 @@ export function PortfolioCatalogPanel(props: Props) {
                 <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1">
                   Συνολο Εργων
                 </span>
-                <span className="text-xl sm:text-2xl font-black text-stone-950">{metrics.total}</span>
+                <span className="text-xl sm:text-2xl font-black text-stone-950">{summaryReady ? metrics.total : '—'}</span>
               </div>
               <div className="bg-white p-4 rounded-xl shadow-sm border border-stone-200 flex flex-col items-center justify-center text-center transition">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1">
                   Ενεργα στο Portfolio
                 </span>
-                <span className="text-xl sm:text-2xl font-black text-emerald-700">{metrics.active}</span>
+                <span className="text-xl sm:text-2xl font-black text-emerald-700">{summaryReady ? metrics.active : '—'}</span>
               </div>
               <div className="bg-white p-4 rounded-xl shadow-sm border border-stone-200 flex flex-col items-center justify-center text-center transition">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1">
                   Προτεινομενα Εργα
                 </span>
-                <span className="text-xl sm:text-2xl font-black text-amber-700">{metrics.featured}</span>
+                <span className="text-xl sm:text-2xl font-black text-amber-700">{summaryReady ? metrics.featured : '—'}</span>
               </div>
               <div className="bg-white p-4 rounded-xl shadow-sm border border-stone-200 flex flex-col items-center justify-center text-center transition">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1">
                   Συνολο Media (Εικονες/Βιντεο)
                 </span>
-                <span className="text-xl sm:text-2xl font-black text-indigo-700">{metrics.mediaTotal}</span>
+                <span className="text-xl sm:text-2xl font-black text-indigo-700">{summaryReady ? metrics.mediaTotal : '—'}</span>
               </div>
             </div>
-          </div>
+          </section>
     <div className="mb-6">
             <CatalogControls
               label="Φίλτρα Back Office Portfolio"
@@ -283,6 +284,7 @@ export function PortfolioCatalogPanel(props: Props) {
                 const media = portfolioMedia(item);
                 const first = media[0];
                 const isArchived = Boolean(item.isDeleted || item.deletedAt);
+                const displayTitle = item.title || item.name || item.id;
                 const isSelected = selectedIds.includes(item.id);
 
                 return (
@@ -323,7 +325,7 @@ export function PortfolioCatalogPanel(props: Props) {
                       >
                         <input
                           type="checkbox"
-                          aria-label={`Επιλογή ${item.title || item.name}`}
+                          aria-label={`Επιλογή ${displayTitle}`}
                           className="w-4 h-4 rounded border-stone-300 accent-stone-900 cursor-pointer"
                           checked={isSelected}
                           onClick={e => {
@@ -422,7 +424,7 @@ export function PortfolioCatalogPanel(props: Props) {
                         </div>
 
                         <h3 className="font-bold text-base leading-tight text-stone-900 mb-1">
-                          {item.title || item.name}
+                          {displayTitle}
                         </h3>
                         <p className="text-xs text-stone-500 mb-2">
                           {item.year && <span>{item.year} · </span>}
@@ -525,6 +527,7 @@ export function PortfolioCatalogPanel(props: Props) {
                 const media = portfolioMedia(item);
                 const first = media[0];
                 const isArchived = Boolean(item.isDeleted || item.deletedAt);
+                const displayTitle = item.title || item.name || item.id;
                 const isSelected = selectedIds.includes(item.id);
 
                 return (
@@ -536,7 +539,7 @@ export function PortfolioCatalogPanel(props: Props) {
                   >
                     <input
                       type="checkbox"
-                      aria-label={`Επιλογή ${item.title || item.name}`}
+                      aria-label={`Επιλογή ${displayTitle}`}
                       className="w-4 h-4 rounded border-stone-300 accent-stone-900 cursor-pointer"
                       checked={isSelected}
                       onClick={e => {
@@ -576,7 +579,7 @@ export function PortfolioCatalogPanel(props: Props) {
                         </span>
                       </div>
                       <h3 className="font-bold text-base text-stone-900 truncate">
-                        {item.title || item.name}
+                        {displayTitle}
                       </h3>
                       <p className="text-xs text-stone-500">
                         {item.year && <span>{item.year} · </span>}

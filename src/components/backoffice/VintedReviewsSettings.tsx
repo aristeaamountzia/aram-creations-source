@@ -67,7 +67,7 @@ export function VintedReviewsSettings({ vintedReviewsData, isSyncingVintedReview
             <div className="bg-white border border-stone-200 rounded-2xl p-4 shadow-2xs">
                 <span className="text-[10px] uppercase font-bold text-stone-400 block mb-1">Βαθμολογία</span>
                 <div className="flex items-center gap-1.5">
-                    <span className="text-2xl font-bold font-mono text-stone-900">{vintedReviewsData.stats.ratingScore || 5.0}</span>
+                    <span className="text-2xl font-bold font-mono text-stone-900">{vintedReviewsData.stats.ratingScore ?? '—'}</span>
                     <div className="flex text-amber-500">
                         {[...Array(5)].map((_, i) => (
                             <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
@@ -77,14 +77,13 @@ export function VintedReviewsSettings({ vintedReviewsData, isSyncingVintedReview
             </div>
 
             <div className="bg-white border border-stone-200 rounded-2xl p-4 shadow-2xs">
-                <span className="text-[10px] uppercase font-bold text-stone-400 block mb-1">Σύνολο Κριτικών</span>
-                <span className="text-2xl font-bold font-mono text-stone-900">{vintedReviewsData.stats.feedbackCount || 10}</span>
-                <span className="text-[10px] text-stone-500 block">100% Θετικές</span>
+                <span className="text-[10px] uppercase font-bold text-stone-400 block mb-1">Σύνολο στο Vinted</span>
+                <span className="text-2xl font-bold font-mono text-stone-900">{vintedReviewsData.stats.feedbackCount ?? '—'}</span>
             </div>
 
             <div className="bg-white border border-stone-200 rounded-2xl p-4 shadow-2xs">
                 <span className="text-[10px] uppercase font-bold text-stone-400 block mb-1">Ενεργά Προϊόντα</span>
-                <span className="text-2xl font-bold font-mono text-stone-900">{vintedReviewsData.stats.itemCount || 106}</span>
+                <span className="text-2xl font-bold font-mono text-stone-900">{vintedReviewsData.stats.itemCount ?? '—'}</span>
                 <span className="text-[10px] text-stone-500 block">Κατάλογος Vinted</span>
             </div>
 
@@ -107,7 +106,7 @@ export function VintedReviewsSettings({ vintedReviewsData, isSyncingVintedReview
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
                 <div>
                     <h4 className="text-xs font-black uppercase tracking-wider text-stone-900">
-                        Αποθηκευμένες Αξιολογήσεις ({vintedReviewsData.reviews.length || 10})
+                        Αποθηκευμένες Αξιολογήσεις ({vintedReviewsData.reviews.length})
                     </h4>
                     <p className="text-[11px] text-stone-500">
                         Όλες οι κριτικές ελέγχονται αυτόματα και αφαιρούνται τα τυποποιημένα μηνύματα κατάστασης.
@@ -116,13 +115,8 @@ export function VintedReviewsSettings({ vintedReviewsData, isSyncingVintedReview
             </div>
 
             <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
-                {(vintedReviewsData.reviews.length > 0 ? vintedReviewsData.reviews : [
-                    { id: 1, userLogin: 'vasileiasefer', rating: 5, formattedDate: '27 Οκτωβρίου 2026', feedback: 'Τα προϊόντα έφτασαν σε τέλεια κατάσταση, η συσκευασία τους πολύ προσεγμένη και με οδηγίες χρήσης για το πώς να τα προσέξω.', sellerReply: 'Σας ευχαριστώ πολύ!' },
-                    { id: 2, userLogin: 'piscesismysign', rating: 5, formattedDate: '26 Σεπτεμβρίου 2026', feedback: 'Το κολιέ είναι πραγματικά πανέμορφο! Το λουλούδι το κάνει πολύ ξεχωριστό και φαίνεται ακόμη πιο όμορφο από κοντά. Πολύ προσεγμένη δουλειά και λεπτομέρεια.', sellerReply: 'Ευχαριστώ πολύ!' },
-                    { id: 3, userLogin: 'zoioulia', rating: 5, formattedDate: '10 Σεπτεμβρίου 2026', feedback: 'Ολα τέλεια, ευχαριστώ!', sellerReply: 'Εγώ ευχαριστώ πολύ!' },
-                    { id: 4, userLogin: 'alkistisgln', rating: 5, formattedDate: '7 Σεπτεμβρίου 2026', feedback: 'Τέλειο το κολιέ και πολύ καλή συσκευασία', sellerReply: 'Ευχαριστώ πάρα πολύ!' },
-                    { id: 5, userLogin: 'dosdosss', rating: 5, formattedDate: '3 Σεπτεμβρίου 2026', feedback: 'Άμεση αποστολή, τέλειο κολιέ και μου έβαλε και δωράκι ένα μπρελόκ! θα ξαναπάρω σίγουρα.', sellerReply: 'Ευχαριστώ πάρα πολύ!' }
-                ]).map((rev, idx) => (
+                {vintedReviewsData.reviews.length === 0 && <p className="text-sm text-stone-700">Δεν υπάρχουν αποθηκευμένες αξιολογήσεις.</p>}
+                {vintedReviewsData.reviews.map((rev, idx) => (
                     <div key={rev.id || idx} className="p-3.5 rounded-xl border border-stone-100 bg-stone-50/60 text-xs space-y-1.5">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">

@@ -2,31 +2,35 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ART_ITEMS } from '../src/data';
-import { PUBLIC_PORTFOLIO_SEED, publicPortfolioSnapshot } from '../src/lib/public-portfolio-catalog';
+import { projectPublicPortfolio } from '../server/public-portfolio-catalog';
 import { LegalModal } from '../src/components/LegalModal';
 import { PublicLanguage } from '../src/lib/use-public-language';
 
-test('public bootstrap stays populated without the confirmed archived seed', () => {
-  assert.ok(PUBLIC_PORTFOLIO_SEED.length > 0);
-  assert.equal(PUBLIC_PORTFOLIO_SEED.some(item => item.id === 'drw-02'), false);
-  assert.ok(ART_ITEMS.some(item => item.id === 'drw-02'), 'management/recovery seed is retained');
-  assert.equal(publicPortfolioSnapshot([{ id: 'drw-02', title: 'Stale cached copy' }], true, 'Untitled'), null);
-  assert.equal(publicPortfolioSnapshot([], true, 'Untitled'), null);
-});
-
-test('server snapshot excludes archives, accepts explicit restoration and preserves media/defaults', () => {
-  const current = publicPortfolioSnapshot([
-    { id: 'drw-02', isDeleted: true },
+test('public projection hides archived rows, private metadata and original media', () => {
+  const current = projectPublicPortfolio([
     { id: 'fixture-archived', deletedAt: '2026-01-01' },
-    { id: 'fixture-active', name: 'Synthetic work', src: 'https://example.test/art.jpg' },
-  ], false, 'Untitled')!;
-  assert.equal(current.some(item => ['drw-02', 'fixture-archived'].includes(item.id)), false);
+    { id: 'fixture-active', name: 'Synthetic work', notes: 'QA internal note', src: 'https://example.test/art.jpg' },
+    {
+      id: 'fixture-media', title: 'Synthetic gallery', imageUrl: 'https://example.test/private-fallback.jpg',
+      mediaList: [
+        { url: 'https://example.test/art.jpg', originalUrl: 'https://example.test/private-original.jpg', type: 'image' },
+        { url: 'https://example.test/private-hidden.jpg', showInShop: false },
+      ],
+    },
+  ]);
+  assert.equal(current.some(item => item.id === 'fixture-archived'), false);
   assert.deepEqual(current.find(item => item.id === 'fixture-active')?.mediaList,
     [{ url: 'https://example.test/art.jpg', type: 'image', title: 'Synthetic work' }]);
-  const restored = publicPortfolioSnapshot([{ id: 'drw-02', isDeleted: false, deletedAt: null }], false, 'Untitled')!;
-  assert.equal(restored.find(item => item.id === 'drw-02')?.image, ART_ITEMS.find(item => item.id === 'drw-02')?.image);
-  assert.ok(publicPortfolioSnapshot([], false, 'Untitled')!.length > 0, 'empty remote retains curated fallback');
+  assert.deepEqual(current.find(item => item.id === 'fixture-media')?.mediaList,
+    [{ url: 'https://example.test/art.jpg', type: 'image', title: 'Synthetic gallery' }]);
+  assert.doesNotMatch(JSON.stringify(current), /QA internal note|private-(fallback|original|hidden)|isDeleted|deletedAt/);
+});
+
+test('missing archive override cannot restore the curated record', () => {
+  assert.deepEqual(projectPublicPortfolio([], 'drw-02'), []);
+  assert.deepEqual(projectPublicPortfolio([{ id: 'drw-02', title: 'Incomplete override' }], 'drw-02'), []);
+  const restored = projectPublicPortfolio([{ id: 'drw-02', isDeleted: false, deletedAt: null, title: 'QA restored' }], 'drw-02');
+  assert.equal(restored[0]?.title, 'QA restored');
 });
 
 test('legal acknowledgement and related dialog labels use the selected language for every policy', () => {

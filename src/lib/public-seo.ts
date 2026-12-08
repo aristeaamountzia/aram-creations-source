@@ -1,8 +1,9 @@
 import { localizedDescription, localizedName } from './public-copy';
+import { localizedArt } from './portfolio-copy';
 import { catalogLabelKey } from './catalog-labels';
 import { isAvailableForSale, isOrderableForSale } from './stock-edit';
 import { isPublicCollectionSlug, PUBLIC_SHOP_LANDINGS, publicCollectionPath, type PublicCollectionSlug, type PublicLocale } from './public-locale';
-import { wixImageFitUrl } from './wix-image-url';
+import { wixImageFitUrl, wixImagePreview } from './wix-image-url';
 import { moneyFromCents, moneyToCents } from './money';
 
 export const SITE_URL = 'https://aramcreationsofficial.netlify.app';
@@ -134,9 +135,20 @@ function localizedProduct(item: PublicSeoItem, locale: PublicLocale) {
 }
 
 function localizedArtwork(item: PublicSeoItem, locale: PublicLocale) {
-  const title = locale === 'en' ? item.titleEn || item.title || item.name : item.title || item.name || item.titleEn;
-  const description = locale === 'en' ? item.descriptionEn || item.description : item.description || item.descriptionEn;
-  return { title: String(title || (locale === 'en' ? 'Artwork' : 'Έργο τέχνης')), description: String(description || '') };
+  const copy = localizedArt({
+    id: item.id,
+    title: String(item.title || item.name || item.titleEn || ''),
+    description: String(item.description || ''),
+    medium: String(item.medium || ''),
+    titleEn: typeof item.titleEn === 'string' ? item.titleEn : undefined,
+    descriptionEn: typeof item.descriptionEn === 'string' ? item.descriptionEn : undefined,
+    mediumEn: typeof item.mediumEn === 'string' ? item.mediumEn : undefined,
+  }, locale);
+  return {
+    ...copy,
+    title: copy.title || (locale === 'en' ? 'Artwork' : 'Έργο τέχνης'),
+    description: copy.description || (locale === 'el' ? copy.descriptionEn || '' : ''),
+  };
 }
 
 function htmlPage({ locale, path, title, description, image, imageAlt, schema, body, type = 'website' }: {
@@ -262,16 +274,22 @@ export function renderPublicCollection(items: PublicSeoItem[], locale: PublicLoc
   return htmlPage({ locale, path, title, description, image, imageAlt: title, schema, body });
 }
 
+function artworkPreview(url: string, alt: string, dimension: number, desktopDimension?: number) {
+  const { src, srcSet } = wixImagePreview(url, dimension);
+  const desktop = desktopDimension ? wixImagePreview(url, desktopDimension).srcSet : undefined;
+  const image = `<img src="${escapeHtml(src)}"${srcSet ? ` srcset="${escapeHtml(srcSet)}"` : ''} alt="${escapeHtml(alt)}"${desktopDimension ? ' loading="lazy" decoding="async"' : ''}>`;
+  return desktop ? `<picture><source media="(min-width: 681px)" srcset="${escapeHtml(desktop)}">${image}</picture>` : image;
+}
+
 export function renderPublicArtwork(item: PublicSeoItem, locale: PublicLocale) {
   const path = publicArtworkPath(locale, item.id);
-  const { title, description } = localizedArtwork(item, locale);
+  const { title, description, medium } = localizedArtwork(item, locale);
   const images = mediaUrls(item, true);
   const media = (Array.isArray(item.mediaList) ? item.mediaList : []).filter((entry: any) => entry?.showInShop !== false && safeHttpUrl(entry?.url) && entry.type !== 'video' && !/\.(mp4|webm|ogg|mov)(\?|#|$)/i.test(entry.url));
   const image = images[0] || '';
   const schema = { '@context': 'https://schema.org', '@type': 'CreativeWork', '@id': SITE_URL + path + '#work', name: title, description, image: images, url: SITE_URL + path, creator: { '@type': 'Organization', name: 'Aram Creations', url: SITE_URL } };
   const portfolioPath = locale === 'en' ? '/en/portfolio/' : '/portfolio/';
-  const bodyImage = wixImageFitUrl(image);
-  const body = `<a class="back" href="${portfolioPath}">${locale === 'en' ? '← Back to Portfolio' : '← Επιστροφή στο Portfolio'}</a><article class="card">${image ? `<img src="${escapeHtml(bodyImage)}" alt="${escapeHtml(title)}">` : '<div aria-hidden="true"></div>'}<div><h1>${escapeHtml(title)}</h1>${description ? `<p>${escapeHtml(description)}</p>` : ''}${item.medium ? `<p>${escapeHtml(item.medium)}${item.year ? ` · ${escapeHtml(item.year)}` : ''}</p>` : item.year ? `<p>${escapeHtml(item.year)}</p>` : ''}</div></article>${media.length > 1 ? `<div class="gallery">${media.slice(1).map((entry: any) => `<img src="${escapeHtml(wixImageFitUrl(safeHttpUrl(entry.url)))}" alt="${escapeHtml(entry.title || title)}">`).join('')}</div>` : ''}`;
+  const body = `<a class="back" href="${portfolioPath}">${locale === 'en' ? '← Back to Portfolio' : '← Επιστροφή στο Portfolio'}</a><article class="card">${image ? artworkPreview(image, title, 480) : '<div aria-hidden="true"></div>'}<div><h1>${escapeHtml(title)}</h1>${description ? `<p>${escapeHtml(description)}</p>` : ''}${medium ? `<p>${escapeHtml(medium)}${item.year ? ` · ${escapeHtml(item.year)}` : ''}</p>` : item.year ? `<p>${escapeHtml(item.year)}</p>` : ''}</div></article>${media.length > 1 ? `<div class="gallery">${media.slice(1).map((entry: any) => artworkPreview(safeHttpUrl(entry.url), entry.title || title, 240, 560)).join('')}</div>` : ''}`;
   return htmlPage({ locale, path, title: `${title} | Portfolio | Aram Creations`, description: description || title, image, imageAlt: title, schema, body });
 }
 

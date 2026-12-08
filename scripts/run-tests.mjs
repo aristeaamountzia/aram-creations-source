@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 const integration = new Set([
   'server/orders-integration.test.ts',
   'server/portfolio-integration.test.ts',
+  'server/portfolio-privacy-integration.test.ts',
   'server/shop-catalog-integration.test.ts',
   'server/shop-settings-integration.test.ts',
   'server/vinted-import-integration.test.ts',

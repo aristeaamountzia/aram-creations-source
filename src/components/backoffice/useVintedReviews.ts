@@ -6,7 +6,7 @@ import { notifyOperationError, notifyOperationSuccess } from '../../lib/sound-no
 import type { VintedReview, VintedReviewsStats } from '../../types/vinted-reviews';
 
 export interface VintedReviewsData {
-    stats: Pick<VintedReviewsStats, 'memberId' | 'login' | 'feedbackCount' | 'positiveFeedbackCount' | 'ratingScore' | 'itemCount' | 'lastUpdated'>;
+    stats: Partial<Pick<VintedReviewsStats, 'memberId' | 'login' | 'feedbackCount' | 'positiveFeedbackCount' | 'ratingScore' | 'itemCount' | 'lastUpdated'>>;
     reviews: VintedReview[];
 }
 
@@ -15,12 +15,7 @@ export function useVintedReviews() {
     const [vintedReviewsData, setVintedReviewsData] = useState<VintedReviewsData>({
         stats: {
             memberId: '231329281',
-            login: 'aramcreations',
-            feedbackCount: 10,
-            positiveFeedbackCount: 10,
-            ratingScore: 5.0,
-            itemCount: 106,
-            lastUpdated: ''
+            login: 'aramcreations'
         },
         reviews: []
     });

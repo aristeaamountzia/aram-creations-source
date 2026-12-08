@@ -15,7 +15,6 @@ const english: Record<string, [medium: string, description: string, details: str
   '3d-01': ["3D modeling and printing, mixed media on paper","Decorative objects designed and 3D printed with wood_laser_cut_gr, alongside studies on paper in acrylic, gouache, watercolor, dry and oil pastel, colored pencil, graphite and clear resin.",["With wood_laser_cut_gr","3D printing and mixed media","Clear resin and gouache"]],
   '3d-02': ["3D design and printing, gouache, watercolor, dry pastel and clear resin","A 3D design and print created with wood_laser_cut_gr, accompanied by studies on paper in acrylic, gouache, watercolor, dry and oil pastel, colored pencil, graphite and clear resin.",["Parametric 3D print","With wood_laser_cut_gr","Study on paper"]],
   'drw-01': ["Pencil on Schoeller paper","Freehand drawings in pencil on 50 × 70 cm Schoeller paper.",["50 × 70 cm Schoeller paper","Observational pencil drawing","Original drawing"]],
-  'drw-02': ["Pencil linework on Schoeller paper","Freehand architectural drawings in pencil on 50 × 70 cm Schoeller paper, exploring perspective and space.",["50 × 70 cm Schoeller paper","Perspective and architectural space","Precise linework"]],
   'drw-03': ["Pencil on Schoeller paper","An ongoing pencil study of anatomy, light and shadow on 50 × 70 cm Schoeller paper.",["Work in progress","50 × 70 cm Schoeller paper","Anatomy study"]],
   'drw-04': ["Acrylic, gouache, watercolor, gold leaf and varnish on cardboard","A portrayal of Poseidon using bold colors and gold details to convey the ancient god’s power. Painted on cardboard in acrylic, gouache and watercolor with gold leaf and varnish.",["Gold leaf and acrylic","Gouache and varnish on cardboard","Raised texture"]],
   'drw-05': ["Acrylic, gouache, watercolor, dry and oil pastel, colored pencil, graphite and clear resin","Drawings on paper in different sizes, using acrylic, gouache, watercolor, dry and oil pastel, colored pencil, graphite and clear resin. The series studies facial expressions and what a gaze can convey.",["Mixed media and clear resin","Dry and oil pastels","Psychological portraiture"]],
@@ -50,13 +49,15 @@ const categoryCopy: Record<string, string> = {
   'handcrafted-memories': 'Handmade wooden keychains and painted pebbles from Paros and Naxos.',
   'custom-objects': 'Lighters, phone cases and a guitar, hand-painted in acrylics and finished with varnish.',
   '3d-designs': 'Demon and Skull, 3D printed with wood_laser_cut_gr, with studies in gouache and clear resin.',
-  drawings: 'Freehand drawings on 50 × 70 cm Schoeller paper, including Architecture, Angel, Poseidon and Faces.',
+  drawings: 'Freehand drawings on 50 × 70 cm Schoeller paper, including Angel, Poseidon and Faces.',
   photography: 'Three photographic series: Trans, Crime and Mysterious Girl.',
   'graphic-design': 'Cultural identities, exhibition catalogs, posters and a fanzine.',
   'art-projects': 'A sculptural maze, a stop-motion installation and a project about electronic waste.',
 };
 
-export function localizedArt(item: ArtItem, locale: PublicLocale) {
+type ArtworkSource = Pick<ArtItem, 'id' | 'title' | 'description' | 'medium' | 'titleEn' | 'descriptionEn' | 'mediumEn' | 'details'>;
+
+export function localizedArt<T extends ArtworkSource>(item: T, locale: PublicLocale): T {
   if (locale === 'el') return item;
   const original = seed.get(item.id);
   const entry = english[item.id];

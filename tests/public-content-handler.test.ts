@@ -10,7 +10,7 @@ const fixtures: Record<string, Record<string, Record<string, unknown>>> = {
         'qa-archived-product': { name: 'QA archived product', category: 'Κολιέ', isDeleted: true },
     },
     portfolio: {
-        'qa-artwork': { title: 'Δοκιμαστικό έργο', titleEn: 'QA artwork' },
+        'qa-artwork': { title: 'Δοκιμαστικό έργο', titleEn: 'QA artwork', adminNote: 'QA private metadata' },
         'qa-archived-artwork': { title: 'QA archived artwork', deletedAt: '2026-11-30' },
     },
 };
@@ -93,4 +93,17 @@ test('archived, missing and malformed routes stay uncacheable and HEAD has no bo
     const response = await offline(new Request(origin + '/sitemap.xml'));
     assert.equal(response.status, 503);
     assert.equal(response.headers.get('cache-control'), 'no-store');
+});
+
+test('Portfolio JSON and SEO share the active allowlist and do not cache the gallery response', async () => {
+    const response = await request('/api/public-portfolio');
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    const catalog = await response.text();
+    assert.match(catalog, /QA artwork/);
+    assert.doesNotMatch(catalog, /qa-archived-artwork|QA private metadata|drw-02/);
+    assert.equal((await request('/portfolio/drw-02')).status, 404);
+    assert.doesNotMatch(await (await request('/sitemap.xml')).text(), /drw-02/);
+    assert.doesNotMatch(await (await request('/en/portfolio/qa-artwork')).text(), /QA private metadata/);
+    assert.equal((await request('/api/public-portfolio', 'POST')).status, 405);
 });

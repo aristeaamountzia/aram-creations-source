@@ -6,6 +6,7 @@ import mediaHandler from "./netlify/functions/media";
 import wixProjectHandler from "./netlify/functions/wix-project";
 import vintedReviewsHandler from "./netlify/functions/vinted-reviews";
 import shopMetricsHandler from "./netlify/functions/shop-metrics";
+import publicContentHandler from "./netlify/functions/public-content";
 import { authorizeVideoTranscode, handleVideoTranscode } from "./server/video-transcode";
 import {
   bridgedOrdersHandler,
@@ -653,6 +654,7 @@ app.get("/api/image-proxy", handleImageProxy);
 // Share authorization and sync behavior with the production Netlify handler.
 app.all(["/api/vinted-reviews", "/.netlify/functions/vinted-reviews", "/api/vinted-reviews/sync", "/.netlify/functions/vinted-reviews/sync"], wrapWebHandler(vintedReviewsHandler));
 app.all(["/api/shop-metrics", "/.netlify/functions/shop-metrics"], wrapWebHandler(shopMetricsHandler));
+app.all("/api/public-portfolio", wrapWebHandler(publicContentHandler));
 
 // 5. Orders, Stripe Checkout, Stripe Confirm & Webhook, Contact, and Backups (Live Firestore + Stripe)
 app.all(["/api/orders", "/.netlify/functions/orders"], bridgedOrdersHandler);

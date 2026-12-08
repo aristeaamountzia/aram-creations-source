@@ -1,4 +1,4 @@
-import { compareSoldLast } from './stock-edit';
+import { compareSoldLast, isOrderableForSale } from './stock-edit';
 import { moneyToCents } from './money';
 
 export type ShopPriceDirection = 'asc' | 'desc';
@@ -21,6 +21,9 @@ export function compareShopPrice<T extends { price?: unknown; status?: string; s
   b: T,
   direction: ShopPriceDirection,
 ) {
+  const purchaseOrder = Number(isOrderableForSale(b)) - Number(isOrderableForSale(a));
+  if (purchaseOrder) return purchaseOrder;
+
   const soldOrder = compareSoldLast(a, b);
   if (soldOrder) return soldOrder;
 

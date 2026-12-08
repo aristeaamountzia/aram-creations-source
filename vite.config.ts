@@ -1,3 +1,4 @@
+import { previewCspHeader, previewCspValue } from './src/lib/preview-csp';
 import { designStudioCss, normalizeVisualTheme, visualThemes } from './src/lib/design-studio';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -56,6 +57,10 @@ function searchLandingPages(): Plugin {
         .replace('<div id="root"></div>', `<div id="root">${initialContent(section === 'portfolio', locale)}</div>`);
     },
     generateBundle(_, bundle) {
+      const reportOnly = previewCspValue(process.env.CONTEXT);
+      if (reportOnly) {
+        this.emitFile({ type: 'asset', fileName: '_headers', source: ['/*', '  ' + previewCspHeader + ': ' + reportOnly, ''].join('\n') });
+      }
       const index = bundle['index.html'];
       if (!index || index.type !== 'asset') return;
       for (const [section, locale] of translatedPaths) {
