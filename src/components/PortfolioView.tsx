@@ -6,6 +6,7 @@ import { usePortfolioDesign } from '../lib/use-portfolio-design';
 import { portfolioStatusLabel } from '../lib/portfolio-settings';
 import { portfolioMedia } from '../lib/video-links';
 import { wixImagePreview } from '../lib/wix-image-url';
+import { catalogImagePreview } from '../lib/catalog-image-preview';
 import { ImageLightbox } from './ImageLightbox';
 import { pickHeroSnapshot } from '../lib/hero-media';
 import { CollectionHero } from './content/CollectionHero';
@@ -332,6 +333,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                       ) : (
                         <img
                           {...wixImagePreview(mediaList[0]?.url || item.image, 380)}
+                          {...catalogImagePreview(mediaList[0]?.url || item.image, layout === 'list' ? 'clamp(100px, 24vw, 208px)' : '(max-width: 639px) calc(100vw - 2rem), (max-width: 1023px) 45vw, 30vw')}
                           alt={item.title}
                           referrerPolicy="no-referrer"
                           className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${

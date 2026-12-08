@@ -318,7 +318,8 @@ body:has(.studio-shell [role="dialog"][aria-modal="true"]) #nl-badge-frame {
   background: linear-gradient(90deg, #090909d4, #09090965 43%, transparent 73%), linear-gradient(180deg, #09090990, transparent 32%);
 }
 .gallery-hero .collection-hero-media :is(img, video) { object-position: 66% center; }
-.gallery-hero .collection-hero-media > img { filter: grayscale(1); }
+.gallery-hero .collection-hero-media > img,
+.gallery-hero .collection-hero-media > picture > img { filter: grayscale(1); }
 .gallery-hero .collection-hero-copy { z-index: 1; width: max-content; max-width: min(100%, var(--gallery-hero-content-width, 100%)); padding: var(--gallery-hero-top-padding, 6.75rem) clamp(1rem, 4.85vw, 4.5rem) var(--gallery-hero-bottom-padding, 3rem); pointer-events: none; }
 .gallery-hero .collection-hero-actions { pointer-events: auto; }
 .gallery-hero .collection-title { max-width: 19ch; font: 550 min(var(--gallery-hero-title-size, 3.5rem), clamp(2rem, 4.5vw, 3.5rem))/1.08 var(--studio-display); letter-spacing: -.035em; overflow-wrap: anywhere; text-wrap: balance; margin: 0; }

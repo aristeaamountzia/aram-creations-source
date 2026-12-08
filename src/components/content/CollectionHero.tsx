@@ -6,6 +6,7 @@ import { FALLBACK_HERO_SNAPSHOT, heroPosterFor } from '../../lib/hero-media';
 import { videoLink } from '../../lib/video-links';
 import { VideoPlayer } from '../VideoPlayer';
 import { galleryHeroCss, type HeroAppearance } from '../../lib/hero-appearance';
+import { mobileHeroPoster } from '../../lib/catalog-image-preview';
 
 interface CollectionHeroProps {
   collection: 'shop' | 'portfolio';
@@ -37,6 +38,7 @@ export function CollectionHero({ collection, title, description, videoUrl, poste
   const titleId = useId();
   const isShop = collection === 'shop';
   const poster = isShop ? posterUrl || '' : heroPosterFor(videoUrl) || '/assets/hero/portfolio-hero-v1.jpg';
+  const mobilePoster = preview ? undefined : mobileHeroPoster(poster);
   const fallback = isShop ? FALLBACK_HERO_SNAPSHOT.heroVideoUrl : FALLBACK_HERO_SNAPSHOT.portfolioHeroVideoUrl;
   const source = useFallback ? fallback : videoUrl;
   const externalVideo = videoLink(source);
@@ -94,7 +96,13 @@ export function CollectionHero({ collection, title, description, videoUrl, poste
         </div>
       </div>
       <div className="collection-hero-media">
-        {poster && <img src={poster} alt="" fetchPriority="high" decoding="async" />}
+        {poster && (mobilePoster ? (
+          <picture>
+            <source media="(max-width: 767px)" srcSet={mobilePoster} />
+            <img src={poster} alt="" fetchPriority="high" decoding="async" onError={({ currentTarget }) =>
+              currentTarget.parentElement?.querySelector('source')?.removeAttribute('srcset')} />
+          </picture>
+        ) : <img src={poster} alt="" fetchPriority="high" decoding="async" />)}
         {autoplay && (externalVideo ? (
           <div className="hero-embed absolute inset-0">
             <VideoPlayer url={videoUrl} title={t(`Βίντεο ${collection}`, `${collection} video`)} autoPlay background />

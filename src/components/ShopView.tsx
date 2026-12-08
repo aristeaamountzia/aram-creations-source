@@ -9,6 +9,9 @@ import { compareSoldLast, inventoryLabel, isAvailableForSale, isOrderableForSale
 import { compareShopPrice, hasShopPrice } from '../lib/shop-price-sort';
 import { discountPercentage, formatMoney } from '../lib/money';
 import { ContentCard } from './content/ContentCard';
+import { ShopCatalogGrid } from './ShopCatalogGrid';
+import { flushSync } from 'react-dom';
+import { catalogImagePreview } from '../lib/catalog-image-preview';
 import { DetailView } from './content/DetailView';
 import { FilterBar } from './content/FilterBar';
 import { MediaGallery } from './content/MediaGallery';
@@ -333,6 +336,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
   const [jewelryList, setJewelryList] = useState<JewelryItem[]>([]);
   const [isCatalogLoading, setIsCatalogLoading] = useState(true);
   const reviewsJumpDuringLoad = useRef(window.location.hash === '#customer-reviews');
+  const [reviewsCatalogKey, setReviewsCatalogKey] = useState<string | null>(null);
   const [catalogOffline, setCatalogOffline] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('Όλα');
   const [selectedCollection, setSelectedCollection] = useState('');
@@ -593,6 +597,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
     });
   }, [jewelryList, selectedCategory, selectedCollection, searchQuery, showFavoritesOnly, favoriteIds, availableOnly, collectionShortcut, sortBy, locale]);
 
+  const catalogKey = JSON.stringify([locale, selectedCategory, selectedCollection, searchQuery, sortBy, availableOnly, showFavoritesOnly, collectionShortcut]);
+
   // Catalog Stats
   const totalAvailable = useMemo(() => {
     return jewelryList.filter(isOrderableForSale).length;
@@ -629,12 +635,13 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
   useLayoutEffect(() => {
     if (isCatalogLoading || !reviewsJumpDuringLoad.current) return;
     reviewsJumpDuringLoad.current = false;
+    setReviewsCatalogKey(catalogKey);
     const target = document.getElementById('customer-reviews');
     if (target && (document.activeElement === target || window.location.hash === '#customer-reviews')) {
       document.getElementById('shop-catalog')?.classList.add('catalog-reviews-jump');
       target.scrollIntoView({ behavior: 'instant', block: 'start' });
     }
-  }, [isCatalogLoading]);
+  }, [catalogKey, isCatalogLoading]);
 
   const handleScrollToReviews = (e: React.MouseEvent) => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -642,6 +649,9 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
     const target = document.getElementById('customer-reviews') || document.getElementById('vinted-reviews');
     if (!target) return;
     reviewsJumpDuringLoad.current = isCatalogLoading;
+    if (!isCatalogLoading && reviewsCatalogKey !== catalogKey) {
+      flushSync(() => setReviewsCatalogKey(catalogKey));
+    }
     if (window.location.hash !== '#customer-reviews') window.location.hash = 'customer-reviews';
     // Offscreen cards use content-visibility with estimated heights. Materialize
     // them before calculating the destination so the jump reaches the reviews.
@@ -782,8 +792,10 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
             >{t("Επιστροφή σε όλη τη συλλογή", "Back to the full collection")}</button>
           </div>
         ) : (
-          <div className="studio-product-grid grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4" data-density={shopSettings.catalogDensity}>
-            {filteredItems.map((item) => {
+          <ShopCatalogGrid key={catalogKey} items={filteredItems} density={shopSettings.catalogDensity}
+            showAll={reviewsJumpDuringLoad.current || reviewsCatalogKey === catalogKey}
+            loadMoreLabel={t('Φόρτωση περισσότερων δημιουργιών', 'Load more products')}>
+            {(item) => {
               const isFav = favoriteIds.includes(item.id);
               const isAvailable = isAvailableForSale(item);
               const canPurchase = isOrderableForSale(item);
@@ -826,6 +838,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                     ) : (
                       <img
                         src={activeCardMedia.url}
+                        {...catalogImagePreview(activeCardMedia.url, '(max-width: 355px) calc(100vw - 2rem), (max-width: 767px) calc(50vw - 1.5rem), (max-width: 1279px) 30vw, 22vw')}
                         alt={localizedName(item, locale) || t("Κόσμημα Aram Creations", "Aram Creations jewelry")}
                         referrerPolicy="no-referrer"
                         className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${
@@ -994,8 +1007,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                   </div>
                 </ContentCard>
               );
-            })}
-          </div>
+            }}
+          </ShopCatalogGrid>
         )}
         {collections.length > 0 && (
           <section className="mt-8" aria-labelledby="shop-explore-collections">
