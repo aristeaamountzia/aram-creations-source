@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import config from '../vite.config';
 import { initialContent, searchPage, searchPages } from '../src/lib/search-content';
-import { shopHeroPoster } from '../src/lib/hero-media';
+import { FALLBACK_HERO_SNAPSHOT, getBuildHeroSnapshot, setBuildHeroSnapshot, shopHeroPoster } from '../src/lib/hero-media';
 import { languageSwitchPath, modeFromLocation, portfolioItemId, portfolioItemPath, PUBLIC_SHOP_LANDINGS, storefrontLink } from '../src/lib/public-locale';
 import { buildPublicSitemap, mergePublicPortfolio, publicContentRoute, renderPublicArtwork, renderPublicProduct } from '../src/lib/public-seo';
 
@@ -48,12 +48,6 @@ test('search landing pages include readable content and distinct portfolio metad
   const englishPortfolio = emitted.find(asset => asset.fileName === 'en/portfolio/index.html').source;
   assert.ok(englishShop.includes(initialContent(false, 'en')));
   assert.ok(englishPortfolio.includes(initialContent(true, 'en')));
-  const shopPoster = shopHeroPoster();
-  for (const markup of [html, englishShop]) {
-    assert.ok(markup.includes(`src="${shopPoster.src}"`));
-    assert.ok(markup.includes(`srcset="${shopPoster.mobile}"`));
-  }
-  assert.deepEqual(shopHeroPoster('/owner-selected.jpg'), { src: '/owner-selected.jpg', mobile: undefined });
   for (const [markup, section] of [[englishShop, 'shop'], [englishPortfolio, 'portfolio']] as const) {
     const page = searchPage(section, 'en');
     assert.match(markup, /<html lang="en"[\s>]/);
@@ -80,6 +74,26 @@ test('search landing pages include readable content and distinct portfolio metad
     const structured = JSON.parse(markup.match(/id="aram-schema-jsonld" type="application\/ld\+json">([^<]+)<\/script>/)![1]);
     assert.equal(structured['@graph'].find(node => node['@type'] === 'CollectionPage').url, 'https://aramcreationsofficial.netlify.app' + page.path);
     assert.match(markup, new RegExp(`property="og:image" content="[^"]+${page.image}"`));
+  }
+});
+
+test('Shop landing pages use the configured poster or a responsive fallback', () => {
+  const savedSnapshot = getBuildHeroSnapshot();
+  try {
+    setBuildHeroSnapshot(FALLBACK_HERO_SNAPSHOT);
+    const shopPoster = shopHeroPoster();
+    for (const locale of ['el', 'en'] as const) {
+      const markup = initialContent(false, locale);
+      assert.ok(markup.includes(`src="${shopPoster.src}"`));
+      assert.ok(markup.includes(`srcset="${shopPoster.mobile}"`));
+    }
+
+    setBuildHeroSnapshot({ ...FALLBACK_HERO_SNAPSHOT, heroImageUrl: '/owner-selected.jpg' });
+    const markup = initialContent(false, 'en');
+    assert.ok(markup.includes('src="/owner-selected.jpg"'));
+    assert.ok(!markup.includes('<picture>'));
+  } finally {
+    setBuildHeroSnapshot(savedSnapshot);
   }
 });
 
