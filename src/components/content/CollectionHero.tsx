@@ -79,7 +79,7 @@ export function CollectionHero({ collection, title, description, videoUrl, poste
             catalog.scrollIntoView({ block: 'start' });
           }}>{isShop ? t("Δείτε τη συλλογή", "Explore the collection") : t("Δείτε τα έργα", "View the work")}</a>}
           {children}
-          {!preview && Boolean(videoUrl) && !failed && (
+          {isShop && !preview && Boolean(videoUrl) && !failed && (
             <button className="gallery-motion-pause" type="button"
               aria-label={videoIsPlaying ? t("Παύση βίντεο", "Pause video") : t("Αναπαραγωγή βίντεο", "Play video")}
               onClick={() => {

@@ -272,8 +272,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
           categories={[{ id: 'all', label: t("Όλες οι κατηγορίες", "All categories") }, ...artCategories.map(category => ({ id: category.id, label: localizedCategoryTitle(category, locale), count: items.filter(item => item.category === category.id).length }))]}
           selectedCategory={selectedCatId} onCategory={id => setSelectedCatId(id as CategoryId | 'all')}
           actions={<>
-            <button type="button" aria-pressed={filterMode === 'all'} onClick={() => setFilterMode('all')}>{t("Όλα (", "All (")}{items.length})</button>
-            <button type="button" aria-pressed={filterMode === 'favorites'} onClick={() => setFilterMode('favorites')}><Heart aria-hidden="true" />{t("Αγαπημένα (", "Favorites (")}{favorites.length})</button>
+            <button type="button" aria-pressed={filterMode === 'favorites'} onClick={() => setFilterMode(filterMode === 'favorites' ? 'all' : 'favorites')}><Heart aria-hidden="true" />{t("Αγαπημένα (", "Favorites (")}{favorites.length})</button>
             <div className="catalog-sort"><span>{t("Ταξινόμηση:", "Sort:")}</span><select aria-label={t("Ταξινόμηση Portfolio", "Sort portfolio")} value={sortBy} onChange={event => setSortBy(event.target.value as any)}>
               <option value="default">{t("Προτεινόμενα", "Featured")}</option><option value="newest">{t("Νεότερα", "Newest")}</option><option value="title">{t("Αλφαβητικά (Α-Ω)", "Alphabetical (A–Z)")}</option><option value="category">{t("Ανά Κατηγορία", "By category")}</option>
             </select></div>

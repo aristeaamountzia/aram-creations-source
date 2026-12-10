@@ -665,9 +665,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
     setCollectionShortcut(null);
     setShowFavoritesOnly(false);
   };
-  const shortcutClass = (active: boolean) => `rounded-xl border px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 ${active
-    ? 'border-stone-900 bg-stone-900 text-white'
-    : 'border-stone-300 bg-white text-stone-800 hover:border-stone-700'}`;
+  const shortcutClass = (active: boolean) => `shop-quick-filter${active ? ' is-active' : ''}`;
   const announcementHref = storefrontLink(shopSettings.announcementLink, locale, window.location.origin);
 
   return (
@@ -689,7 +687,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
           <a href="#customer-reviews" onClick={handleScrollToReviews} className="inline-flex items-center gap-1 text-sm underline underline-offset-4"><Star size={14} aria-hidden="true" />{t(" Αξιολογήσεις", " Reviews")}</a>
         </div>
 
-        <div role="group" aria-label={t("Γρήγορα φίλτρα", "Quick filters")} className="mb-3 flex flex-wrap gap-2">
+        <div className="shop-catalog-toolbar">
+        <div role="group" aria-label={t("Γρήγορα φίλτρα", "Quick filters")} className="shop-quick-filters">
           <button type="button" aria-pressed={availableOnly} className={shortcutClass(availableOnly)}
             onClick={() => setAvailableOnly(value => !value)}>{t("Διαθέσιμα", "Available")}</button>
           <button type="button" aria-pressed={collectionShortcut === 'orchids'} className={shortcutClass(collectionShortcut === 'orchids')}
@@ -753,6 +752,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
             </div>
           </>} />
         </details>
+        </div>
 
 
         {/* Catalog Results Header */}
@@ -893,7 +893,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                     {/* Subtle Gallery Dots on Hover */}
                     {hasMultipleMedia && (
                       <div
-                        className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1 z-10 bg-black/40 backdrop-blur-xs px-2 py-1 rounded-full opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
+                        className="catalog-media-controls absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center z-10 bg-black/50 backdrop-blur-xs rounded-full opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
                         onClick={(e) => e.stopPropagation()}
                       >
                         {mediaList.map((_, dotIdx) => (
@@ -906,9 +906,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                                 [item.id]: dotIdx
                               }))
                             }
-                            className={`w-1.5 h-1.5 shrink-0 rounded-full transition-all ${
-                              currentCardMediaIdx === dotIdx ? 'bg-white scale-125' : 'bg-white/50 hover:bg-white/80'
-                            }`}
+                            className="catalog-media-dot"
+                            aria-pressed={currentCardMediaIdx === dotIdx}
                             aria-label={t(`Φωτογραφία ${dotIdx + 1}`, `Photo ${dotIdx + 1}`)}
                           />
                         ))}
