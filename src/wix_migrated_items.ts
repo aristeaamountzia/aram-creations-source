@@ -944,17 +944,11 @@ export const WIX_MIGRATED_ART_ITEMS: ArtItem[] = [
     "dimensions": "Γλυπτικό αντικείμενο & Stop-motion installation",
     "description": "Hμέρες Πανδημίας: Ένα γλυπτικό αντικείμενο και stop-motion βίντεο κατά την περίοδο του COVID-19 lockdown. Το κάτω μέρος απεικονίζει την απομόνωση με μαύρους τοίχους και κάγκελα, ενώ στο πάνω μέρος ένας άνθρωπος ξαπλώνει σε βάρκα με βιβλία πάνω σε κύματα θάλασσας, δείχνοντας πώς η ανάγνωση προσφέρει διαφυγή, ανακούφιση και φως.",
     "image": "https://static.wixstatic.com/media/a497a5_69db057ecabd4a4fa3e6759ef9f45938~mv2.png",
-    "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
     "mediaList": [
       {
         "url": "https://static.wixstatic.com/media/a497a5_69db057ecabd4a4fa3e6759ef9f45938~mv2.png",
         "type": "image",
         "title": "Ημέρες Πανδημίας - Γλυπτική κατασκευή"
-      },
-      {
-        "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
-        "type": "video",
-        "title": "Stop-Motion Animation Video"
       },
       {
         "url": "https://static.wixstatic.com/media/a497a5_9e6aa7041d1048fa9c22af80328b3e89~mv2.png",
@@ -991,17 +985,11 @@ export const WIX_MIGRATED_ART_ITEMS: ArtItem[] = [
     "dimensions": "Site-specific installation σε δάσος & ποτάμι",
     "description": "Παράξενη Φύση: Installation και βίντεο για τη μόλυνση από τεχνολογικά απόβλητα. Σύνθεση με τεχνολογικά σκουπίδια από παράνομες χωματερές και φυσικά υλικά, τοποθετημένη σε δάσος δίπλα σε ποτάμι. Κεντρικό στοιχείο μια θήκη CD με την επιγραφή «Σώσε με» και CD με τίτλο «Παράξενη Φύση».",
     "image": "https://static.wixstatic.com/media/a497a5_404507ca93064e88a89b6820b622f5ce~mv2.jpg",
-    "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
     "mediaList": [
       {
         "url": "https://static.wixstatic.com/media/a497a5_404507ca93064e88a89b6820b622f5ce~mv2.jpg",
         "type": "image",
         "title": "Παράξενη Φύση - CD Case «Σώσε με»"
-      },
-      {
-        "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
-        "type": "video",
-        "title": "Site-Specific Installation Video"
       },
       {
         "url": "https://static.wixstatic.com/media/a497a5_6c4445ba7e89469eb550ac2e4b4d2c0b~mv2.jpg",

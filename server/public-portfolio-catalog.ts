@@ -10,7 +10,12 @@ function publicMediaUrl(value: unknown) {
   const url = string(value).trim();
   if (/^\/(?![\/\\])/.test(url) && !/[\\\u0000-\u0020]/.test(url)) return url;
   try {
-    return ['https:', 'http:'].includes(new URL(url).protocol) ? url : '';
+    const parsed = new URL(url);
+    if (!['https:', 'http:'].includes(parsed.protocol)) return '';
+    // Older catalog overrides can still point at the Google demo video bucket.
+    if (['commondatastorage.googleapis.com', 'storage.googleapis.com'].includes(parsed.hostname) &&
+      parsed.pathname.startsWith('/gtv-videos-bucket/sample/')) return '';
+    return url;
   } catch {
     return '';
   }

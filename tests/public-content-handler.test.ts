@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createPublicContentHandler } from '../netlify/functions/public-content';
+import { projectPublicPortfolio } from '../server/public-portfolio-catalog';
 
 const fixtures: Record<string, Record<string, Record<string, unknown>>> = {
     shopCatalog: {
@@ -106,4 +107,28 @@ test('Portfolio JSON and SEO share the active allowlist and do not cache the gal
     assert.doesNotMatch(await (await request('/sitemap.xml')).text(), /drw-02/);
     assert.doesNotMatch(await (await request('/en/portfolio/qa-artwork')).text(), /QA private metadata/);
     assert.equal((await request('/api/public-portfolio', 'POST')).status, 405);
+});
+
+test('Portfolio artwork keeps its real photos when legacy media contains demo footage', () => {
+    const artworkIds = ['artp-02', 'artp-03'];
+    const demo = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4';
+    const artwork = projectPublicPortfolio([]).filter(item => artworkIds.includes(item.id));
+    assert.equal(artwork.length, artworkIds.length);
+    for (const item of artwork) {
+        assert.ok(item.image);
+        assert.equal(item.mediaList?.length, 4);
+        assert.ok(item.mediaList?.every(media => media.type === 'image'));
+        const [overridden] = projectPublicPortfolio([{
+            id: item.id,
+            mediaList: [{ url: demo, type: 'video' }, ...item.mediaList!],
+        }], item.id);
+        assert.deepEqual(overridden.mediaList, item.mediaList);
+    }
+
+    const [legacy] = projectPublicPortfolio([{
+        id: 'qa-artwork',
+        image: 'https://example.com/artwork.jpg',
+        videoUrl: demo,
+    }], 'qa-artwork');
+    assert.deepEqual(legacy.mediaList?.map(media => media.type), ['image']);
 });

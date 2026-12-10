@@ -1,4 +1,4 @@
-import { getBuildHeroSnapshot, heroPosterFor } from './hero-media';
+import { getBuildHeroSnapshot, heroPosterFor, shopHeroPoster } from './hero-media';
 import { DEFAULT_PORTFOLIO_DESIGN } from './portfolio-settings';
 import { publicPath, type PublicLocale, type PublicSection } from './public-locale';
 
@@ -70,11 +70,15 @@ function heroShell(portfolio: boolean, locale: PublicLocale) {
   const hero = getBuildHeroSnapshot();
   const collection = portfolio ? 'portfolio' : 'shop';
   const fallback = '/assets/hero/' + collection + '-hero-v1.jpg';
-  const poster = portfolio ? heroPosterFor(hero.portfolioHeroVideoUrl) || fallback : hero.heroImageUrl || '';
+  const shopPoster = shopHeroPoster(hero.heroImageUrl);
+  const poster = portfolio ? heroPosterFor(hero.portfolioHeroVideoUrl) || fallback : shopPoster.src;
   const page = searchPage(collection, locale);
   const title = escapeHtml(locale === 'en' ? page.heading : portfolio ? DEFAULT_PORTFOLIO_DESIGN.title : hero.heroTitle.trim() || page.heading);
   const description = escapeHtml(locale === 'en' ? page.description : portfolio ? DEFAULT_PORTFOLIO_DESIGN.subtitle : hero.heroSubtitle);
-  const posterMarkup = poster ? `<img src="${escapeHtml(poster)}" alt="" fetchpriority="high" decoding="async" />` : '';
+  const image = `<img src="${escapeHtml(poster)}" alt="" fetchpriority="high" decoding="async" />`;
+  const posterMarkup = !portfolio && shopPoster.mobile
+    ? `<picture><source media="(max-width: 767px)" srcset="${escapeHtml(shopPoster.mobile)}" />${image}</picture>`
+    : image;
   return `<section class="collection-hero gallery-hero gallery-hero--${collection}"><div class="collection-hero-copy"><h1 class="collection-title">${title}</h1>${description ? `<p class="collection-intro">${description}</p>` : ''}</div><div class="collection-hero-media">${posterMarkup}</div></section>`;
 }
 

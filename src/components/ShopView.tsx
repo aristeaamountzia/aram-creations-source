@@ -19,7 +19,6 @@ import { SectionShell } from './content/SectionShell';
 import { StatusBadge } from './content/StatusBadge';
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { JewelryItem } from '../types';
-import { JEWELRY_CATALOG } from '../data';
 import { db } from '../firebase';
 import { DEFAULT_SHOP_SETTINGS, normalizeShopSettings, ShopSettings } from '../shopSettings';
 import { portfolioHeroVideoUrl, initialHeroSnapshot, cacheHeroSnapshot, pickHeroSnapshot } from '../lib/hero-media';
@@ -338,6 +337,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
   const reviewsJumpDuringLoad = useRef(window.location.hash === '#customer-reviews');
   const [reviewsCatalogKey, setReviewsCatalogKey] = useState<string | null>(null);
   const [catalogOffline, setCatalogOffline] = useState(false);
+  const [catalogRetry, setCatalogRetry] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState<string>('Όλα');
   const [selectedCollection, setSelectedCollection] = useState('');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -415,6 +415,10 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
   // 1. Live Firestore Sync
   useEffect(() => {
     let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+    const showUnavailable = () => {
+      setCatalogOffline(true);
+      setIsCatalogLoading(false);
+    };
     try {
       const jewelryColl = collection(db, 'shopCatalog');
       const unsubscribe = onSnapshot(jewelryColl, (snapshot) => {
@@ -431,26 +435,19 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
         setIsCatalogLoading(false);
       }, (err) => {
         console.warn('Firestore live subscription fallback:', err);
-        setJewelryList(JEWELRY_CATALOG);
-        setCatalogOffline(true);
-        setIsCatalogLoading(false);
+        if (fallbackTimer) clearTimeout(fallbackTimer);
+        showUnavailable();
       });
-      fallbackTimer = setTimeout(() => {
-        setJewelryList((current) => current.length ? current : JEWELRY_CATALOG);
-        setCatalogOffline(true);
-        setIsCatalogLoading(false);
-      }, 8000);
+      fallbackTimer = setTimeout(showUnavailable, 8000);
       return () => {
         if (fallbackTimer) clearTimeout(fallbackTimer);
         unsubscribe();
       };
     } catch (e) {
       console.warn('Firestore initialization fallback:', e);
-      setJewelryList(JEWELRY_CATALOG);
-      setCatalogOffline(true);
-      setIsCatalogLoading(false);
+      showUnavailable();
     }
-  }, []);
+  }, [catalogRetry]);
 
   // Open Detail Modal & Register View
   const handleOpenDetail = (item: JewelryItem) => {
@@ -760,7 +757,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
 
         {/* Catalog Results Header */}
         <div className="gallery-results flex items-center justify-between text-xs font-bold text-stone-500 px-1">
-          <span aria-live="polite">{isCatalogLoading ? t("Φόρτωση καταλόγου…", "Loading catalog…") : t(`${filteredItems.length} δημιουργίες βρέθηκαν`, `${filteredItems.length} ${filteredItems.length === 1 ? 'product' : 'products'} found`)}</span>
+          <span aria-live="polite">{catalogOffline || isCatalogLoading ? '' : t(`${filteredItems.length} δημιουργίες βρέθηκαν`, `${filteredItems.length} ${filteredItems.length === 1 ? 'product' : 'products'} found`)}</span>
           {(selectedCategory !== 'Όλα' || selectedCollection || searchQuery || availableOnly || collectionShortcut || showFavoritesOnly) && (
             <button
               onClick={clearCatalogFilters}
@@ -769,13 +766,18 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
           )}
         </div>
 
-        {catalogOffline && (
-          <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">{t("Δεν ήταν δυνατή η σύνδεση με τον ζωντανό κατάλογο. Εμφανίζονται ενδεικτικά τοπικά προϊόντα και η διαθεσιμότητά τους μπορεί να μην είναι ενημερωμένη.", "The live catalog could not be loaded. These are sample products and their availability may have changed.")}</div>
-        )}
-
         {/* Products Grid */}
         {isCatalogLoading ? (
           <div role="status" className="py-24 text-center bg-white border border-stone-200/90 rounded-2xl p-8 text-sm text-stone-500">{t("Φόρτωση καταλόγου…", "Loading catalog…")}</div>
+        ) : catalogOffline ? (
+          <div className="rounded-2xl border border-stone-200 bg-white px-5 py-10 text-center">
+            <p role="status" className="text-sm text-stone-800">{t("Η συλλογή δεν είναι προσωρινά διαθέσιμη.", "The collection is temporarily unavailable.")}</p>
+            <button type="button" className="studio-primary mt-4 border border-stone-300" onClick={() => {
+              setCatalogOffline(false);
+              setIsCatalogLoading(true);
+              setCatalogRetry(attempt => attempt + 1);
+            }}>{t("Δοκιμάστε ξανά", "Try again")}</button>
+          </div>
         ) : filteredItems.length === 0 ? (
           <div className="py-24 text-center bg-white border border-stone-200/90 rounded-2xl p-8 space-y-3">
             <p className="text-base font-bold text-stone-800">

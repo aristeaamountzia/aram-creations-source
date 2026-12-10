@@ -1,9 +1,19 @@
 import { isVisualTheme, type DesignStudio, type VisualTheme } from './design-studio';
+import { wixImageFitUrl } from './wix-image-url';
 // Hero media helpers shared by the browser bundle and the Vite build.
 // Keep this file free of React/Firebase imports so vite.config.ts can use it.
 
 export const TRANSCODED_HERO_H264_PATH = '/assets/aistudio/2026-11-04-145207521_d7414d66.mp4';
 export const SHOP_HERO_VIDEO_PATH = '/assets/hero/shop-hero-v1.mp4';
+const SHOP_HERO_PHOTO = 'https://static.wixstatic.com/media/a497a5_470534b859b94edd9791a95bdc3dbfea~mv2.jpg';
+
+/** Use the existing ARAM flower-earring photo when no owner-selected poster is set. */
+export function shopHeroPoster(configured?: string) {
+  const poster = configured?.trim();
+  return poster
+    ? { src: poster, mobile: undefined }
+    : { src: wixImageFitUrl(SHOP_HERO_PHOTO, 1440), mobile: wixImageFitUrl(SHOP_HERO_PHOTO, 800) };
+}
 
 /** Locally hosted, web-optimised copies (faststart, no audio, small bitrate) of known heavy hero videos. */
 const OPTIMIZED_HERO_VIDEOS: Array<{ match: RegExp; video: string }> = [

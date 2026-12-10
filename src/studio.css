@@ -290,7 +290,7 @@ body:has(.studio-shell [role="dialog"][aria-modal="true"]) #nl-badge-frame {
   border-color: transparent;
   color: #f8f8f8;
 }
-.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .site-header > div { max-width: 96rem; padding-inline: clamp(1rem, 4.35vw, 4.25rem); }
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .site-header > div { max-width: 96rem; padding-inline: clamp(1rem, 3.6vw, 4rem); }
 .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .header-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: clamp(.25rem, 2vw, 2rem); }
 .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .header-brand img { filter: brightness(0) invert(1); }
 .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .site-header :is(.section-entrance, .header-action) { background: transparent; border-color: transparent; color: inherit; }
@@ -315,12 +315,10 @@ body:has(.studio-shell [role="dialog"][aria-modal="true"]) #nl-badge-frame {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(90deg, #090909d4, #09090965 43%, transparent 73%), linear-gradient(180deg, #09090990, transparent 32%);
+  background: linear-gradient(90deg, #090909df, #090909a6 43%, transparent 75%), linear-gradient(180deg, #090909e8, #090909a6 4rem, transparent 10rem);
 }
 .gallery-hero .collection-hero-media :is(img, video) { object-position: 66% center; }
-.gallery-hero .collection-hero-media > img,
-.gallery-hero .collection-hero-media > picture > img { filter: grayscale(1); }
-.gallery-hero .collection-hero-copy { z-index: 1; width: max-content; max-width: min(100%, var(--gallery-hero-content-width, 100%)); padding: var(--gallery-hero-top-padding, 6.75rem) clamp(1rem, 4.85vw, 4.5rem) var(--gallery-hero-bottom-padding, 3rem); pointer-events: none; }
+.gallery-hero .collection-hero-copy { z-index: 1; width: max-content; max-width: min(100%, var(--gallery-hero-content-width, 100%)); padding: var(--gallery-hero-top-padding, 6.75rem) max(clamp(1rem, 3.6vw, 4rem), calc((100% - 88rem) / 2)) var(--gallery-hero-bottom-padding, 3rem); pointer-events: none; }
 .gallery-hero .collection-hero-actions { pointer-events: auto; }
 .gallery-hero .collection-title { max-width: 19ch; font: 550 min(var(--gallery-hero-title-size, 3.5rem), clamp(2rem, 4.5vw, 3.5rem))/1.08 var(--studio-display); letter-spacing: -.035em; overflow-wrap: anywhere; text-wrap: balance; margin: 0; }
 .gallery-hero--portfolio .collection-title { margin-block: .45rem .65rem; }
@@ -389,7 +387,6 @@ body:has(.studio-shell [role="dialog"][aria-modal="true"]) #nl-badge-frame {
   .gallery-hero .collection-hero-media :is(img, video) { object-position: 63% center; }
   .gallery-hero .collection-hero-media::after { background: linear-gradient(0deg, #090909ed, #09090936 72%), linear-gradient(180deg, #090909de, transparent 28%); }
   .gallery-hero .collection-hero-copy { width: 100%; justify-content: flex-end; padding: min(var(--gallery-hero-top-padding, 5rem), 5rem) 1rem min(var(--gallery-hero-bottom-padding, 1.5rem), 2rem); }
-  .gallery-hero--portfolio .collection-hero-copy { background: linear-gradient(90deg, rgb(9 9 9 / .97), rgb(9 9 9 / .92)); }
   .gallery-hero .collection-title { font-size: min(var(--gallery-hero-title-size, 2.35rem), clamp(1.75rem, 8vw, 2.35rem)); }
   .portfolio-art-grid[data-layout="grid"] .portfolio-card-media { aspect-ratio: 5 / 4; }
   .gallery-hero .collection-hero-actions { margin-top: .95rem; }
