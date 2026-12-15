@@ -3,6 +3,7 @@ import React from 'react';
 import { ChevronLeft, ChevronRight, Maximize2, Play } from 'lucide-react';
 import { VideoPlayer } from '../VideoPlayer';
 import { wixImagePreview } from '../../lib/wix-image-url';
+import { localizedTerm } from '../../lib/public-copy';
 
 export interface GalleryMedia {
   url: string;
@@ -24,10 +25,11 @@ interface MediaGalleryProps {
 }
 
 export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen, autoPlayVideo = true }: MediaGalleryProps) {
-  const { t } = usePublicLanguage();
+  const { locale, t } = usePublicLanguage();
   const current = media[activeIndex] || media[0];
   const currentIndex = Math.max(0, media.indexOf(current));
   const isVideo = current?.type === 'video';
+  const caption = current?.title ? localizedTerm(current.title, locale) : '';
   const move = (direction: -1 | 1) => {
     if (media.length < 2) return;
     onActiveIndex((currentIndex + direction + media.length) % media.length);
@@ -42,8 +44,8 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
           <img
             key={current.url}
             {...wixImagePreview(current.url, 480)}
-            alt={current.url === '/logo.svg' ? t("Δεν υπάρχει φωτογραφία", "No photo available") : current.title || title}
-            lang={sourceTextLanguage(current.title)}
+            alt={current.url === '/logo.svg' ? t("Δεν υπάρχει φωτογραφία", "No photo available") : caption || title}
+            lang={sourceTextLanguage(caption)}
             referrerPolicy="no-referrer"
             loading="lazy"
             decoding="async"
@@ -67,7 +69,7 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
         )}
       </div>
 
-      {current?.title && <p className="media-gallery-caption" lang={sourceTextLanguage(current.title)}>{current.title}</p>}
+      {caption && <p className="media-gallery-caption" lang={sourceTextLanguage(caption)}>{caption}</p>}
 
       {media.length > 1 && (
         <div className="media-gallery-thumbnails horizontal-scrollbar" aria-label={t("Επιλογή media", "Choose media")}>

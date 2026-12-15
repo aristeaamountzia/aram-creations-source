@@ -65,3 +65,10 @@ test('media gallery keeps its English previous/next labels unchanged', () => {
   assert.match(markup, /aria-label="Previous media"/);
   assert.match(markup, /aria-label="Next media"/);
 });
+
+test('known portfolio media captions use the selected language', () => {
+  const markup = renderToStaticMarkup(React.createElement(PublicLanguage.Provider, { value: 'en' },
+    React.createElement(MediaGallery, { media: [{ url: '/photo.jpg', title: 'Λεπτομέρεια μοτίβου' }], activeIndex: 0, onActiveIndex: () => {}, title: 'Phone cases' })));
+  assert.match(markup, /Pattern detail/);
+  assert.doesNotMatch(markup, /Λεπτομέρεια μοτίβου/);
+});

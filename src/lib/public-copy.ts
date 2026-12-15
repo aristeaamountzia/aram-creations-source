@@ -10,6 +10,7 @@ const terms: Record<string, string> = {
   'όλα': 'All',
   'διαθέσιμο': 'Available',
   'διαθέσιμο για έκθεση': 'Available for exhibition',
+  'λεπτομέρεια μοτίβου': 'Pattern detail',
   'μη διαθέσιμο': 'Unavailable',
   'πουλήθηκε': 'Sold',
   'κρατημένο': 'Reserved',
