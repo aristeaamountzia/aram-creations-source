@@ -69,6 +69,7 @@ test('media gallery keeps its English previous/next labels unchanged', () => {
 });
 
 test('known portfolio media captions use the selected language', () => {
+  assert.equal(portfolioMediaCaption('Cycladic figurine (Κυκλαδικό ειδώλιο)', 'en'), 'Cycladic figurine');
   const markup = renderToStaticMarkup(React.createElement(PublicLanguage.Provider, { value: 'en' },
     React.createElement(MediaGallery, { media: [{ url: '/photo.jpg', title: 'Λεπτομέρεια μοτίβου' }], activeIndex: 0, onActiveIndex: () => {}, title: 'Phone cases' })));
   assert.match(markup, /Pattern detail/);

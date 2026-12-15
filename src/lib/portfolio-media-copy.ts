@@ -1,5 +1,6 @@
 /** English captions for the existing public Portfolio media, keyed by their Greek source. */
 const captions: Record<string, string> = {
+  'Cycladic figurine (Κυκλαδικό ειδώλιο)': 'Cycladic figurine',
   'Κεντρική όψη ειδωλίου': 'Front view of the figurine',
   'Πλάγια όψη & προφίλ': 'Side view and profile',
   'Λεπτομέρεια υφής χαρτοπολτού': 'Paper-pulp texture detail',
