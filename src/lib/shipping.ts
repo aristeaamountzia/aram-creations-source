@@ -13,6 +13,13 @@ export const DEFAULT_SHIPPING_SETTINGS: ShippingSettings = {
   courierPrice: 4, courierFreeThreshold: 50, customNotes: ''
 };
 
+/** Remaining amount in cents, or null when the method has no free-shipping threshold. */
+export function freeShippingRemaining(subtotalCents: number, threshold: number): number | null {
+  const thresholdCents = moneyToCents(threshold);
+  if (!Number.isFinite(thresholdCents) || thresholdCents <= 0) return null;
+  return Math.max(0, thresholdCents - subtotalCents);
+}
+
 export function normalizeShippingSettings(raw?: Partial<ShippingSettings> | null): ShippingSettings {
   const amount = (value: unknown, fallback: number) => {
     const cents = moneyToCents(value);

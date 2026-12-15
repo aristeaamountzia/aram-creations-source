@@ -78,7 +78,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
       >
         <div className="flex items-center justify-between pb-4 border-b border-stone-200">
           <div>
-            <h2 id="contact-title" className="studio-dialog-title">{t("Επικοινωνία με το εργαστήριο", "Contact the studio")}</h2>
+            <h2 id="contact-title" className="studio-dialog-title">{t("Επικοινωνία", "Contact")}</h2>
           </div>
           <button 
             type="button"

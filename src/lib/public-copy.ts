@@ -9,6 +9,7 @@ const terms: Record<string, string> = {
   ...copy.dictionary,
   'όλα': 'All',
   'διαθέσιμο': 'Available',
+  'διαθέσιμο για έκθεση': 'Available for exhibition',
   'μη διαθέσιμο': 'Unavailable',
   'πουλήθηκε': 'Sold',
   'κρατημένο': 'Reserved',
@@ -28,11 +29,8 @@ const terms: Record<string, string> = {
   'υγρό γυαλί uv': 'UV resin',
   'υποαλλεργικό ατσάλι 316l': 'Hypoallergenic 316L steel',
   'βότσαλα πάρου': 'Paros pebbles',
-  'ημιπολύτιμοι λίθοι': 'Semiprecious stones',
   'γκρι': 'Gray',
   'τυρκουάζ': 'Turquoise',
-  'μαύρη τουρμαλίνη': 'Black tourmaline',
-  'ασήμι 925 επιμεταλλωμένο': '925 silver plated',
   'χρωστικές αλκοόλης': 'Alcohol inks',
   'ατσάλι': 'Steel',
   'βαθύ μπλε': 'Deep blue',
@@ -75,11 +73,18 @@ interface PublicCopy {
   descriptionEn?: string;
 }
 
+export function englishProductName(item: PublicCopy): string | null {
+  const original = item.name || item.title || '';
+  const saved = products[item.id]?.title;
+  const translated = item.titleEn?.trim() || (saved?.[0] === textFingerprint(original) ? saved[1] : '');
+  if (translated && !isGreekText(translated)) return translated;
+  return original && !isGreekText(original) ? original : null;
+}
+
 export function localizedName(item: PublicCopy, locale: PublicLocale) {
   const original = item.name || item.title || '';
   if (locale === 'el') return original;
-  const saved = products[item.id]?.title;
-  return item.titleEn?.trim() || (saved?.[0] === textFingerprint(original) ? saved[1] : original);
+  return englishProductName(item) || 'Creation (translation pending)';
 }
 
 export function localizedDescription(item: PublicCopy, locale: PublicLocale) {

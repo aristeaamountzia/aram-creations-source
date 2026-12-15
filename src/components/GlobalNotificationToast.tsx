@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 import { DISMISS_BAG_NOTIFICATIONS, type NotificationPayload } from '../lib/sound-notifications';
 
-export const GlobalNotificationToast: React.FC = () => {
+export const GlobalNotificationToast: React.FC<{ suppressBag?: boolean }> = ({ suppressBag = false }) => {
   const [notifications, setNotifications] = useState<NotificationPayload[]>([]);
 
   useEffect(() => {
@@ -10,6 +10,7 @@ export const GlobalNotificationToast: React.FC = () => {
       const customEvent = e as CustomEvent<NotificationPayload>;
       if (!customEvent.detail) return;
       const item = customEvent.detail;
+      if (suppressBag && item.scope === 'bag') return;
       setNotifications(prev => [item, ...prev].slice(0, 4));
 
       const timer = setTimeout(() => {
@@ -20,26 +21,28 @@ export const GlobalNotificationToast: React.FC = () => {
     };
 
     const dismissBag = () => setNotifications(prev => prev.filter(item => item.scope !== 'bag'));
+    if (suppressBag) dismissBag();
     window.addEventListener('aram-notification', handleNotification);
     window.addEventListener(DISMISS_BAG_NOTIFICATIONS, dismissBag);
     return () => {
       window.removeEventListener('aram-notification', handleNotification);
       window.removeEventListener(DISMISS_BAG_NOTIFICATIONS, dismissBag);
     };
-  }, []);
+  }, [suppressBag]);
 
   const removeNotification = (id: string) => {
     setNotifications(prev => prev.filter(n => n.id !== id));
   };
 
-  if (notifications.length === 0) return null;
+  const visibleNotifications = suppressBag ? notifications.filter(item => item.scope !== 'bag') : notifications;
+  if (visibleNotifications.length === 0) return null;
 
   return (
     <div
       aria-live="polite"
       className="fixed top-20 right-5 z-[99999] flex flex-col gap-3 w-[calc(100vw-2.5rem)] max-w-sm pointer-events-none"
     >
-      {notifications.map(n => {
+      {visibleNotifications.map(n => {
         const isSuccess = n.type === 'success';
         const isError = n.type === 'error';
 

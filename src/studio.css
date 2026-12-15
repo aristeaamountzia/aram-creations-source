@@ -334,8 +334,9 @@ body:has(.studio-shell [role="dialog"][aria-modal="true"]) #nl-badge-frame {
 .gallery-catalog-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .2rem 1rem; }
 .shop-catalog-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.4rem; padding: 1.1rem 0; border-block: 1px solid var(--studio-line); }
 .shop-quick-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1.2rem; }
-.shop-quick-filter { min-height: 44px; padding: .45rem .1rem; border-bottom: 2px solid transparent; color: var(--studio-muted); font-weight: 550; }
-.shop-quick-filter:hover, .shop-quick-filter.is-active { color: var(--studio-ink); border-color: var(--studio-ink); }
+.shop-quick-filter { min-height: 44px; padding: .45rem .85rem; border: 1px solid #d6d3d1; border-radius: 999px; color: var(--studio-muted); font-weight: 550; }
+.shop-quick-filter:hover { border-color: var(--studio-ink); color: var(--studio-ink); }
+.shop-quick-filter.is-active { background: var(--studio-ink); border-color: var(--studio-ink); color: white; }
 .shop-quick-filter:focus-visible { outline: 2px solid var(--studio-ink); outline-offset: 3px; }
 .catalog-media-controls { max-width: calc(100% - 1rem); overflow-x: auto; }
 .catalog-media-dot { flex: 0 0 32px; width: 32px; height: 40px; display: grid; place-items: center; }
@@ -352,6 +353,8 @@ body:has(.studio-shell [role="dialog"][aria-modal="true"]) #nl-badge-frame {
 .portfolio-gallery .catalog-controls { padding-bottom: 1.25rem; border-bottom: 1px solid var(--studio-line); }
 .portfolio-gallery .catalog-filter-panel { align-items: center; }
 @media (max-width: 639px) {
+  html { scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
+  .studio-footer { padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
   .shop-catalog-toolbar .gallery-collection { margin-left: 0; }
   .portfolio-gallery .catalog-filter-panel { gap: .75rem; }
 }
@@ -375,6 +378,10 @@ body:has(.studio-shell [role="dialog"][aria-modal="true"]) #nl-badge-frame {
 .catalog-landing-link:focus-visible { outline: 2px solid var(--studio-ink); outline-offset: 2px; }
 .studio-shell[data-section="shop"] .gallery-filters { margin-bottom: .5rem; }
 .studio-shell[data-section="shop"] .gallery-filters summary { width: fit-content; min-height: 36px; padding-block: .35rem; font-size: .9rem; cursor: pointer; }
+@media (min-width: 768px) {
+  .studio-shell[data-section="shop"] .gallery-filters { flex-basis: 100%; }
+  .studio-shell[data-section="shop"] .gallery-filters summary { display: none; }
+}
 .gallery-filters[open] .catalog-controls { padding-top: .45rem; }
 .gallery-catalog:has(.gallery-filters:not([open])) .gallery-results:not(:has(button)) {
   position: absolute;

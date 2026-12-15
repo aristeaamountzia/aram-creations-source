@@ -25,7 +25,8 @@ import { PaymentSuccessModal } from './components/PaymentSuccessModal';
 import { LegalModal, LegalPolicyType } from './components/LegalModal';
 import { Lock, X } from 'lucide-react';
 import { onSnapshot, doc } from 'firebase/firestore';
-import { db } from './firebase';
+import { getAuth, onAuthStateChanged } from 'firebase/auth';
+import { app, db } from './firebase';
 import { normalizeShopSettings, ShopSettings, DEFAULT_SHOP_SETTINGS } from './shopSettings';
 import { designStudioCss } from './lib/design-studio';
 import { DEFAULT_DESIGN_STUDIO, DesignStudio, normalizeDesignStudio, normalizeVisualTheme, type VisualTheme } from './lib/design-studio';
@@ -62,6 +63,22 @@ export const App: React.FC = () => (
 
 const Site: React.FC = () => {
   const { locale, t } = usePublicLanguage();
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    let active = true;
+    let version = 0;
+    const unsubscribe = onAuthStateChanged(getAuth(app), user => {
+      const request = ++version;
+      setIsAdmin(false);
+      if (!user) return;
+      void user.getIdTokenResult().then(({ claims }) => {
+        if (active && request === version) {
+          setIsAdmin(claims.admin === true || (claims.email === 'aristeaamnta@gmail.com' && claims.email_verified === true));
+        }
+      }).catch(() => {});
+    });
+    return () => { active = false; unsubscribe(); };
+  }, []);
   const [currentMode, setCurrentMode] = useState<SectionMode>(() => modeFromLocation(window.location.pathname, window.location.hash));
   const [initialTheme] = useState(getInitialThemeState);
   const [visualTheme, setVisualTheme] = useState<VisualTheme>(initialTheme.visualTheme);
@@ -326,7 +343,7 @@ const Site: React.FC = () => {
     <div style={designStudio as React.CSSProperties} data-section={currentMode} data-visual-theme={visualTheme} className="aram-site studio-shell min-h-screen w-full min-w-0 flex flex-col">
       <a href="#main-content" className="studio-skip">{t("Μετάβαση στο περιεχόμενο", "Skip to content")}</a>
       {/* Prominent Global Notification Toast with Luxury Audio Feedback */}
-      <GlobalNotificationToast />
+      <GlobalNotificationToast suppressBag={isCartOpen} />
       {/* Discreet owner banner when admin view is active */}
       {currentMode === 'admin' && (
         <div className="workspace-topbar bg-stone-900 text-stone-200 border-b border-stone-800 px-4 py-2.5 flex flex-wrap gap-3 items-center justify-between text-xs z-50">
@@ -485,12 +502,12 @@ const Site: React.FC = () => {
             <h2>{t("Σελίδες", "Explore")}</h2>
             <a href={publicPath(locale)}>{t(designStudioContent.shopNavLabel, "Shop")}</a>
             <a href={publicPath(locale, "portfolio")}>{t(designStudioContent.portfolioNavLabel, "Portfolio")}</a>
-            <a href="#artist-profile" onClick={(e) => { e.preventDefault(); setIsAboutOpen(true); window.location.hash = 'artist-profile'; }}>{t("Βιογραφικό", "About the artist")}</a>
+            <a href="#artist-profile" onClick={(e) => { e.preventDefault(); setIsAboutOpen(true); window.location.hash = 'artist-profile'; }}>{t("Βιογραφικό", "About the creator")}</a>
           </div>
           <div>
             <h2>{t(designStudioContent.contactLabel, 'Contact')}</h2>
             <a href="#contact" onClick={(e) => { e.preventDefault(); handleContactArtist(); window.location.hash = 'contact'; }}>{t("Στείλτε μήνυμα", "Send a message")}</a>
-            <a href="mailto:aristeaamnta@gmail.com">Email</a>
+            <a href="mailto:aristeaamnta@gmail.com">aristeaamnta@gmail.com</a>
           </div>
           <div>
             <h2>{t("Πληροφορίες", "Information")}</h2>
@@ -509,7 +526,7 @@ const Site: React.FC = () => {
             <a href="https://www.facebook.com/share/1DmHHwXCMC/">Facebook</a>
             <a href="https://linktr.ee/aristeaamnt">{t("Όλα τα κανάλια", "All links")}</a>
           </nav>
-          <button type="button" onClick={() => selectMode('admin')}><Lock size={14} aria-hidden="true" /> Back Office</button>
+          {isAdmin && <button type="button" onClick={() => selectMode('admin')}><Lock size={14} aria-hidden="true" /> Back Office</button>}
         </div>
       </footer>
       )}

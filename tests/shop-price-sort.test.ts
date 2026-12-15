@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compareShopPrice, hasShopPrice } from '../src/lib/shop-price-sort';
+import { compareShopPrice, hasShopPrice, withinShopPriceLimit } from '../src/lib/shop-price-sort';
+
+test('maximum price accepts both decimal conventions and excludes missing or invalid values', () => {
+  assert.equal(withinShopPriceLimit(32.5, '32,50'), true);
+  assert.equal(withinShopPriceLimit(32.51, '32.50'), false);
+  assert.equal(withinShopPriceLimit(undefined, ''), true);
+  assert.equal(withinShopPriceLimit(undefined, '45'), false);
+  assert.equal(withinShopPriceLimit(10, '-1'), false);
+  assert.equal(withinShopPriceLimit(10, 'invalid'), false);
+});
 
 const items = [
   { id: 'no-price', status: 'Ιδιωτική Συλλογή', price: undefined },

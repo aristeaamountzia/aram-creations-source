@@ -50,7 +50,7 @@ export function ShopCatalogGrid<Item>({ items, density, showAll, loadMoreLabel, 
       </div>
       {hasMore && (
         <div className="flex justify-center py-6">
-          <button ref={more} type="button" className="studio-primary" onClick={loadNextBatch}>{loadMoreLabel}</button>
+          <button ref={more} type="button" className="studio-primary" onClick={loadNextBatch}>{loadMoreLabel} ({Math.min(limit, items.length)}/{items.length})</button>
         </div>
       )}
     </>

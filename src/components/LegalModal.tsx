@@ -110,19 +110,19 @@ export const LegalModal: React.FC<LegalModalProps> = ({
           {type === 'terms' && (
             <div className="space-y-5">
               <section className="space-y-2">
-                <h4 className="font-bold text-stone-900 uppercase tracking-wider text-[11px]">{t("1. Ταυτότητα Εργαστηρίου", "1. Studio identity")}</h4>
+                <h4 className="font-bold text-stone-900 uppercase tracking-wider text-[11px]">{t("1. Στοιχεία επικοινωνίας", "1. Contact details")}</h4>
                 <p>{t("Ο διαδικτυακός χώρος ", "The website ")}<strong>aram.creations</strong>{t(" είναι κατάστημα χειροποίητων κοσμημάτων. Η περιήγηση στον ιστότοπο και η υποβολή παραγγελίας συνεπάγεται την πλήρη αποδοχή των παρακάτω όρων.", " is an online shop for handmade jewelry. Browsing the site and placing an order constitutes acceptance of the terms below.")}</p>
               </section>
 
               <section className="space-y-2">
                 <h4 className="font-bold text-stone-900 uppercase tracking-wider text-[11px]">{t("2. Χειροποίητος & Μοναδικός Χαρακτήρας Προϊόντων", "2. Handmade and one-of-a-kind products")}</h4>
-                <p>{t("Όλα τα κοσμήματα και τα έργα κατασκευάζονται στο χέρι με φυσικά στοιχεία, πραγματικά αποξηραμένα άνθη, ημιπολύτιμους λίθους, υγρό γυαλί / ρητίνη, ασήμι 925 και υποαλλεργικό ανοξείδωτο ατσάλι.", "All jewelry and artwork are made by hand using natural elements, real dried flowers, semi-precious stones, clear resin, sterling silver, and hypoallergenic stainless steel.")}</p>
+                <p>{t("Οι δημιουργίες κατασκευάζονται στο χέρι με υλικά όπως αποξηραμένα άνθη, υγρό γυαλί / ρητίνη, πέρλες, χάντρες και μεταλλικά στοιχεία.", "The creations are handmade using materials such as dried flowers, clear resin, pearls, beads and metal findings.")}</p>
                 <p className="bg-stone-50 p-3 rounded-xl border border-stone-200 text-stone-600">{t("Λόγω της φυσικής προέλευσης των υλικών και της χειροποίητης φύσης της διαδικασίας, κάθε κομμάτι είναι μοναδικό. Ενδέχεται να υφίστανται ανεπαίσθητες φυσικές διαφοροποιήσεις σε σχέση με τη φωτογραφία του καταλόγου, στοιχείο που υπογραμμίζει την αυθεντικότητά του.", "Natural materials and handcrafting make each piece unique. The piece you receive may differ slightly from its catalog photograph.")}</p>
               </section>
 
               <section className="space-y-2">
                 <h4 className="font-bold text-stone-900 uppercase tracking-wider text-[11px]">{t("3. Πνευματική Ιδιοκτησία & Προστασία Σχεδίων", "3. Intellectual property and designs")}</h4>
-                <p>{t("Όλα τα πρωτότυπα σχέδια κοσμημάτων, τα γλυπτά, οι φωτογραφίες, τα γραφικά, τα κείμενα και τα λογότυπα που εμφανίζονται στο Aram Creations αποτελούν πνευματική ιδιοκτησία του εργαστηρίου Aram Creations και προστατεύονται από τις ελληνικές και διεθνείς διατάξεις περί πνευματικής ιδιοκτησίας. Απαγορεύεται αυστηρά οποιαδήποτε αντιγραφή, αναπαραγωγή ή εμπορική χρήση χωρίς προηγούμενη έγγραφη άδεια.", "The original jewelry designs, sculptures, photographs, graphics, text, and logos shown on Aram Creations are the studio’s intellectual property and are protected by Greek and international intellectual property law. Copying, reproduction, or commercial use requires prior written permission.")}</p>
+                <p>{t("Όλα τα πρωτότυπα σχέδια κοσμημάτων, τα γλυπτά, οι φωτογραφίες, τα γραφικά, τα κείμενα και τα λογότυπα που εμφανίζονται στο Aram Creations αποτελούν πνευματική ιδιοκτησία της Aram Creations και προστατεύονται από τις ελληνικές και διεθνείς διατάξεις περί πνευματικής ιδιοκτησίας. Απαγορεύεται αυστηρά οποιαδήποτε αντιγραφή, αναπαραγωγή ή εμπορική χρήση χωρίς προηγούμενη έγγραφη άδεια.", "The original jewelry designs, sculptures, photographs, graphics, text, and logos shown on Aram Creations are the intellectual property of Aram Creations and are protected by Greek and international intellectual property law. Copying, reproduction, or commercial use requires prior written permission.")}</p>
               </section>
 
               <section className="space-y-2">
@@ -136,7 +136,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
 
               <section className="space-y-2">
                 <h4 className="font-bold text-stone-900 uppercase tracking-wider text-[11px]">{t("5. Τροποποίηση Όρων", "5. Changes to these terms")}</h4>
-                <p>{t("Το εργαστήριο διατηρεί το δικαίωμα να ενημερώνει ή να τροποποιεί τους παρόντες όρους και τις τιμές των δημιουργιών οποτεδήποτε, με άμεση ισχύ από την ανάρτησή τους στον ιστότοπο.", "The studio may update these terms and product prices at any time. Changes take effect when posted on the site.")}</p>
+                <p>{t("Διατηρούμε το δικαίωμα να ενημερώνουμε ή να τροποποιούμε τους παρόντες όρους και τις τιμές των δημιουργιών οποτεδήποτε, με άμεση ισχύ από την ανάρτησή τους στον ιστότοπο.", "We may update these terms and product prices at any time. Changes take effect when posted on the site.")}</p>
               </section>
             </div>
           )}
@@ -186,7 +186,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
 
               <section className="space-y-2">
                 <h4 className="font-bold text-stone-900 uppercase tracking-wider text-[11px]">{t("5. Δικαιώματα Διαγραφής (GDPR)", "5. Right to erasure (GDPR)")}</h4>
-                <p>{t("Έχετε ανά πάσα στιγμή το δικαίωμα να ζητήσετε ενημέρωση ή πλήρη διαγραφή των στοιχείων επικοινωνίας σας από τα αρχεία του εργαστηρίου, στέλνοντας ένα απλό μήνυμα στο email: ", "You may ask for information about your contact details or request their full deletion from the studio’s records at any time. Email: ")}<strong>aristeaamnta@gmail.com</strong>.
+                <p>{t("Έχετε ανά πάσα στιγμή το δικαίωμα να ζητήσετε ενημέρωση ή πλήρη διαγραφή των στοιχείων επικοινωνίας σας από τα αρχεία μας, στέλνοντας ένα απλό μήνυμα στο email: ", "You may ask for information about your contact details or request their full deletion from our records at any time. Email: ")}<strong>aristeaamnta@gmail.com</strong>.
                 </p>
               </section>
             </div>
@@ -235,7 +235,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                   <ShieldCheck className="w-4 h-4 text-amber-800 shrink-0" />
                   <span>{t("Σημαντικές Εξαιρέσεις από το Δικαίωμα Επιστροφής", "Important exceptions to returns")}</span>
                 </h4>
-                <p className="text-[11px] text-amber-900 leading-relaxed">{t("Βάσει της νομοθεσίας και για την προστασία των καταναλωτών και του εργαστηρίου, ", "Under applicable law and to protect customers and the studio, ")}<strong>{t("δεν γίνονται δεκτές επιστροφές", "returns are not accepted")}</strong>{t(" στις εξής περιπτώσεις:", " in the following cases:")}</p>
+                <p className="text-[11px] text-amber-900 leading-relaxed">{t("Βάσει της νομοθεσίας και για την προστασία των καταναλωτών και της Aram Creations, ", "Under applicable law and to protect customers and Aram Creations, ")}<strong>{t("δεν γίνονται δεκτές επιστροφές", "returns are not accepted")}</strong>{t(" στις εξής περιπτώσεις:", " in the following cases:")}</p>
                 <ul className="list-disc list-inside space-y-1 pl-1 text-[11px] text-amber-900 font-medium">
                   <li>
                     <strong>{t("Σκουλαρίκια:", "Earrings:")}</strong>{t(" Για αυστηρούς λόγους προστασίας της υγείας και υγιεινής, τα σκουλαρίκια δεν επιστρέφονται εφόσον έχει ανοιχτεί η συσκευασία τους.", " For health and hygiene reasons, earrings cannot be returned once their packaging has been opened.")}</li>

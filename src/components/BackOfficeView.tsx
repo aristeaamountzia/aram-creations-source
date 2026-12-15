@@ -1,4 +1,5 @@
 import { colorKey, materialKey, uniqueCatalogLabels } from '../lib/catalog-labels';
+import { englishProductName } from '../lib/public-copy';
 import { useTouchReorder } from '../lib/use-touch-reorder';
 import {
     IconPlus, IconSettings, IconTrash, IconEdit, IconEye, IconX, IconImage, IconGrid, IconList, IconBox,
@@ -570,6 +571,8 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
                                             </span>
                                         </div>
                                         <h3 className={`font-bold text-lg leading-tight mb-1 ${isSold ? 'text-stone-500 line-through' : 'text-stone-800'}`}>{item.name}</h3>
+                                        {!englishProductName({ ...item, id: String(item.id || '') }) && <p className="text-xs font-semibold text-amber-800">Χρειάζεται αγγλικός τίτλος</p>}
+                                        {!item.category?.trim() && <p className="text-xs font-semibold text-amber-800">Χρειάζεται κατηγορία</p>}
                                         {item.collection && <p className="text-xs text-stone-500 italic mb-2">{item.collection}</p>}
 
                                         <div className="flex flex-wrap gap-1 mb-4 mt-auto pt-2">
@@ -631,6 +634,8 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <h3 className={`font-bold truncate ${isSold ? 'text-stone-500 line-through' : 'text-stone-800'}`}>{item.name}</h3>
+                                        {!englishProductName({ ...item, id: String(item.id || '') }) && <p className="text-xs font-semibold text-amber-800">Χρειάζεται αγγλικός τίτλος</p>}
+                                        {!item.category?.trim() && <p className="text-xs font-semibold text-amber-800">Χρειάζεται κατηγορία</p>}
                                         <div className="flex items-center gap-2 mt-1">
                                             <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-wider ${getStatusColor(inventoryLabel(item))}`}>{inventoryLabel(item)}</span>
                                             <span className="text-xs font-bold text-stone-500 uppercase">{item.category}</span>

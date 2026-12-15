@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { discountPercentage, hasChargeablePrice, moneyToCents } from '../src/lib/money';
+import { discountPercentage, formatEuro, hasChargeablePrice, moneyToCents } from '../src/lib/money';
+
+test('public prices use Greek and English euro conventions with checkout rounding', () => {
+  assert.equal(formatEuro(32.5, 'el'), '32,50 €');
+  assert.equal(formatEuro(32.5, 'en'), '€32.50');
+  assert.equal(formatEuro(1.005, 'el'), '1,01 €');
+});
 import { isOrderableForSale } from '../src/lib/stock-edit';
 
 test('decimal half-cent prices round consistently without binary floating-point drift', () => {

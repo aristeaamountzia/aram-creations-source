@@ -201,6 +201,15 @@ test('checkout and configured links keep their targets when the language changes
 });
 
 
+test('public product pages use localized prices and do not price sold pieces', () => {
+  const available = { id: 'one', name: 'Piece', price: 32.5, status: 'Διαθέσιμο', stock: 1 };
+  assert.match(renderPublicProduct(available, 'el'), /32,50 €/);
+  assert.match(renderPublicProduct(available, 'en'), /€32\.50/);
+  const sold = renderPublicProduct({ ...available, status: 'Πουλήθηκε', stock: 0 }, 'el');
+  assert.doesNotMatch(sold, /class="price"/);
+  assert.doesNotMatch(sold, /addToBag/);
+});
+
 test('public descriptions agree across the Shop and the indexed product page', () => {
   const saved = {
     id: 'test-item',

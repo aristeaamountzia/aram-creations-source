@@ -198,7 +198,7 @@ export function PortfolioEditorDialog(props: Props) {
                     list="portfolio-material-options"
                     value={form.medium}
                     onChange={e => setForm({ ...form, medium: e.target.value })}
-                    placeholder="π.χ. Υγρό γυαλί, ασήμι 925"
+                    placeholder="π.χ. Υγρό γυαλί, μεταλλικά στοιχεία"
                     className="w-full rounded-xl border border-stone-200 p-2.5 text-xs bg-stone-50 focus:bg-white outline-none"
                   />
                   <datalist id="portfolio-material-options">

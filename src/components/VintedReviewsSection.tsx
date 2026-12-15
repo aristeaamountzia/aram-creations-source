@@ -218,7 +218,7 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
                     />
                   ))}
                 </div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500 block">{totalReviewCount}{t(" συνολικές αξιολογήσεις Vinted", " total Vinted ratings")}</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500 block">{totalReviewCount}{' '}{t("συνολικές αξιολογήσεις Vinted", "total Vinted ratings")}</span>
               </div>
             </div>
 
@@ -237,6 +237,7 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
         </div>
 
         <h3 className="sr-only">{t("Γραπτά σχόλια πελατών", "Written customer reviews")}</h3>
+        <p className="mb-4 text-sm text-stone-600">{t(`Εμφανίζονται ${displayedReviews.length} από ${authenticReviews.length} διαθέσιμα γραπτά σχόλια.`, `Showing ${displayedReviews.length} of ${authenticReviews.length} available written reviews.`)}</p>
         {/* Authentic Reviews Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
           {displayedReviews.map((review) => {
@@ -307,7 +308,7 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
               type="button"
               onClick={() => setVisibleCount((prev) => prev + 6)}
               className="px-5 py-2.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 text-xs font-bold transition shadow-2xs"
-            >{t("Προβολή περισσότερων κριτικών (", "Show more reviews (")}{authenticReviews.length - visibleCount}{t(" απομένουν)", " remaining)")}</button>
+            >{t("Προβολή περισσότερων κριτικών", "Show more reviews")} ({authenticReviews.length - visibleCount}{' '}{t("απομένουν", "remaining")})</button>
           </div>
         )}
       </div>

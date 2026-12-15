@@ -11,7 +11,7 @@ export function ArtistProfileDialog({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState('');
   const panel = useRef<HTMLDivElement>(null);
   const biography = profile && (locale === 'en'
-    ? profile.biographyEn || (publicTextLanguage(profile.biography, locale) ? '' : profile.biography) || 'Aristea Amountzia makes jewelry with real flowers and resin. Her portfolio includes sculpture, drawing, photography and digital work.'
+    ? profile.biographyEn || (publicTextLanguage(profile.biography, locale) ? '' : profile.biography) || 'Aristea Amountzia is a multidisciplinary creator working in graphic design, photography, objects and handmade jewelry.'
     : profile.biography);
   useEffect(() => {
     const controller = new AbortController();
@@ -35,9 +35,9 @@ export function ArtistProfileDialog({ onClose }: { onClose: () => void }) {
   }, [onClose]);
   return <div className="fixed inset-0 z-[90] bg-stone-950/70 p-4 flex items-center justify-center" onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="artist-profile-title" className="studio-dialog max-w-2xl w-full max-h-[85svh] overflow-y-auto border p-6 sm:p-10 bg-white text-stone-900 shadow-xl">
-      <div className="flex justify-between items-start gap-4 border-b pb-5 mb-6"><div><p className="text-sm text-stone-600 mb-2">Aristea Amountzia</p><h2 id="artist-profile-title" className="studio-dialog-title">{t("Βιογραφικό", "About the artist")}</h2></div><button type="button" onClick={onClose} aria-label={t("Κλείσιμο παρουσίασης", "Close artist profile")} className="min-h-11 min-w-11 flex items-center justify-center"><X className="w-5 h-5" /></button></div>
-      {!profile && !error && <p role="status" className="animate-pulse text-sm">{t("Φόρτωση παρουσίασης…", "Loading artist profile…")}</p>}
-      {error && <p role="alert" className="text-sm text-amber-800">{t(error, 'The artist profile could not be loaded.')}</p>}
+      <div className="flex justify-between items-start gap-4 border-b pb-5 mb-6"><div><p className="text-sm text-stone-600 mb-2">Aristea Amountzia</p><h2 id="artist-profile-title" className="studio-dialog-title">{t("Βιογραφικό", "About the creator")}</h2><p className="mt-2 text-sm text-stone-600">{t("Δημιουργός πολλαπλών μέσων — γραφιστική, φωτογραφία, κατασκευή αντικειμένων και χειροποίητα κοσμήματα", "Multidisciplinary creator — graphic design, photography, object making and handmade jewelry")}</p></div><button type="button" onClick={onClose} aria-label={t("Κλείσιμο παρουσίασης", "Close creator profile")} className="min-h-11 min-w-11 flex items-center justify-center"><X className="w-5 h-5" /></button></div>
+      {!profile && !error && <p role="status" className="animate-pulse text-sm">{t("Φόρτωση παρουσίασης…", "Loading creator profile…")}</p>}
+      {error && <p role="alert" className="text-sm text-amber-800">{t(error, 'The creator profile could not be loaded.')}</p>}
       {biography && <p lang={publicTextLanguage(biography, locale)} className="whitespace-pre-wrap leading-relaxed text-sm sm:text-base">{biography}</p>}
       <div className="mt-8 flex flex-wrap gap-5 border-t pt-5 text-sm">
         {profile?.hasCv && <a href="/api/artist-profile?cv=1" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 underline underline-offset-4"><FileText className="w-4 h-4" />{t("Βιογραφικό (PDF)", "CV (PDF)")}</a>}

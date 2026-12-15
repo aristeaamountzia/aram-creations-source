@@ -35,14 +35,14 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
 
   return (
     <div className="media-gallery flex h-full flex-col justify-between">
-      <div className="media-gallery-stage group relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl border bg-black">
+      <div className="media-gallery-stage group relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl border bg-stone-100">
         {current && (isVideo ? (
           <VideoPlayer url={current.url} title={current.title || title} autoPlay={autoPlayVideo} />
         ) : (
           <img
             key={current.url}
             {...wixImagePreview(current.url, 480)}
-            alt={current.title || title}
+            alt={current.url === '/logo.svg' ? t("Δεν υπάρχει φωτογραφία", "No photo available") : current.title || title}
             lang={sourceTextLanguage(current.title)}
             referrerPolicy="no-referrer"
             loading="lazy"

@@ -1,10 +1,10 @@
 import { localizedDescription, localizedName } from './public-copy';
 import { localizedArt } from './portfolio-copy';
 import { catalogLabelKey } from './catalog-labels';
-import { isAvailableForSale, isOrderableForSale } from './stock-edit';
+import { isAvailableForSale, isOrderableForSale, isSoldItem } from './stock-edit';
 import { isPublicCollectionSlug, PUBLIC_SHOP_LANDINGS, publicCollectionPath, type PublicCollectionSlug, type PublicLocale } from './public-locale';
 import { wixImageFitUrl, wixImagePreview } from './wix-image-url';
-import { moneyFromCents, moneyToCents } from './money';
+import { formatEuro, moneyFromCents, moneyToCents } from './money';
 
 export const SITE_URL = 'https://aramcreationsofficial.netlify.app';
 
@@ -176,16 +176,16 @@ export function renderPublicProduct(item: PublicSeoItem, locale: PublicLocale) {
     : moneyToCents(rawPrice);
   const price = Number.isFinite(priceCents) ? moneyFromCents(priceCents) : Number.NaN;
   // Checkout rejects free/zero-priced products, so don't advertise them as buyable here.
-  const hasPrice = Number.isFinite(priceCents) && priceCents > 0;
+  const hasPrice = Number.isFinite(priceCents) && priceCents > 0 && !isSoldItem(item);
   const inStock = isAvailableForSale(item);
   const schema = { '@context': 'https://schema.org', '@type': 'Product', '@id': SITE_URL + path + '#product', name, description, image: images, sku: item.id, url: SITE_URL + path, offers: hasPrice ? { '@type': 'Offer', url: SITE_URL + path, priceCurrency: 'EUR', price: price.toFixed(2), availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', seller: { '@type': 'OnlineStore', name: 'Aram Creations', url: SITE_URL } } : undefined };
   const shopPath = locale === 'en' ? '/en/' : '/';
   const canAddToBag = isOrderableForSale(item) && hasPrice;
   const itemPath = `${shopPath}?${canAddToBag ? 'addToBag' : 'product'}=${encodeURIComponent(item.id)}`;
   const actionText = canAddToBag
-    ? (locale === 'en' ? 'Add to bag' : 'Προσθήκη στην τσάντα')
+    ? (locale === 'en' ? 'Add to bag' : 'Προσθήκη στο καλάθι')
     : (locale === 'en' ? 'View item in shop' : 'Προβολή στο Shop');
-  const body = `<a class="back" href="${shopPath}">${locale === 'en' ? '← Back to Shop' : '← Επιστροφή στο Shop'}</a><article class="card">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name)}">` : '<div aria-hidden="true"></div>'}<div><h1>${escapeHtml(name)}</h1>${description ? `<p>${escapeHtml(description)}</p>` : ''}${hasPrice ? `<p class="price">€${price.toFixed(2)}</p>` : ''}<a class="cta" href="${escapeHtml(itemPath)}">${actionText}</a></div></article>${images.length > 1 ? `<div class="gallery">${images.slice(1).map(url => `<img src="${escapeHtml(url)}" alt="${escapeHtml(name)}">`).join('')}</div>` : ''}`;
+  const body = `<a class="back" href="${shopPath}">${locale === 'en' ? '← Back to Shop' : '← Επιστροφή στο Shop'}</a><article class="card">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name)}">` : '<div aria-hidden="true"></div>'}<div><h1>${escapeHtml(name)}</h1>${description ? `<p>${escapeHtml(description)}</p>` : ''}${hasPrice ? `<p class="price">${formatEuro(price, locale)}</p>` : ''}<a class="cta" href="${escapeHtml(itemPath)}">${actionText}</a></div></article>${images.length > 1 ? `<div class="gallery">${images.slice(1).map(url => `<img src="${escapeHtml(url)}" alt="${escapeHtml(name)}">`).join('')}</div>` : ''}`;
   return htmlPage({ locale, path, title: `${name} | Aram Creations`, description: description || name, image, imageAlt: name, schema, body, type: 'product' });
 }
 
@@ -264,8 +264,8 @@ export function renderPublicCollection(items: PublicSeoItem[], locale: PublicLoc
     const image = mediaUrls(item, true)[0];
     const cardImage = wixImageFitUrl(image);
     const priceCents = moneyToCents(item.price);
-    const priceText = Number.isFinite(priceCents) && priceCents > 0
-      ? `<p>${new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'el-GR', { style: 'currency', currency: 'EUR' }).format(moneyFromCents(priceCents))}</p>`
+    const priceText = Number.isFinite(priceCents) && priceCents > 0 && !isSoldItem(item)
+      ? `<p>${formatEuro(moneyFromCents(priceCents), locale)}</p>`
       : '';
     return `<li><a href="${escapeHtml(publicProductPath(locale, item.id))}" style="display:block;padding:.75rem;border:1px solid #e4e4e4;border-radius:.75rem;background:#fff;text-decoration:none">${image ? `<img src="${escapeHtml(cardImage)}" alt="${escapeHtml(name)}" loading="lazy" decoding="async" style="width:100%;height:14rem;object-fit:cover;border-radius:.5rem">` : ''}<h2 style="font-size:1rem;line-height:1.35;margin:.75rem 0 .25rem">${escapeHtml(name)}</h2>${priceText}</a></li>`;
   }).join('');

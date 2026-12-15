@@ -1,4 +1,5 @@
 import { matchesShopCollectionShortcut, publicMarketplaceLink, type ShopCollectionShortcut } from '../lib/shop-discovery';
+import { openProductHistory } from '../lib/shop-product-history';
 import { catalogColorSwatch, catalogLabelKey, colorKey, materialKey, uniqueCatalogLabels } from '../lib/catalog-labels';
 import { localizedName, localizedDescription, localizedTerm, publicTextLanguage } from '../lib/public-copy';
 import { PUBLIC_SHOP_LANDINGS, publicCollectionPath, storefrontLink } from '../lib/public-locale';
@@ -6,8 +7,8 @@ import { usePublicLanguage } from "../lib/use-public-language";
 import { CollectionHero } from './content/CollectionHero';
 import { ImageLightbox } from './ImageLightbox';
 import { compareSoldLast, inventoryLabel, isAvailableForSale, isOrderableForSale, isSoldItem } from '../lib/stock-edit';
-import { compareShopPrice, hasShopPrice } from '../lib/shop-price-sort';
-import { discountPercentage, formatMoney } from '../lib/money';
+import { compareShopPrice, hasShopPrice, withinShopPriceLimit } from '../lib/shop-price-sort';
+import { discountPercentage, formatEuro } from '../lib/money';
 import { ContentCard } from './content/ContentCard';
 import { ShopCatalogGrid } from './ShopCatalogGrid';
 import { flushSync } from 'react-dom';
@@ -34,7 +35,6 @@ import {
   ExternalLink,
   Heart,
   X,
-  Eye,
   Check,
   Star
 } from 'lucide-react';
@@ -86,135 +86,6 @@ function ShopCardVideo({ url, poster, className }: { url: string; poster?: strin
     referrerPolicy="no-referrer"
   />;
 }
-
-const FALLBACK_JEWELRY: JewelryItem[] = [
-  {
-    id: 'jewel-01',
-    name: 'Κολιέ Υγρού Γυαλιού με Αληθινά Άνθη Μπουκαμβίλιας',
-    titleEn: 'Real Bougainvillea Resin Necklace',
-    descriptionEn: 'A handmade necklace with natural bougainvillea petals preserved in clear resin.',
-    title: 'Κολιέ Υγρού Γυαλιού με Αληθινά Άνθη Μπουκαμβίλιας',
-    category: 'Κολιέ',
-    collection: 'Flora & Resin',
-    status: 'Διαθέσιμο',
-    price: 28,
-    stock: 2,
-    materials: ['Υγρό Γυαλί (Resin)', 'Αληθινά Αποξηραμένα Άνθη', 'Αλυσίδα από Ανοξείδωτο Ατσάλι'],
-    colors: ['Φούξια', 'Χρυσό', 'Διάφανο'],
-    description: 'Μοναδικό χειροποίητο κολιέ με φυσικά άνθη μπουκαμβίλιας εγκλωβισμένα σε διαυγές κρυστάλλινο υγρό γυαλί. Κάθε πέταλο διατηρεί τη φυσική του υφή και ζωηράδα.',
-    imageUrl: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800&auto=format&fit=crop&q=80',
-    mediaList: [
-      { url: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800&auto=format&fit=crop&q=80', type: 'image' },
-      { url: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=800&auto=format&fit=crop&q=80', type: 'image' }
-    ],
-    favorites: 14,
-    likes: 14,
-    views: 128,
-    purchaseLinks: [{ site: 'Vinted', url: 'https://www.vinted.gr/member/231329281' }]
-  },
-  {
-    id: 'jewel-02',
-    name: 'Σκουλαρίκια Σταγόνας με Φύλλα Χρυσού 24Κ',
-    titleEn: '24K Gold Leaf Drop Earrings',
-    descriptionEn: 'Lightweight drop earrings with 24K gold leaf, made for daily wear and special occasions.',
-    title: 'Σκουλαρίκια Σταγόνας με Φύλλα Χρυσού 24Κ',
-    category: 'Σκουλαρίκια',
-    collection: 'Golden Aura',
-    status: 'Διαθέσιμο',
-    price: 24,
-    stock: 1,
-    materials: ['Φύλλα Χρυσού 24Κ', 'Υγρό Γυαλί UV', 'Υποαλλεργικό Ατσάλι 316L'],
-    colors: ['Χρυσό', 'Διάφανο'],
-    description: 'Εκλεπτυσμένα σκουλαρίκια σε σχήμα σταγόνας. Ελαφριά και άνετα για καθημερινή χρήση αλλά και επίσημες εμφανίσεις.',
-    imageUrl: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=800&auto=format&fit=crop&q=80',
-    mediaList: [
-      { url: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=800&auto=format&fit=crop&q=80', type: 'image' },
-      { url: 'https://images.unsplash.com/photo-1611591475152-473549646b9a?w=800&auto=format&fit=crop&q=80', type: 'image' }
-    ],
-    favorites: 22,
-    likes: 22,
-    views: 240,
-    purchaseLinks: [{ site: 'Vinted', url: 'https://www.vinted.gr/member/231329281' }]
-  },
-  {
-    id: 'jewel-03',
-    name: 'Βραχιόλι με Φυσικά Βότσαλα',
-    titleEn: 'Natural Pebble Bracelet',
-    descriptionEn: 'A handmade cuff with smooth pebbles from the Cyclades.',
-    title: 'Βραχιόλι με Φυσικά Βότσαλα',
-    category: 'Βραχιόλια',
-    collection: 'Cyclades Shore',
-    status: 'Διαθέσιμο',
-    price: 32,
-    stock: 1,
-    materials: ['Βότσαλα Πάρου', 'Ημιπολύτιμοι Λίθοι'],
-    colors: ['Γκρι', 'Χαλκός', 'Τυρκουάζ'],
-    description: 'Χειροποίητο βραχιόλι με λειασμένα θαλασσινά βότσαλα από τις Κυκλάδες.',
-    imageUrl: 'https://images.unsplash.com/photo-1611591475152-473549646b9a?w=800&auto=format&fit=crop&q=80',
-    favorites: 9,
-    likes: 9,
-    views: 95
-  },
-  {
-    id: 'jewel-04',
-    name: 'Δαχτυλίδι Ακανόνιστου Σχεδιασμού με Μαύρη Τουρμαλίνη',
-    titleEn: 'Raw Black Tourmaline Ring',
-    descriptionEn: 'An organically shaped ring with a raw black tourmaline crystal.',
-    title: 'Δαχτυλίδι Ακανόνιστου Σχεδιασμού με Μαύρη Τουρμαλίνη',
-    category: 'Δαχτυλίδια',
-    collection: 'Raw Earth',
-    status: 'Διαθέσιμο',
-    price: 26,
-    stock: 1,
-    materials: ['Μαύρη Τουρμαλίνη', 'Ασήμι 925 Επιμεταλλωμένο', 'Υγρό Γυαλί'],
-    colors: ['Μαύρο', 'Ασημί'],
-    description: 'Δαχτυλίδι με ακατέργαστο φυσικό κρύσταλλο μαύρης τουρμαλίνης για προστασία και ιδιαίτερο στυλ.',
-    imageUrl: 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=800&auto=format&fit=crop&q=80',
-    favorites: 18,
-    likes: 18,
-    views: 180
-  },
-  {
-    id: 'jewel-05',
-    name: 'Σετ Κολιέ & Σκουλαρίκια Blue Ocean Waves',
-    titleEn: 'Blue Ocean Waves Necklace and Earring Set',
-    descriptionEn: 'A pendant necklace and matching drop earrings inspired by the waves of the Aegean.',
-    title: 'Σετ Κολιέ & Σκουλαρίκια Blue Ocean Waves',
-    category: 'Σετ',
-    collection: 'Aegean Waves',
-    status: 'Διαθέσιμο',
-    price: 48,
-    stock: 1,
-    materials: ['Υγρό Γυαλί', 'Χρωστικές Αλκοόλης', 'Ατσάλι'],
-    colors: ['Βαθύ Μπλε', 'Τυρκουάζ', 'Χρυσό'],
-    description: 'Εντυπωσιακό σετ εμπνευσμένο από τα κύματα του Αιγαίου. Περιλαμβάνει κολιέ μενταγιόν και ασορτί κρεμαστά σκουλαρίκια.',
-    imageUrl: 'https://images.unsplash.com/photo-1599643477877-530eb83abc8e?w=800&auto=format&fit=crop&q=80',
-    favorites: 31,
-    likes: 31,
-    views: 310
-  },
-  {
-    id: 'jewel-06',
-    name: 'Custom Θήκη Κινητού με Ακρυλικά & Υγρό Γυαλί',
-    titleEn: 'Custom Painted Phone Case',
-    descriptionEn: 'A phone case painted by hand in acrylics and finished with protective clear resin.',
-    title: 'Custom Θήκη Κινητού με Ακρυλικά & Υγρό Γυαλί',
-    category: 'Θήκες Κινητών',
-    collection: 'Wearable Art',
-    status: 'Διαθέσιμο',
-    price: 35,
-    stock: 2,
-    materials: ['Θήκη Σιλικόνης TPU', 'Ακρυλικά Χρώματα', 'Υγρό Γυαλί Ανθεκτικό στις Πτώσεις'],
-    colors: ['Πολύχρωμο', 'Μαύρο'],
-    description: 'Ζωγραφισμένη στο χέρι θήκη κινητού με προστατευτική επίστρωση υγρού γυαλιού για απαράμιλλη λάμψη και αντοχή.',
-    imageUrl: 'https://images.unsplash.com/photo-1586953208448-b95a79798f07?w=800&auto=format&fit=crop&q=80',
-    favorites: 12,
-    likes: 12,
-    views: 140
-  }
-];
-
-const CATEGORIES = ['Όλα', 'Κολιέ', 'Σκουλαρίκια', 'Βραχιόλια', 'Δαχτυλίδια', 'Σετ', 'Καρφίτσες', 'Θήκες Κινητών', 'Άλλα'];
 
 /**
  * Extracts and normalizes all available media (images & videos) for any item
@@ -275,7 +146,7 @@ export function getItemMediaList(item: JewelryItem): MediaItemResolved[] {
   // Fallback placeholder if completely empty
   if (result.length === 0) {
     result.push({
-      url: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800&auto=format&fit=crop&q=80',
+      url: '/logo.svg',
       type: 'image'
     });
   }
@@ -340,10 +211,19 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
   const [catalogRetry, setCatalogRetry] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState<string>('Όλα');
   const [selectedCollection, setSelectedCollection] = useState('');
+  const [selectedColor, setSelectedColor] = useState('');
+  const [maximumPrice, setMaximumPrice] = useState('');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<string>('featured');
   const [availableOnly, setAvailableOnly] = useState(false);
   const [collectionShortcut, setCollectionShortcut] = useState<ShopCollectionShortcut | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches);
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 768px)');
+    const update = () => setFiltersOpen(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
   const [showFavoritesOnly, setShowFavoritesOnly] = useState<boolean>(false);
 
   useEffect(() => {
@@ -363,6 +243,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
     return ['Όλα', ...uniqueCatalogLabels([...ordered, ...actual.sort((a, b) => a.localeCompare(b, 'el'))])];
   }, [jewelryList, shopSettings.categoryOrder]);
   const collections = useMemo(() => uniqueCatalogLabels(jewelryList.map(item => item.collection))
+    .sort((a, b) => a.localeCompare(b, 'el')), [jewelryList]);
+  const colors = useMemo(() => uniqueCatalogLabels(jewelryList.flatMap(item => item.colors || []))
     .sort((a, b) => a.localeCompare(b, 'el')), [jewelryList]);
 
   useEffect(() => {
@@ -451,6 +333,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
 
   // Open Detail Modal & Register View
   const handleOpenDetail = (item: JewelryItem) => {
+    openProductHistory(window.history, locale, item.id);
     setSelectedItem(item);
     setActiveMediaIndex(0);
     setIsLightboxOpen(false);
@@ -477,6 +360,23 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
 
       trackShopMetric(item.id, 'view').catch(err => console.warn('Could not persist view count:', err));
     }
+  };
+
+  useEffect(() => {
+    const syncProductHistory = () => {
+      const id = window.history.state?.aramProductModal;
+      const item = typeof id === 'string' ? jewelryList.find(entry => entry.id === id) : undefined;
+      setSelectedItem(item || null);
+      setActiveMediaIndex(0);
+      setIsLightboxOpen(false);
+    };
+    window.addEventListener('popstate', syncProductHistory);
+    return () => window.removeEventListener('popstate', syncProductHistory);
+  }, [jewelryList]);
+
+  const closeProductDetail = () => {
+    setSelectedItem(null);
+    if (window.history.state?.aramProductModal) window.history.back();
   };
 
   // Product SEO pages can add an available item directly to the bag. A stale
@@ -564,6 +464,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
     return jewelryList.filter((item) => {
       if (availableOnly && !isOrderableForSale(item)) return false;
       if (collectionShortcut && !matchesShopCollectionShortcut(item, collectionShortcut)) return false;
+      if (selectedColor && !(item.colors || []).some(color => colorKey(color) === colorKey(selectedColor))) return false;
+      if (!withinShopPriceLimit(item.price, maximumPrice)) return false;
 
       const name = item.name || item.title || '';
       const cat = item.category || '';
@@ -587,14 +489,14 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
       if (sortBy === 'price-desc') {
         return compareShopPrice(a, b, 'desc');
       }
-      if (sortBy === 'popular') return getItemLikes(b) - getItemLikes(a) || availabilityOrder;
-      if (sortBy === 'views') return getItemViews(b) - getItemViews(a) || availabilityOrder;
       if (availabilityOrder) return availabilityOrder;
+      if (sortBy === 'popular') return getItemLikes(b) - getItemLikes(a);
+      if (sortBy === 'views') return getItemViews(b) - getItemViews(a);
       return (Number(b.shopOrder) || 0) - (Number(a.shopOrder) || 0);
     });
-  }, [jewelryList, selectedCategory, selectedCollection, searchQuery, showFavoritesOnly, favoriteIds, availableOnly, collectionShortcut, sortBy, locale]);
+  }, [jewelryList, selectedCategory, selectedCollection, selectedColor, maximumPrice, searchQuery, showFavoritesOnly, favoriteIds, availableOnly, collectionShortcut, sortBy, locale]);
 
-  const catalogKey = JSON.stringify([locale, selectedCategory, selectedCollection, searchQuery, sortBy, availableOnly, showFavoritesOnly, collectionShortcut]);
+  const catalogKey = JSON.stringify([locale, selectedCategory, selectedCollection, selectedColor, maximumPrice, searchQuery, sortBy, availableOnly, showFavoritesOnly, collectionShortcut]);
 
   // Catalog Stats
   const totalAvailable = useMemo(() => {
@@ -660,6 +562,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
   const clearCatalogFilters = () => {
     setSelectedCategory('Όλα');
     setSelectedCollection('');
+    setSelectedColor('');
+    setMaximumPrice('');
     setSearchQuery('');
     setAvailableOnly(false);
     setCollectionShortcut(null);
@@ -709,13 +613,22 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
             </label>
           </>
         )}
-        <details className="gallery-filters">
+        <details className="gallery-filters" open={filtersOpen} onToggle={event => setFiltersOpen(event.currentTarget.open)}>
           <summary>{t("Φίλτρα και αναζήτηση", "Filters and search")}</summary>
           <FilterBar label={t("Φίλτρα Shop", "Shop filters")} search={searchQuery} onSearch={setSearchQuery}
           placeholder={t("Όνομα, συλλογή, υλικό ή χρώμα", "Name, collection, material or color")}
           categories={visibleCategories.map(category => ({ id: category, label: localizedTerm(category, locale) }))}
           selectedCategory={selectedCategory} onCategory={setSelectedCategory}
           actions={<>
+            {colors.length > 0 && <label className="catalog-sort"><span>{t('Χρώμα', 'Colour')}</span>
+              <select value={selectedColor} onChange={event => setSelectedColor(event.target.value)}>
+                <option value="">{t('Όλα τα χρώματα', 'All colours')}</option>
+                {colors.map(color => <option key={color} value={color}>{localizedTerm(color, locale)}</option>)}
+              </select>
+            </label>}
+            <label className="catalog-sort"><span>{t('Έως (€)', 'Up to (€)')}</span>
+              <input type="text" inputMode="decimal" value={maximumPrice} onChange={event => setMaximumPrice(event.target.value)} className="w-20 bg-transparent" />
+            </label>
             <button
               onClick={() => setShowFavoritesOnly(!showFavoritesOnly)}
               aria-pressed={showFavoritesOnly} type="button"
@@ -758,7 +671,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
         {/* Catalog Results Header */}
         <div className="gallery-results flex items-center justify-between text-xs font-bold text-stone-500 px-1">
           <span aria-live="polite">{catalogOffline || isCatalogLoading ? '' : t(`${filteredItems.length} δημιουργίες βρέθηκαν`, `${filteredItems.length} ${filteredItems.length === 1 ? 'product' : 'products'} found`)}</span>
-          {(selectedCategory !== 'Όλα' || selectedCollection || searchQuery || availableOnly || collectionShortcut || showFavoritesOnly) && (
+          {(selectedCategory !== 'Όλα' || selectedCollection || selectedColor || maximumPrice || searchQuery || availableOnly || collectionShortcut || showFavoritesOnly) && (
             <button
               onClick={clearCatalogFilters}
               className="text-stone-800 hover:underline font-bold"
@@ -768,7 +681,16 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
 
         {/* Products Grid */}
         {isCatalogLoading ? (
-          <div role="status" className="py-24 text-center bg-white border border-stone-200/90 rounded-2xl p-8 text-sm text-stone-500">{t("Φόρτωση καταλόγου…", "Loading catalog…")}</div>
+          <div role="status" aria-busy="true">
+            <p className="sr-only">{t("Φόρτωση καταλόγου…", "Loading catalog…")}</p>
+            <div aria-hidden="true" className="studio-product-grid grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4" data-density={shopSettings.catalogDensity}>
+              {Array.from({ length: 8 }, (_, index) => <div key={index} className="space-y-3 pb-6 motion-safe:animate-pulse">
+                <div className="aspect-square rounded-xl bg-stone-100" />
+                <div className="h-4 w-4/5 rounded bg-stone-100" />
+                <div className="h-4 w-1/3 rounded bg-stone-100" />
+              </div>)}
+            </div>
+          </div>
         ) : catalogOffline ? (
           <div className="rounded-2xl border border-stone-200 bg-white px-5 py-10 text-center">
             <p role="status" className="text-sm text-stone-800">{t("Η συλλογή δεν είναι προσωρινά διαθέσιμη.", "The collection is temporarily unavailable.")}</p>
@@ -816,7 +738,6 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
               const hasVideo = mediaList.some((m) => m.type === 'video');
 
               const likesCount = getItemLikes(item);
-              const viewsCount = getItemViews(item);
 
               return (
                 <ContentCard
@@ -828,12 +749,12 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                   className="border-stone-200/80 hover:border-stone-400/80"
                 >
                   {/* Media Container (Clean 4:5 Luxury Jewelry Aspect) */}
-                  <div className="relative aspect-[3/4] overflow-hidden bg-stone-100">
+                  <div className="catalog-product-media relative aspect-[3/4] overflow-hidden bg-stone-100">
                     {activeCardMedia.type === 'video' ? (
                       <ShopCardVideo
                         url={activeCardMedia.url}
                         poster={mediaList.find(media => media.type === 'image')?.url}
-                        className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${
+                        className={`w-full h-full object-contain p-1 transition-transform duration-500 group-hover:scale-[1.02] ${
                           isSold ? 'grayscale-[15%] opacity-90' : ''
                         }`}
                       />
@@ -841,9 +762,9 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                       <img
                         src={activeCardMedia.url}
                         {...catalogImagePreview(activeCardMedia.url, '(max-width: 355px) calc(100vw - 2rem), (max-width: 767px) calc(50vw - 1.5rem), (max-width: 1279px) 30vw, 22vw')}
-                        alt={localizedName(item, locale) || t("Κόσμημα Aram Creations", "Aram Creations jewelry")}
+                        alt={activeCardMedia.url === '/logo.svg' ? t("Δεν υπάρχει φωτογραφία", "No photo available") : localizedName(item, locale) || t("Κόσμημα Aram Creations", "Aram Creations jewelry")}
                         referrerPolicy="no-referrer"
-                        className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${
+                        className={`w-full h-full object-contain p-1 transition-transform duration-500 group-hover:scale-[1.02] ${
                           isSold ? 'grayscale-[15%] opacity-90' : ''
                         }`}
                         loading="lazy"
@@ -923,16 +844,12 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                         <span className="catalog-card-category">
                           {localizedTerm(item.category || item.collection || '', locale) || t("Κόσμημα", "Jewelry")}
                         </span>
-                        <div className="catalog-card-counts flex items-center gap-2.5 text-[11px] font-medium">
-                          <span className="flex items-center gap-1" title={t(`${viewsCount} προβολές`, `${viewsCount} views`)}>
-                            <Eye className="w-3 h-3 text-stone-400" />
-                            <span>{viewsCount}</span>
-                          </span>
+                        {likesCount >= 10 && <div className="catalog-card-counts flex items-center gap-2.5 text-[11px] font-medium">
                           <span className="flex items-center gap-1" title={t(`${likesCount} αγαπημένα`, `${likesCount} favorites`)}>
                             <Heart className={`w-3 h-3 ${isFav ? 'fill-rose-500 text-rose-500' : 'text-stone-400'}`} />
                             <span>{likesCount}</span>
                           </span>
-                        </div>
+                        </div>}
                       </div>
 
                       {/* Clean Product Title */}
@@ -950,24 +867,24 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                     {/* Footer: Price & Subtle Actions */}
                     <div className="catalog-card-footer">
                       <div className="flex items-baseline gap-1.5 flex-wrap">
-                        {discount !== null ? (
+                        {isSold ? null : discount !== null ? (
                           <>
                             <span className="text-base font-bold text-stone-900 tracking-tight" style={{ fontFamily: 'inherit' }}>
-                              {hasShopPrice(item.price) ? `${formatMoney(item.price)}€` : '-'}
+                              {hasShopPrice(item.price) ? formatEuro(item.price, locale) : '-'}
                             </span>
                             <span className="text-xs font-medium text-stone-600 line-through">
-                              {formatMoney(item.originalPrice)}€
+                              {formatEuro(item.originalPrice, locale)}
                             </span>
                           </>
                         ) : (
                           <span className="text-base font-semibold text-stone-900 tracking-tight" style={{ fontFamily: 'inherit' }}>
-                            {hasShopPrice(item.price) ? `${formatMoney(item.price)}€` : '-'}
+                            {hasShopPrice(item.price) ? formatEuro(item.price, locale) : '-'}
                           </span>
                         )}
                       </div>
 
                       <div className="catalog-card-actions">
-                        <button
+                        {!isSold && <button
                           disabled={!canPurchase}
                           onClick={(e) => handleAdd(item, e)}
                           className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
@@ -986,11 +903,11 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                           ) : (
                             <>
                               <ShoppingBag className="w-3.5 h-3.5" />
-                              <span>{!isAvailable ? (isSold ? t("Πουλήθηκε", "Sold") : t("Μη διαθέσιμο", "Unavailable")) : !canPurchase ? t("Τιμή μη διαθέσιμη", "Price unavailable") : t("Καλάθι", "Bag")}</span>
+                              <span>{!isAvailable ? (isSold ? t("Πουλήθηκε", "Sold") : t("Μη διαθέσιμο", "Unavailable")) : !canPurchase ? t("Τιμή μη διαθέσιμη", "Price unavailable") : t("Καλάθι", "Add to bag")}</span>
                             </>
                           )}
-                        </button>
-                        {vintedLink && (
+                        </button>}
+                        {vintedLink && !isSold && (
                           <a
                             href={vintedLink}
                             target="_blank"
@@ -1029,7 +946,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
       {selectedItem && (
         <DetailView
           title={t('Λεπτομέρειες', 'Details') + ': ' + (localizedName(selectedItem, locale) || t('Κόσμημα', 'Jewelry'))}
-          onClose={() => setSelectedItem(null)}
+          onClose={closeProductDetail}
           onPrevious={hasPrevModalItem ? handlePrevModalItem : undefined}
           onNext={hasNextModalItem ? handleNextModalItem : undefined}
           previousLabel={t("Προηγούμενο κόσμημα", "Previous product")}
@@ -1057,14 +974,6 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
 
                   {/* Likes & Views Metrics Display - Clean Non-breaking Pill */}
                   <div className="flex items-center gap-2.5 text-xs font-semibold text-stone-600 bg-stone-100/90 border border-stone-200/90 px-3 py-1 rounded-full shrink-0 whitespace-nowrap shadow-xs">
-                    <span className="flex items-center gap-1 text-stone-600" title={t(`${getItemViews(selectedItem)} προβολές`, `${getItemViews(selectedItem)} views`)}>
-                      <Eye className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                      <span>{getItemViews(selectedItem)}</span>
-                      <span className="text-[11px] font-normal text-stone-500 hidden sm:inline">
-                        {getItemViews(selectedItem) === 1 ? t("προβολή", "view") : t("προβολές", "views")}
-                      </span>
-                    </span>
-                    <span className="text-stone-300">·</span>
                     <button
                       onClick={(e) => toggleFavorite(selectedItem.id, e)}
                       aria-label={favoriteIds.includes(selectedItem.id) ? t("Αφαίρεση από τα αγαπημένα", "Remove from favorites") : t("Προσθήκη στα αγαπημένα", "Add to favorites")}
@@ -1079,7 +988,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                           favoriteIds.includes(selectedItem.id) ? 'fill-rose-500 text-rose-500' : 'text-stone-400'
                         }`}
                       />
-                      <span>{getItemLikes(selectedItem)}</span>
+                      {getItemLikes(selectedItem) >= 10 && <span>{getItemLikes(selectedItem)}</span>}
                     </button>
                   </div>
                 </div>
@@ -1090,13 +999,13 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                     <span lang={publicTextLanguage(localizedName(selectedItem, locale), locale)}>{localizedName(selectedItem, locale)}</span>
                   </h2>
                   <div className="mt-2 flex items-baseline gap-3 flex-wrap">
-                    <span className="text-lg sm:text-2xl font-semibold text-stone-900">
-                      {hasShopPrice(selectedItem.price) ? `${formatMoney(selectedItem.price)}€` : '-'}
-                    </span>
-                    {selectedDiscount !== null && (
+                    {!isSoldItem(selectedItem) && <span className="text-lg sm:text-2xl font-semibold text-stone-900">
+                      {hasShopPrice(selectedItem.price) ? formatEuro(selectedItem.price, locale) : '-'}
+                    </span>}
+                    {!isSoldItem(selectedItem) && selectedDiscount !== null && (
                       <>
-                        <span className="text-lg text-stone-400 line-through font-medium">
-                          {formatMoney(selectedItem.originalPrice)}€
+                        <span className="text-lg text-stone-600 line-through font-medium">
+                          {formatEuro(selectedItem.originalPrice, locale)}
                         </span>
                         <span className="text-xs font-black px-2 py-0.5 rounded-full bg-rose-600 text-white shadow-xs">
                           -{selectedDiscount}%
@@ -1122,7 +1031,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                 </div>
 
                 {/* Description */}
-                {localizedDescription(selectedItem, locale) && (
+                {localizedDescription(selectedItem, locale) && catalogLabelKey(localizedDescription(selectedItem, locale)) !== catalogLabelKey(localizedName(selectedItem, locale)) && (
                   <p className="text-xs sm:text-sm text-stone-600 leading-relaxed font-sans whitespace-pre-wrap pt-2">
                     <span lang={publicTextLanguage(localizedDescription(selectedItem, locale), locale)}>{localizedDescription(selectedItem, locale)}</span>
                   </p>
@@ -1148,12 +1057,12 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                 {/* Colors */}
                 {selectedItem.colors && selectedItem.colors.length > 0 && (
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 block mb-1.5">{t("Χρώματα", "Colors")}</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-stone-600 block mb-1.5">{t("Χρώματα", "Colors")}</span>
                     <div className="flex flex-wrap gap-1.5">
                       {uniqueCatalogLabels(selectedItem.colors, colorKey).map((col, i) => (
                         <span
                           key={i}
-                          className="bg-white border border-stone-200 text-stone-800 text-xs px-2.5 py-1 rounded-lg font-medium"
+                          className="text-stone-800 text-xs py-1 pr-3 font-medium"
                         >
                           <span className="inline-block w-2.5 h-2.5 rounded-full mr-1.5 border border-stone-200 align-middle" style={{ backgroundColor: catalogColorSwatch(col, shopSettings.colorPalette) }} aria-hidden="true" />
                           {localizedTerm(col, locale)}
@@ -1206,12 +1115,12 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                       ? localizedTerm(inventoryLabel(selectedItem), locale)
                       : !isOrderableForSale(selectedItem)
                       ? t("Τιμή μη διαθέσιμη", "Price unavailable")
-                      : t("Προσθήκη στην Τσάντα Αγορών", "Add to bag")}
+                      : t("Προσθήκη στο καλάθι", "Add to bag")}
                   </span>
                 </button>
 
                 {/* Vinted and External Purchase Links */}
-                {(selectedItem.purchaseLinks || []).map((link, idx) => {
+                {!isSoldItem(selectedItem) && (selectedItem.purchaseLinks || []).map((link, idx) => {
                   const href = publicMarketplaceLink(link.url, locale, window.location.origin);
                   return href && (
                   <a
@@ -1226,7 +1135,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                   </a>
                   );
                 })}
-                {(selectedItem.postedPlatforms || []).filter(link => link.showInShop === true).map((link, idx) => {
+                {!isSoldItem(selectedItem) && (selectedItem.postedPlatforms || []).filter(link => link.showInShop === true).map((link, idx) => {
                   const href = publicMarketplaceLink(link.url, locale, window.location.origin);
                   if (!href || (selectedItem.purchaseLinks || []).some(purchase => publicMarketplaceLink(purchase.url, locale, window.location.origin) === href)) return null;
                   return (

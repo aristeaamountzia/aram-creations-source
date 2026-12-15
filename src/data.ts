@@ -1,4 +1,4 @@
-import { CategoryInfo, ArtItem, JewelryProduct } from './types';
+import { CategoryInfo, ArtItem } from './types';
 import { WIX_MIGRATED_ART_ITEMS } from './wix_migrated_items';
 
 export const CATEGORIES: CategoryInfo[] = [
@@ -91,101 +91,6 @@ export const CATEGORIES: CategoryInfo[] = [
     description: 'Κάτοψη Εαυτού (Γλυπτικός λαβύρινθος), Ημέρες Πανδημίας (Stop-motion installation), Παράξενη Φύση (E-waste εγκατάσταση).',
     itemCount: 3,
     coverImage: 'https://static.wixstatic.com/media/a497a5_66537e431cd6418aa7fbcdb8737ec9a0~mv2.png'
-  }
-];
-
-export const JEWELRY_CATALOG: JewelryProduct[] = [
-  {
-    id: 'jw-01',
-    title: 'Aura Torc Minimalist Choker',
-    subtitle: 'Hand-hammered sterling silver 925 neckpiece',
-    price: 135,
-    originalPrice: 155,
-    materials: ['Sterling Silver 925', 'Satin Brushed Finish'],
-    description: 'Ευέλικτο περιλαίμιο με ανοιχτό τελείωμα. Σμιλεμένο στο χέρι με ήπιες κρούσεις σφυριού που δημιουργούν φυσική διάθλαση του φωτός.',
-    images: [
-      'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?q=80&w=1000&auto=format&fit=crop',
-      'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=1000&auto=format&fit=crop'
-    ],
-    inStock: true,
-    stockCount: 3,
-    badge: 'Signature Piece',
-    vintedSynced: true,
-    vintedUrl: 'https://www.vinted.gr/member/231329281',
-    weight: '24g',
-    edition: 'Limited Handmade Batch'
-  },
-  {
-    id: 'jw-02',
-    title: 'Sculpted Signet Monolith Ring',
-    subtitle: 'Solid cast silver with raw textured plateau',
-    price: 88,
-    materials: ['Recycled Silver 925', 'Oxidized Patina Details'],
-    description: 'Δαχτυλίδι με έντονο όγκο και αρχιτεκτονική γεωμετρία. Φινίρισμα με μερική οξείδωση για βάθος και κοντράστ.',
-    images: [
-      'https://images.unsplash.com/photo-1605100804763-247f67b3557e?q=80&w=1000&auto=format&fit=crop',
-      'https://images.unsplash.com/photo-1603561591411-07134e71a2a9?q=80&w=1000&auto=format&fit=crop'
-    ],
-    inStock: true,
-    stockCount: 5,
-    vintedSynced: true,
-    vintedUrl: 'https://www.vinted.gr/member/231329281',
-    weight: '14g',
-    edition: 'Made to Size'
-  },
-  {
-    id: 'jw-03',
-    title: 'Drop Silhouette Kinetic Earrings',
-    subtitle: 'Organic gold-vermeil articulated drops',
-    price: 95,
-    materials: ['18k Gold Plated Brass', 'Silver Ear Posts'],
-    description: 'Σκουλαρίκια με ελεύθερη κίνηση εμπνευσμένα από τη ροή του υγρού μετάλλου. Ελαφριά και άνετα για καθημερινή χρήση.',
-    images: [
-      'https://images.unsplash.com/photo-1630019852942-f89202989a59?q=80&w=1000&auto=format&fit=crop'
-    ],
-    inStock: true,
-    stockCount: 2,
-    badge: 'Popular',
-    vintedSynced: true,
-    vintedUrl: 'https://www.vinted.gr/member/231329281',
-    weight: '8g/pair',
-    edition: 'Ready to Ship'
-  },
-  {
-    id: 'jw-04',
-    title: 'Brutalist Link Chain Bracelet',
-    subtitle: 'Custom formed irregular links with secure hook',
-    price: 110,
-    materials: ['Solid Brass & Micro-Silver Dipped'],
-    description: 'Βραχιόλι με χειροποίητους κρίκους, καθένας ελαφρώς διαφορετικός από τον άλλον. Βιομηχανική κομψότητα και διαχρονικός χαρακτήρας.',
-    images: [
-      'https://images.unsplash.com/photo-1611591475155-426477484d26?q=80&w=1000&auto=format&fit=crop'
-    ],
-    inStock: true,
-    stockCount: 4,
-    vintedSynced: true,
-    vintedUrl: 'https://www.vinted.gr/member/231329281',
-    weight: '32g',
-    edition: 'Small Batch'
-  },
-  {
-    id: 'jw-05',
-    title: 'Flower Earrings & Natural Bloom Drops',
-    subtitle: 'Χειροποίητα σκουλαρίκια με αληθινά άνθη & υγρό γυαλί',
-    price: 45,
-    materials: ['Αληθινά πέταλα λουλουδιών', 'Υγρό γυαλί', 'Ασήμι 925'],
-    description: 'Χειροποίητα κοσμήματα με αληθινά άνθη και ρητίνη.',
-    images: [
-      'https://static.wixstatic.com/media/a497a5_470534b859b94edd9791a95bdc3dbfea~mv2.jpg',
-      'https://static.wixstatic.com/media/a497a5_a2b9c8e3dce5421a93c225998463eba3~mv2.jpg'
-    ],
-    inStock: true,
-    stockCount: 6,
-    badge: 'Wix Signature Bloom',
-    vintedSynced: true,
-    vintedUrl: 'https://www.vinted.gr/member/231329281',
-    weight: '6g',
-    edition: 'JamJar & Vinted Batch'
   }
 ];
 

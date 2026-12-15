@@ -53,3 +53,9 @@ export function formatMoney(value: unknown): string {
   const cents = moneyToCents(value);
   return Number.isFinite(cents) ? moneyFromCents(cents).toFixed(2) : '0.00';
 }
+
+/** Use the site's locale convention while retaining checkout's cent rounding. */
+export function formatEuro(value: unknown, locale: 'el' | 'en'): string {
+  const amount = formatMoney(value);
+  return locale === 'el' ? `${amount.replace('.', ',')} €` : `€${amount}`;
+}

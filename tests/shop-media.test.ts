@@ -6,6 +6,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MediaGallery } from '../src/components/content/MediaGallery';
 import { PublicLanguage } from '../src/lib/use-public-language';
 
+test('a product without public media uses the brand placeholder', () => {
+  assert.deepEqual(getItemMediaList({ id: 'without-media', price: 10 }), [
+    { url: '/logo.svg', type: 'image' },
+  ]);
+});
+
 test('a video-first Shop listing preserves its photos as images', () => {
   const result = getItemMediaList({
     id: 'mixed-media',
