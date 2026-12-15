@@ -24,16 +24,17 @@ function validPrice(item: { price?: unknown }) {
   return validShopPrice(item.price);
 }
 
+export function compareShopPurchasePriority<T extends { price?: unknown; status?: string; stock?: number | string | null; stockCount?: number | string | null }>(a: T, b: T) {
+  return Number(isOrderableForSale(b)) - Number(isOrderableForSale(a)) || compareSoldLast(a, b);
+}
+
 export function compareShopPrice<T extends { price?: unknown; status?: string; stock?: number | string | null; stockCount?: number | string | null }>(
   a: T,
   b: T,
   direction: ShopPriceDirection,
 ) {
-  const purchaseOrder = Number(isOrderableForSale(b)) - Number(isOrderableForSale(a));
+  const purchaseOrder = compareShopPurchasePriority(a, b);
   if (purchaseOrder) return purchaseOrder;
-
-  const soldOrder = compareSoldLast(a, b);
-  if (soldOrder) return soldOrder;
 
   const priceA = validPrice(a);
   const priceB = validPrice(b);

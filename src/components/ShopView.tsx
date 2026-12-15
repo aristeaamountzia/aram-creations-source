@@ -6,8 +6,8 @@ import { PUBLIC_SHOP_LANDINGS, publicCollectionPath, storefrontLink } from '../l
 import { usePublicLanguage } from "../lib/use-public-language";
 import { CollectionHero } from './content/CollectionHero';
 import { ImageLightbox } from './ImageLightbox';
-import { compareSoldLast, inventoryLabel, isAvailableForSale, isOrderableForSale, isSoldItem } from '../lib/stock-edit';
-import { compareShopPrice, hasShopPrice, withinShopPriceLimit } from '../lib/shop-price-sort';
+import { inventoryLabel, isAvailableForSale, isOrderableForSale, isSoldItem } from '../lib/stock-edit';
+import { compareShopPrice, compareShopPurchasePriority, hasShopPrice, withinShopPriceLimit } from '../lib/shop-price-sort';
 import { discountPercentage, formatEuro } from '../lib/money';
 import { ContentCard } from './content/ContentCard';
 import { ShopCatalogGrid } from './ShopCatalogGrid';
@@ -482,7 +482,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
 
       return matchesCat && (!selectedCollection || catalogLabelKey(collection) === catalogLabelKey(selectedCollection)) && matchesSearch && matchesFav;
     }).sort((a, b) => {
-      const availabilityOrder = compareSoldLast(a, b);
+      const availabilityOrder = compareShopPurchasePriority(a, b);
       if (sortBy === 'price-asc') {
         return compareShopPrice(a, b, 'asc');
       }

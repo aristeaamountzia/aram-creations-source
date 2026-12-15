@@ -31,6 +31,7 @@ const terms: Record<string, string> = {
   'βότσαλα πάρου': 'Paros pebbles',
   'γκρι': 'Gray',
   'τυρκουάζ': 'Turquoise',
+  'τιρκουάζ': 'Turquoise',
   'χρωστικές αλκοόλης': 'Alcohol inks',
   'ατσάλι': 'Steel',
   'βαθύ μπλε': 'Deep blue',
@@ -73,10 +74,20 @@ interface PublicCopy {
   descriptionEn?: string;
 }
 
+// Translations are tied to the exact Greek source so a later catalog edit
+// cannot silently reuse wording for a different product.
+const verifiedProductTitles: Record<string, { original: string; english: string }> = {
+  'vinted-11134548062': { original: 'Κολιέ με αληθινή ορχιδέα και πέρλες', english: 'Necklace with real orchid and pearls' },
+  'vinted-11134633378': { original: 'Σκουλαρίκια με αληθινές ορχιδέες', english: 'Earrings with real orchids' },
+};
+
 export function englishProductName(item: PublicCopy): string | null {
   const original = item.name || item.title || '';
   const saved = products[item.id]?.title;
-  const translated = item.titleEn?.trim() || (saved?.[0] === textFingerprint(original) ? saved[1] : '');
+  const verified = verifiedProductTitles[item.id];
+  const provided = item.titleEn?.trim();
+  const translated = (provided && !isGreekText(provided) ? provided : '') || (saved?.[0] === textFingerprint(original) ? saved[1] : '')
+    || (verified && textFingerprint(verified.original) === textFingerprint(original) ? verified.english : '');
   if (translated && !isGreekText(translated)) return translated;
   return original && !isGreekText(original) ? original : null;
 }

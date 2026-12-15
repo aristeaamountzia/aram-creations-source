@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compareShopPrice, hasShopPrice, withinShopPriceLimit } from '../src/lib/shop-price-sort';
+import { compareShopPrice, compareShopPurchasePriority, hasShopPrice, withinShopPriceLimit } from '../src/lib/shop-price-sort';
+
+test('default, liked and viewed sorting can put purchasable products before unavailable and sold pieces', () => {
+  const items = [
+    { id: 'unavailable', status: 'Υπό κατασκευή', stock: 1, price: 0 },
+    { id: 'sold', status: 'Πουλήθηκε', stock: 0, price: 0 },
+    { id: 'available', status: 'Διαθέσιμο', stock: 1, price: 12 },
+  ];
+  assert.deepEqual([...items].sort(compareShopPurchasePriority).map(item => item.id), ['available', 'unavailable', 'sold']);
+});
 
 test('maximum price accepts both decimal conventions and excludes missing or invalid values', () => {
   assert.equal(withinShopPriceLimit(32.5, '32,50'), true);

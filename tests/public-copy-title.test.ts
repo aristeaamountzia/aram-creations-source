@@ -14,3 +14,12 @@ test('missing English title is flagged without presenting Greek as English', () 
 test('Portfolio exhibition availability is translated in English', () => {
   assert.equal(localizedTerm('Διαθέσιμο για Έκθεση', 'en'), 'Available for exhibition');
 });
+
+test('verified English titles apply only to their unchanged Greek product names', () => {
+  const necklace = { id: 'vinted-11134548062', name: 'Κολιέ με αληθινή ορχιδέα και πέρλες' };
+  const earrings = { id: 'vinted-11134633378', name: 'Σκουλαρίκια με αληθινές ορχιδέες' };
+  assert.equal(localizedName(necklace, 'en'), 'Necklace with real orchid and pearls');
+  assert.equal(localizedName({ ...necklace, titleEn: necklace.name }, 'en'), 'Necklace with real orchid and pearls');
+  assert.equal(localizedName(earrings, 'en'), 'Earrings with real orchids');
+  assert.equal(englishProductName({ ...necklace, name: 'Διαφορετικό κολιέ' }), null);
+});
