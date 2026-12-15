@@ -1,5 +1,5 @@
 import { matchesShopCollectionShortcut, publicMarketplaceLink, type ShopCollectionShortcut } from '../lib/shop-discovery';
-import { openProductHistory } from '../lib/shop-product-history';
+import { closeProductHistory, openProductHistory } from '../lib/shop-product-history';
 import { catalogColorSwatch, catalogLabelKey, colorKey, materialKey, uniqueCatalogLabels } from '../lib/catalog-labels';
 import { localizedName, localizedDescription, localizedTerm, publicTextLanguage } from '../lib/public-copy';
 import { PUBLIC_SHOP_LANDINGS, publicCollectionPath, storefrontLink } from '../lib/public-locale';
@@ -287,7 +287,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (isLightboxOpen) { setIsLightboxOpen(false); return; }
-        if (selectedItem) { setSelectedItem(null); return; }
+        if (selectedItem) { setSelectedItem(null); closeProductHistory(window.history); return; }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -376,7 +376,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
 
   const closeProductDetail = () => {
     setSelectedItem(null);
-    if (window.history.state?.aramProductModal) window.history.back();
+    closeProductHistory(window.history);
   };
 
   // Product SEO pages can add an available item directly to the bag. A stale
@@ -1101,7 +1101,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                   disabled={!isOrderableForSale(selectedItem)}
                   onClick={() => {
                     handleAdd(selectedItem);
-                    setSelectedItem(null);
+                    closeProductDetail();
                   }}
                   className={`w-full py-3.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md ${
                     !isOrderableForSale(selectedItem)

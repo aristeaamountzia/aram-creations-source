@@ -7,3 +7,7 @@ export function openProductHistory(history: Pick<History, 'state' | 'pushState' 
   if (history.state?.aramProductModal) history.replaceState(state, '', path);
   else history.pushState(state, '', path);
 }
+
+export function closeProductHistory(history: Pick<History, 'state' | 'back'>) {
+  if (history.state?.aramProductModal) history.back();
+}
