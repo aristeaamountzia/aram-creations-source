@@ -5,6 +5,8 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MediaGallery } from '../src/components/content/MediaGallery';
 import { PublicLanguage } from '../src/lib/use-public-language';
+import { portfolioMediaCaption } from '../src/lib/portfolio-media-copy';
+import { WIX_MIGRATED_ART_ITEMS } from '../src/wix_migrated_items';
 
 test('a product without public media uses the brand placeholder', () => {
   assert.deepEqual(getItemMediaList({ id: 'without-media', price: 10 }), [
@@ -71,4 +73,14 @@ test('known portfolio media captions use the selected language', () => {
     React.createElement(MediaGallery, { media: [{ url: '/photo.jpg', title: 'Λεπτομέρεια μοτίβου' }], activeIndex: 0, onActiveIndex: () => {}, title: 'Phone cases' })));
   assert.match(markup, /Pattern detail/);
   assert.doesNotMatch(markup, /Λεπτομέρεια μοτίβου/);
+});
+
+test('all Greek captions in the existing Portfolio seed have English translations', () => {
+  const captions = WIX_MIGRATED_ART_ITEMS.flatMap(item => (item.mediaList || []).map(media => media.title || ''))
+    .filter(caption => /\p{Script=Greek}/u.test(caption));
+  assert.ok(captions.length > 0);
+  for (const caption of captions) {
+    assert.doesNotMatch(portfolioMediaCaption(caption, 'en'), /\p{Script=Greek}/u, caption);
+    assert.equal(portfolioMediaCaption(caption, 'el'), caption);
+  }
 });

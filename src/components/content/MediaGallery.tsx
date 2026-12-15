@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Maximize2, Play } from 'lucide-react';
 import { VideoPlayer } from '../VideoPlayer';
 import { wixImagePreview } from '../../lib/wix-image-url';
 import { localizedTerm } from '../../lib/public-copy';
+import { portfolioMediaCaption } from '../../lib/portfolio-media-copy';
 
 export interface GalleryMedia {
   url: string;
@@ -29,7 +30,7 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
   const current = media[activeIndex] || media[0];
   const currentIndex = Math.max(0, media.indexOf(current));
   const isVideo = current?.type === 'video';
-  const caption = current?.title ? localizedTerm(current.title, locale) : '';
+  const caption = current?.title ? localizedTerm(portfolioMediaCaption(current.title, locale), locale) : '';
   const move = (direction: -1 | 1) => {
     if (media.length < 2) return;
     onActiveIndex((currentIndex + direction + media.length) % media.length);
