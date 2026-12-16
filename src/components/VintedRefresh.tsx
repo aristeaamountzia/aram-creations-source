@@ -11,6 +11,7 @@ type Row = {
   patch: any;
   notes: string[];
   error?: string;
+  errorStage?: 'check' | 'save';
   selected: boolean;
   result?: string;
   checkedAt?: string;
@@ -67,15 +68,18 @@ export function VintedRefresh({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open, busy, applying]);
-  async function inspect() {
-    const selected = candidates.slice(0, 50).map(item => structuredClone(item));
-    setRows([]);
+  async function inspect(retryFailed = false) {
+    const selected = (retryFailed ? rows.filter(row => row.errorStage === 'check').map(row => row.item) : candidates).slice(0, 50).map(item => structuredClone(item));
+    if (!selected.length) return;
+    if (!retryFailed) setRows([]);
     setOpen(true);
     setBusy(true);
     setCurrentProgress({ current: 0, total: selected.length });
     setProgress('Εκκίνηση ανάκτησης στοιχείων Vinted…');
     const controller = new AbortController();
     abort.current = controller;
+    let failedChecks = 0;
+    let completedChecks = 0;
     try {
       for (let i = 0; i < selected.length && !controller.signal.aborted; i++) {
         setCurrentProgress({ current: i + 1, total: selected.length });
@@ -97,9 +101,10 @@ export function VintedRefresh({
             throw new Error('Τα στοιχεία δεν αντιστοιχούν στο επιλεγμένο Vinted link.');
           }
           const update = vintedRefreshPatch(item, payload.item, pricing(payload.item.price));
+          completedChecks++;
           const hasAnyChange = Object.keys(update.patch).length > 0;
           setRows(prev => [
-            ...prev,
+            ...prev.filter(existing => existing.item.id !== item.id),
             {
               item,
               ...update,
@@ -129,7 +134,8 @@ export function VintedRefresh({
           ]);
         } catch (error: any) {
           if (controller.signal.aborted) break;
-          setRows(prev => [...prev, { item, patch: {}, notes: [], error: error.message, selected: false }]);
+          failedChecks++;
+          setRows(prev => [...prev.filter(existing => existing.item.id !== item.id), { item, patch: {}, notes: [], error: error.message, errorStage: 'check', selected: false }]);
         }
         if (i < selected.length - 1 && !controller.signal.aborted) {
           await new Promise(resolve => setTimeout(resolve, 1500));
@@ -137,7 +143,9 @@ export function VintedRefresh({
       }
       const complete = controller.signal.aborted
         ? 'Ο έλεγχος διακόπηκε από τον χρήστη. Δεν αποθηκεύτηκε καμία αλλαγή.'
-        : 'Ο έλεγχος ολοκληρώθηκε επιτυχώς! Επιλέξτε ποιες αλλαγές θέλετε να εφαρμοστούν.';
+        : failedChecks
+          ? `Ο έλεγχος ολοκληρώθηκε: ${completedChecks} επιτυχείς, ${failedChecks} απέτυχαν. Δείτε τα σφάλματα πριν αποθηκεύσετε.`
+          : `Ο έλεγχος ολοκληρώθηκε για ${completedChecks} προϊόντα. Επιλέξτε ποιες αλλαγές θέλετε να εφαρμοστούν.`;
       setProgress(complete);
       if (!controller.signal.aborted) notifyDone();
     } finally {
@@ -168,7 +176,7 @@ export function VintedRefresh({
       } catch (error: any) {
         failed++;
         setRows(prev =>
-          prev.map(r => (r.item.id === row.item.id ? { ...r, selected: false, error: error.message } : r))
+          prev.map(r => (r.item.id === row.item.id ? { ...r, selected: false, error: error.message, errorStage: 'save' } : r))
         );
       }
     }
@@ -210,7 +218,7 @@ export function VintedRefresh({
     <>
       <div className="inline-flex items-center gap-2">
         <button
-          onClick={inspect}
+          onClick={() => inspect()}
           disabled={!candidates.length || busy || applying}
           title="Επίλεξε προϊόντα με Vinted link. Έως 50 ανά έλεγχο."
           className="px-4 py-2 bg-amber-50 text-amber-800 border border-amber-200 rounded-lg text-xs font-bold disabled:opacity-50 hover:bg-amber-100 transition shadow-sm flex items-center gap-1.5"
@@ -620,7 +628,7 @@ export function VintedRefresh({
                     )}
 
                     {!Object.keys(row.patch).length && !row.error && (
-                      <p className="text-xs text-stone-400">Όλα τα στοιχεία είναι πλήρως συγχρονισμένα.</p>
+                      <p className="text-xs text-stone-500">Δεν βρέθηκαν αλλαγές στα στοιχεία που επιβεβαιώθηκαν.</p>
                     )}
 
                     {row.notes.map(note => (
@@ -633,11 +641,11 @@ export function VintedRefresh({
                       <div role="alert" className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 space-y-1">
                         <div className="font-bold flex items-center gap-1.5">
                           
-                          <span>Αποτυχία ελέγχου Vinted</span>
+                          <span>{row.errorStage === 'save' ? 'Πρόβλημα αποθήκευσης' : 'Αποτυχία ελέγχου Vinted'}</span>
                         </div>
                         <p>{row.error}</p>
                         <p className="text-[11px] text-stone-500 pt-1 border-t border-rose-100">
-                          Δεν πραγματοποιήθηκε καμία αλλαγή. Ελέγξτε αν ο σύνδεσμος του Vinted είναι ενεργός.
+                          {row.errorStage === 'save' ? 'Έλεγξε το μήνυμα και την καταχώρηση πριν προσπαθήσεις ξανά.' : 'Δεν πραγματοποιήθηκε καμία αλλαγή. Η αποτυχία ελέγχου δεν σημαίνει ότι το προϊόν έχει πωληθεί ή ότι ο σύνδεσμος είναι ανενεργός.'}
                         </p>
                       </div>
                     )}
@@ -664,6 +672,11 @@ export function VintedRefresh({
               </div>
 
               <div className="flex items-center gap-2">
+                {!busy && rows.some(row => row.errorStage === 'check') && (
+                  <button type="button" disabled={applying} onClick={() => inspect(true)} className="px-4 py-2.5 border border-rose-300 bg-white hover:bg-rose-50 rounded-xl text-xs font-bold text-rose-800 disabled:opacity-40">
+                    Επανάληψη μόνο αποτυχημένων ({rows.filter(row => row.errorStage === 'check').length})
+                  </button>
+                )}
                 {busy ? (
                   <button
                     type="button"

@@ -34,6 +34,7 @@ import {
   ShoppingBag,
   ExternalLink,
   Heart,
+  Eye,
   X,
   Check,
   Star
@@ -159,7 +160,7 @@ export function getItemLikes(item: JewelryItem): number {
 }
 
 export function getItemViews(item: JewelryItem): number {
-  return Number(item.views ?? item.viewCount ?? 0) || 0;
+  return Math.max(0, Number(item.views) || 0, Number(item.viewCount) || 0, Number(item.vintedViews) || 0);
 }
 
 const DeferredVintedReviewsSection: React.FC<{ theme?: import('../lib/design-studio').VisualTheme }> = ({ theme }) => {
@@ -279,7 +280,6 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
   const [selectedItem, setSelectedItem] = useState<JewelryItem | null>(null);
   const [activeMediaIndex, setActiveMediaIndex] = useState<number>(0);
   const [addedIds, setAddedIds] = useState<Record<string, boolean>>({});
-  const [cardActiveMediaIndex, setCardActiveMediaIndex] = useState<Record<string, number>>({});
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
   // Close modals on Escape key
@@ -732,9 +732,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
 
               // Media list & active media index on card
               const mediaList = getItemMediaList(item);
-              const currentCardMediaIdx = cardActiveMediaIndex[item.id] || 0;
-              const activeCardMedia = mediaList[currentCardMediaIdx] || mediaList[0];
-              const hasMultipleMedia = mediaList.length > 1;
+              const activeCardMedia = mediaList[0];
               const hasVideo = mediaList.some((m) => m.type === 'video');
 
               const likesCount = getItemLikes(item);
@@ -811,29 +809,6 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                       <Heart className={`w-3.5 h-3.5 ${isFav ? 'fill-rose-500 text-rose-500' : ''}`} />
                     </button>
 
-                    {/* Subtle Gallery Dots on Hover */}
-                    {hasMultipleMedia && (
-                      <div
-                        className="catalog-media-controls absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center z-10 bg-black/50 backdrop-blur-xs rounded-full opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {mediaList.map((_, dotIdx) => (
-                          <button
-                            key={dotIdx}
-                            type="button"
-                            onClick={() =>
-                              setCardActiveMediaIndex((prev) => ({
-                                ...prev,
-                                [item.id]: dotIdx
-                              }))
-                            }
-                            className="catalog-media-dot"
-                            aria-pressed={currentCardMediaIdx === dotIdx}
-                            aria-label={t(`Φωτογραφία ${dotIdx + 1}`, `Photo ${dotIdx + 1}`)}
-                          />
-                        ))}
-                      </div>
-                    )}
                   </div>
 
                   {/* Card Content Info (Clean MONÉ-style Layout) */}
@@ -844,12 +819,13 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                         <span className="catalog-card-category">
                           {localizedTerm(item.category || item.collection || '', locale) || t("Κόσμημα", "Jewelry")}
                         </span>
-                        {likesCount >= 10 && <div className="catalog-card-counts flex items-center gap-2.5 text-[11px] font-medium">
+                        <div className="catalog-card-counts flex items-center gap-2.5 text-[11px] font-medium">
                           <span className="flex items-center gap-1" title={t(`${likesCount} αγαπημένα`, `${likesCount} favorites`)}>
                             <Heart className={`w-3 h-3 ${isFav ? 'fill-rose-500 text-rose-500' : 'text-stone-400'}`} />
                             <span>{likesCount}</span>
                           </span>
-                        </div>}
+                          <span className="flex items-center gap-1" title={t(`${getItemViews(item)} προβολές`, `${getItemViews(item)} views`)} aria-label={t(`${getItemViews(item)} προβολές`, `${getItemViews(item)} views`)}><Eye className="w-3 h-3" aria-hidden="true" /><span>{getItemViews(item)}</span></span>
+                        </div>
                       </div>
 
                       {/* Clean Product Title */}

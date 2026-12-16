@@ -14,6 +14,7 @@ export function vintedRefreshPatch(current: any, row: any, pricing: any) {
   } else notes.push('Δεν βρέθηκε έγκυρη τιμή σε ευρώ· η τιμή μένει ίδια.');
   for (const [target, value] of Object.entries({ vintedFavorites: row.vintedFavorites, vintedViews: row.vintedViews })) {
     if (value !== null && value !== undefined && value !== '' && Number.isInteger(Number(value)) && Number(value) >= 0) patch[target] = Number(value);
+    else notes.push(target === 'vintedFavorites' ? 'Τα αγαπημένα Vinted δεν ήταν διαθέσιμα· ο προηγούμενος αριθμός διατηρείται.' : 'Οι προβολές Vinted δεν ήταν διαθέσιμες· ο προηγούμενος αριθμός διατηρείται.');
   }
   // Images are opt-in during refresh. Keep the existing curated gallery and append
   // only photos newly found on Vinted; a later Vinted photo must never erase a

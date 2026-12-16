@@ -253,7 +253,7 @@ body:has(.studio-shell [role="dialog"][aria-modal="true"]) #nl-badge-frame {
   .studio-shell .studio-product-grid { gap: .65rem; }
   .studio-product-grid .catalog-card { --tw-shadow: none; }
   .catalog-card-copy { padding: .6rem .5rem .7rem; }
-  .studio-product-grid .catalog-card-counts { display: none; }
+  .studio-product-grid .catalog-card-meta { flex-wrap: wrap; row-gap: .2rem; }
   .studio-product-grid .catalog-card-title, .portfolio-art-grid[data-layout="grid"] .catalog-card-subtitle {
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -347,6 +347,15 @@ body:has(.studio-shell [role="dialog"][aria-modal="true"]) #nl-badge-frame {
 .shop-catalog-toolbar .gallery-collection { margin: 0 0 0 auto; }
 .shop-catalog-toolbar .gallery-filters { margin: 0 !important; }
 .shop-catalog-toolbar .gallery-filters[open] { flex-basis: 100%; }
+.studio-shell[data-section="shop"] .shop-catalog-toolbar { gap: .45rem 1rem; padding: .8rem 0 1rem; }
+.studio-shell[data-section="shop"] .shop-quick-filters { gap: .35rem; }
+.studio-shell[data-section="shop"] .shop-quick-filter { border-radius: 6px; }
+.studio-shell[data-section="shop"] .catalog-categories { gap: 1.1rem; border: 0; padding: .2rem 0; }
+.studio-shell[data-section="shop"] .catalog-categories button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: .5rem .1rem; }
+.studio-shell[data-section="shop"] .catalog-controls .catalog-categories button[aria-pressed="true"] { background: transparent; color: var(--studio-ink); border-color: var(--studio-ink); }
+.studio-shell[data-section="shop"] .catalog-filter-actions { justify-content: flex-start; }
+.studio-shell[data-section="shop"] .catalog-sort { flex: 0 1 auto; }
+.studio-shell[data-section="shop"] #catalog-sort-note { display: none; }
 .portfolio-gallery .catalog-categories { flex-wrap: wrap; overflow: visible; border: 0; gap: .3rem 1.2rem; }
 .portfolio-gallery .catalog-categories button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: .45rem .1rem; }
 .portfolio-gallery .catalog-controls .catalog-categories button[aria-pressed="true"] { background: transparent; color: var(--studio-ink); border-color: var(--studio-ink); }

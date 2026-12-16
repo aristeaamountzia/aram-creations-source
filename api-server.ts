@@ -180,6 +180,9 @@ async function handleVintedLink(req: Request, res: Response) {
           },
         });
         upstreamStatus = response.status;
+        // A refusal or rate limit is not evidence that a listing is unavailable.
+        // Do not retry a different URL after the upstream has denied access.
+        if (response.status === 403 || response.status === 429) break;
         const finalUrl = new URL(response.url);
         const finalItemId = finalUrl.pathname.match(/^\/items\/(\d+)(?:-|\/|$)/i)?.[1];
         if (response.ok && validVintedHost(finalUrl.hostname) && finalItemId === vintedId) {
@@ -191,9 +194,16 @@ async function handleVintedLink(req: Request, res: Response) {
       }
     }
     if (!html) {
+      const error = upstreamStatus === 403
+        ? 'Το Vinted αρνήθηκε πρόσβαση από τον server (HTTP 403). Η αγγελία μπορεί να ανοίγει κανονικά στον browser σου.'
+        : upstreamStatus === 429
+          ? 'Το Vinted περιόρισε προσωρινά τα αιτήματα (HTTP 429). Περίμενε πριν δοκιμάσεις ξανά.'
+          : upstreamStatus === 404
+            ? 'Το Vinted επέστρεψε HTTP 404. Η αγγελία μπορεί να έχει αφαιρεθεί ή να μην είναι προσβάσιμη από τον server.'
+            : `Δεν ήταν δυνατός ο έλεγχος του Vinted (${upstreamStatus ? `HTTP ${upstreamStatus}` : 'σφάλμα δικτύου'}).`;
       return res.status(502).json({
         ok: false,
-        error: `Το Vinted δεν επέτρεψε ανάγνωση από τον server (HTTP ${upstreamStatus || 'network'}). Το link μπορεί να ανοίγει κανονικά στον browser σου. Δοκίμασε ξανά αργότερα ή καταχώρησε το προϊόν χειροκίνητα.`,
+        error,
       });
     }
 
@@ -293,7 +303,7 @@ async function handleVintedLink(req: Request, res: Response) {
                 if (/SoldOut|OutOfStock|Discontinued/i.test(offers.availability || '')) { availabilityKnown = true; availability = 'unavailable'; }
               }
 
-              if (Array.isArray(itemNode.interactionStatistic)) {
+              if (nodeItemId === vintedId && Array.isArray(itemNode.interactionStatistic)) {
                 for (const stat of itemNode.interactionStatistic) {
                   const count = parseNum(stat.userInteractionCount);
                   if (count !== null) {
@@ -349,6 +359,8 @@ async function handleVintedLink(req: Request, res: Response) {
             if (itemData.price?.amount && price === null) price = parseNum(itemData.price.amount);
             if (itemData.price?.amount && parseNum(itemData.price.amount) !== null) priceKnown = true;
             if (itemData.price?.currency_code) currency = itemData.price.currency_code;
+            if (itemData.favourite_count !== undefined && favoritesCount === null) favoritesCount = parseNum(itemData.favourite_count);
+            if (itemData.view_count !== undefined && viewsCount === null) viewsCount = parseNum(itemData.view_count);
             if (itemData.is_sold || itemData.status === "sold") isSold = true;
             if (itemData.is_reserved || itemData.status === "reserved") isReserved = true;
             if (itemData.is_sold === true || itemData.is_closed === true || itemData.is_reserved === true || ['sold', 'reserved', 'available'].includes(itemData.status) || (itemData.is_sold === false && itemData.is_closed === false && itemData.is_reserved === false)) {

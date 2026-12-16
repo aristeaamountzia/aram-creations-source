@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getItemMediaList } from '../src/components/ShopView';
+import { getItemMediaList, getItemViews } from '../src/components/ShopView';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MediaGallery } from '../src/components/content/MediaGallery';
 import { PublicLanguage } from '../src/lib/use-public-language';
 import { portfolioMediaCaption } from '../src/lib/portfolio-media-copy';
 import { WIX_MIGRATED_ART_ITEMS } from '../src/wix_migrated_items';
+
+test('Shop views include imported Vinted views without losing a higher Shop count', () => {
+  assert.equal(getItemViews({ id: 'item', views: 10, vintedViews: 23 }), 23);
+  assert.equal(getItemViews({ id: 'item', views: 30, vintedViews: 23 }), 30);
+});
 
 test('a product without public media uses the brand placeholder', () => {
   assert.deepEqual(getItemMediaList({ id: 'without-media', price: 10 }), [

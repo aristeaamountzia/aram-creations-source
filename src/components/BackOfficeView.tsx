@@ -1,6 +1,5 @@
 import { colorKey, materialKey, uniqueCatalogLabels } from '../lib/catalog-labels';
 import { englishProductName } from '../lib/public-copy';
-import { useTouchReorder } from '../lib/use-touch-reorder';
 import {
     IconPlus, IconSettings, IconTrash, IconEdit, IconEye, IconX, IconImage, IconGrid, IconList, IconBox,
     IconDownload, IconClone, IconBolt, IconUndo
@@ -50,10 +49,7 @@ interface BackOfficeViewProps {
 }
 
 export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
-    const touchReorder = useTouchReorder((from, to) => {
-        const target = jewelryList.find(item => item.id === to);
-        if (target) void handleProductDrop({ preventDefault() {}, dataTransfer: { getData: () => from } }, target);
-    });
+    const [mobileReorder, setMobileReorder] = useState(false);
     const [activeCollection, setActiveCollection] = useState<'jewelry' | 'portfolio' | 'orders'>('jewelry');
     const [firebaseReady, setFirebaseReady] = useState(false);
     const [authReady, setAuthReady] = useState(false);
@@ -508,6 +504,7 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
                 </div>
             ) : (
                 <>
+                    <button type="button" className="md:hidden min-h-11 px-4 mb-3 rounded-lg border border-stone-300 bg-white text-sm font-semibold" aria-pressed={mobileReorder} onClick={() => setMobileReorder(value => !value)}>{mobileReorder ? 'Ολοκλήρωση αλλαγής σειράς' : 'Αλλαγή σειράς προϊόντων'}</button>
                     {viewMode === 'grid' && (
                         <div ref={productGridRef} onPointerDown={handleLassoStart} className="relative grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 select-none p-3 sm:p-4 bg-stone-50/50 rounded-2xl border border-stone-200/60">
                             {lassoRect && <div aria-hidden="true" className="pointer-events-none fixed z-[9999] border-2 border-emerald-500 bg-emerald-400/20 rounded shadow-sm" style={{ left: `${lassoRect.left}px`, top: `${lassoRect.top}px`, width: `${lassoRect.width}px`, height: `${lassoRect.height}px` }} />}
@@ -519,16 +516,14 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
                                 <div
                                     key={item.id}
                                     data-product-id={item.id}
-                                    {...touchReorder(item.id)}
-                                    draggable
                                     onClick={(event) => handleProductSelectionClick(event, item.id)}
-                                    onDragStart={(event) => handleProductDragStart(event, item)}
+                                    onDragStart={(event) => { if (!(event.target as HTMLElement).closest('[data-reorder-handle]')) { event.preventDefault(); return; } handleProductDragStart(event, item); }}
                                     onDragOver={(event) => handleProductDragOver(event, item)}
                                     onDrop={(event) => handleProductDrop(event, item)}
                                     onDragEnd={handleProductDragEnd}
                                     className={`group bg-white border rounded-xl overflow-hidden shadow-sm flex flex-col hover:shadow-md transition relative cursor-grab active:cursor-grabbing ${selectedItemIds.includes(item.id) ? 'border-stone-900 ring-2 ring-stone-900/10' : 'border-stone-200'} ${dragOverProductId === item.id ? 'ring-2 ring-amber-400 border-amber-300 shadow-lg' : ''} ${draggedProductId === item.id || isBulkDragged ? 'opacity-60 scale-[0.99]' : ''} ${isSold ? 'opacity-80' : ''}`}
                                 >
-                                    <button type="button" data-reorder-handle style={{ touchAction: 'none' }} onClick={event => event.stopPropagation()} className="min-h-11 px-3 text-xs font-bold cursor-grab bg-stone-100" aria-label={`Μετακίνηση ${item.name}`}>⠿ Σύρε για αλλαγή σειράς</button>
+                                    <button type="button" draggable data-reorder-handle onClick={event => event.stopPropagation()} className="hidden md:block min-h-11 px-3 text-xs font-bold cursor-grab bg-stone-100" aria-label={`Μετακίνηση ${item.name}`}>⠿ Σύρε για αλλαγή σειράς</button>
                                     <div className="aspect-square bg-stone-100 flex items-center justify-center overflow-hidden relative">
                                         <label onClick={(e) => e.stopPropagation()} className="absolute top-2 left-2 z-10 bg-white/90 backdrop-blur-sm border border-stone-200 rounded-lg p-1 shadow-sm cursor-pointer">
                                             <input type="checkbox" className="w-4 h-4 rounded border-stone-300 accent-stone-900 cursor-pointer" checked={selectedItemIds.includes(item.id)} onClick={(event) => { event.stopPropagation(); selectItem(item.id, event.shiftKey); }} onChange={() => {}} />
@@ -546,7 +541,7 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
                                                 {item.mediaList.length} αρχεία
                                             </div>
                                         )}
-                                        <div className="absolute bottom-2 right-2 flex gap-1 z-10 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                                        <div className={`absolute bottom-2 right-2 gap-1 z-10 md:flex md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity ${mobileReorder ? 'flex' : 'hidden'}`}>
                                             <button type="button" onClick={(e) => { e.stopPropagation(); handleMoveShopOrder(item, 'up'); }} disabled={isShopOrderMoveDisabled(item, 'up')} className="bg-white/95 disabled:opacity-40 text-stone-700 text-xs font-black px-2 py-1 rounded shadow" title="Πιο πάνω στο Shop">↑</button>
                                             <button type="button" onClick={(e) => { e.stopPropagation(); handleMoveShopOrder(item, 'down'); }} disabled={isShopOrderMoveDisabled(item, 'down')} className="bg-white/95 disabled:opacity-40 text-stone-700 text-xs font-black px-2 py-1 rounded shadow" title="Πιο κάτω στο Shop">↓</button>
                                         </div>
@@ -570,6 +565,7 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
                                                 {inventoryLabel(item)}
                                             </span>
                                         </div>
+                                        <p className="text-xs text-stone-600 mb-2">Shop: ♥ {Math.max(0, Number(item.shopFavorites ?? item.likes ?? item.favorites ?? item.vintedFavorites ?? 0) || 0)} · προβολές {Math.max(0, Number(item.views) || 0, Number(item.viewCount) || 0, Number(item.vintedViews) || 0)}{item.vintedFavorites != null || item.vintedViews != null ? ` | Vinted: ♥ ${item.vintedFavorites ?? '—'} · προβολές ${item.vintedViews ?? '—'}` : ''}</p>
                                         <h3 className={`font-bold text-lg leading-tight mb-1 ${isSold ? 'text-stone-500 line-through' : 'text-stone-800'}`}>{item.name}</h3>
                                         {!englishProductName({ ...item, id: String(item.id || '') }) && <p className="text-xs font-semibold text-amber-800">Χρειάζεται αγγλικός τίτλος</p>}
                                         {!item.category?.trim() && <p className="text-xs font-semibold text-amber-800">Χρειάζεται κατηγορία</p>}
@@ -608,16 +604,14 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
                                 <div
                                     key={item.id}
                                     data-product-id={item.id}
-                                    {...touchReorder(item.id)}
-                                    draggable
                                     onClick={(event) => handleProductSelectionClick(event, item.id)}
-                                    onDragStart={(event) => handleProductDragStart(event, item)}
+                                    onDragStart={(event) => { if (!(event.target as HTMLElement).closest('[data-reorder-handle]')) { event.preventDefault(); return; } handleProductDragStart(event, item); }}
                                     onDragOver={(event) => handleProductDragOver(event, item)}
                                     onDrop={(event) => handleProductDrop(event, item)}
                                     onDragEnd={handleProductDragEnd}
                                     className={`flex flex-col md:flex-row items-start md:items-center p-3 bg-white border rounded-xl shadow-sm gap-4 transition hover:bg-stone-50 cursor-grab active:cursor-grabbing ${selectedItemIds.includes(item.id) ? 'border-stone-900 ring-2 ring-stone-900/10' : 'border-stone-200'} ${dragOverProductId === item.id ? 'ring-2 ring-amber-400 border-amber-300 shadow-lg' : ''} ${draggedProductId === item.id || isBulkDragged ? 'opacity-60 scale-[0.99]' : ''} ${isSold ? 'opacity-80' : ''}`}
                                 >
-                                    <button type="button" data-reorder-handle style={{ touchAction: 'none' }} onClick={event => event.stopPropagation()} className="min-h-11 px-3 text-xs font-bold cursor-grab bg-stone-100" aria-label={`Μετακίνηση ${item.name}`}>⠿ Σύρε για αλλαγή σειράς</button>
+                                    <button type="button" draggable data-reorder-handle onClick={event => event.stopPropagation()} className="hidden md:block min-h-11 px-3 text-xs font-bold cursor-grab bg-stone-100" aria-label={`Μετακίνηση ${item.name}`}>⠿ Σύρε για αλλαγή σειράς</button>
                                     <div className="hidden md:flex h-10 w-6 items-center justify-center text-stone-300 font-black select-none">::</div>
                                     <label onClick={(e) => e.stopPropagation()} className="flex items-center justify-center p-2 cursor-pointer">
                                         <input type="checkbox" className="w-4 h-4 rounded border-stone-300 accent-stone-900 cursor-pointer" checked={selectedItemIds.includes(item.id)} onClick={(event) => { event.stopPropagation(); selectItem(item.id, event.shiftKey); }} onChange={() => {}} />
@@ -636,6 +630,7 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
                                         <h3 className={`font-bold truncate ${isSold ? 'text-stone-500 line-through' : 'text-stone-800'}`}>{item.name}</h3>
                                         {!englishProductName({ ...item, id: String(item.id || '') }) && <p className="text-xs font-semibold text-amber-800">Χρειάζεται αγγλικός τίτλος</p>}
                                         {!item.category?.trim() && <p className="text-xs font-semibold text-amber-800">Χρειάζεται κατηγορία</p>}
+                                        <p className="text-xs text-stone-600 mt-1">Shop: ♥ {Math.max(0, Number(item.shopFavorites ?? item.likes ?? item.favorites ?? item.vintedFavorites ?? 0) || 0)} · προβολές {Math.max(0, Number(item.views) || 0, Number(item.viewCount) || 0, Number(item.vintedViews) || 0)}{item.vintedFavorites != null || item.vintedViews != null ? ` | Vinted: ♥ ${item.vintedFavorites ?? '—'} · προβολές ${item.vintedViews ?? '—'}` : ''}</p>
                                         <div className="flex items-center gap-2 mt-1">
                                             <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-wider ${getStatusColor(inventoryLabel(item))}`}>{inventoryLabel(item)}</span>
                                             <span className="text-xs font-bold text-stone-500 uppercase">{item.category}</span>
@@ -650,8 +645,8 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
                                         {item.price ? `${item.price}€` : '-'}
                                     </div>
                                     <div className="flex gap-1 mt-3 md:mt-0 w-full md:w-auto justify-end border-t border-stone-100 md:border-none pt-3 md:pt-0">
-                                        <button type="button" onClick={(e) => { e.stopPropagation(); handleMoveShopOrder(item, 'up'); }} disabled={isShopOrderMoveDisabled(item, 'up')} className="p-2 min-w-[32px] min-h-[32px] flex items-center justify-center text-amber-700 disabled:text-stone-300 hover:bg-amber-50 rounded-lg transition" title="Πιο πάνω στο Shop">↑</button>
-                                        <button type="button" onClick={(e) => { e.stopPropagation(); handleMoveShopOrder(item, 'down'); }} disabled={isShopOrderMoveDisabled(item, 'down')} className="p-2 min-w-[32px] min-h-[32px] flex items-center justify-center text-amber-700 disabled:text-stone-300 hover:bg-amber-50 rounded-lg transition" title="Πιο κάτω στο Shop">↓</button>
+                                        <button type="button" onClick={(e) => { e.stopPropagation(); handleMoveShopOrder(item, 'up'); }} disabled={isShopOrderMoveDisabled(item, 'up')} className={`${mobileReorder ? 'flex' : 'hidden'} md:flex p-2 min-w-[44px] min-h-[44px] items-center justify-center text-amber-700 disabled:text-stone-300 hover:bg-amber-50 rounded-lg transition`} aria-label="Πιο πάνω στο Shop" title="Πιο πάνω στο Shop">↑</button>
+                                        <button type="button" onClick={(e) => { e.stopPropagation(); handleMoveShopOrder(item, 'down'); }} disabled={isShopOrderMoveDisabled(item, 'down')} className={`${mobileReorder ? 'flex' : 'hidden'} md:flex p-2 min-w-[44px] min-h-[44px] items-center justify-center text-amber-700 disabled:text-stone-300 hover:bg-amber-50 rounded-lg transition`} aria-label="Πιο κάτω στο Shop" title="Πιο κάτω στο Shop">↓</button>
                                         {archiveView === 'active' && !isSold && (
                                             <button type="button" onClick={(e) => handleQuickSold(e, item)} className="p-2 min-w-[32px] min-h-[32px] flex items-center justify-center text-emerald-600 hover:bg-emerald-50 rounded-lg transition" title="Γρήγορη Πώληση"><IconBolt /></button>
                                         )}
