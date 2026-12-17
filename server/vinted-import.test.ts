@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findVintedImportDuplicate, vintedImportIdentityKeys } from '../src/lib/vinted-import';
+import { findVintedImportDuplicate, vintedImportIdentityKeys, vintedImportMetrics } from '../src/lib/vinted-import';
+
+test('import keeps listing counts and distinguishes zero from unavailable', () => {
+  assert.deepEqual(vintedImportMetrics({ vintedFavorites: 47, vintedViews: 201 }), { vintedFavorites: 47, vintedViews: 201 });
+  assert.deepEqual(vintedImportMetrics({ vintedFavorites: 0, vintedViews: null }), { vintedFavorites: 0, vintedViews: null });
+  assert.deepEqual(vintedImportMetrics({ favoritesCount: 9, viewCount: 0 }), { vintedFavorites: 9, vintedViews: 0 });
+});
 
 test('matches the same Vinted listing across slugs, query strings and legacy link fields', () => {
   const existing = {

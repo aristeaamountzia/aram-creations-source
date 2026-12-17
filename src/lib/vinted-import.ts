@@ -2,6 +2,19 @@ import { isVintedHost } from './vinted-url';
 
 type VintedImportLike = Record<string, any>;
 
+/** Preserve unknown counts as null; zero is meaningful only when supplied. */
+export function vintedImportMetrics(row: VintedImportLike) {
+  const count = (value: unknown) => {
+    if (value === null || value === undefined || value === '') return null;
+    const n = Number(value);
+    return Number.isSafeInteger(n) && n >= 0 ? n : null;
+  };
+  return {
+    vintedFavorites: count(row.vintedFavorites ?? row.favorites ?? row.favoritesCount),
+    vintedViews: count(row.vintedViews ?? row.views ?? row.viewCount),
+  };
+}
+
 export interface VintedDuplicateMatch {
   item: VintedImportLike;
   key: string;

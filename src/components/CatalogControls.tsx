@@ -14,10 +14,11 @@ export interface CatalogControlsProps {
   children?: React.ReactNode;
   accent?: string;
   compactCategories?: boolean;
+  hideSearch?: boolean;
 }
 
 /** The same layout and controls serve both public catalogs and their editors. */
-export function CatalogControls({ label, search, onSearch, placeholder, categories, selectedCategory, onCategory, actions, children, accent, compactCategories }: CatalogControlsProps) {
+export function CatalogControls({ label, search, onSearch, placeholder, categories, selectedCategory, onCategory, actions, children, accent, compactCategories, hideSearch }: CatalogControlsProps) {
   const { t } = usePublicLanguage();
   return <section aria-label={label} className="catalog-controls" style={accent ? { '--ui-accent': accent } as React.CSSProperties : undefined}>
     {categories.length > 0 && (
@@ -45,11 +46,11 @@ export function CatalogControls({ label, search, onSearch, placeholder, categori
       </div>
     )}
     <div className="catalog-filter-panel">
-      <div className="catalog-search">
+      {!hideSearch && <div className="catalog-search">
         <Search aria-hidden="true" />
         <input role="searchbox" aria-label={placeholder} type="text" value={search} onChange={event => onSearch(event.target.value)} placeholder={placeholder} />
         {search && <button type="button" aria-label={t("Καθαρισμός αναζήτησης", "Clear search")} onClick={() => onSearch('')}><X aria-hidden="true" /></button>}
-      </div>
+      </div>}
       <div className="catalog-filter-actions">{actions}</div>
     </div>
     {children}

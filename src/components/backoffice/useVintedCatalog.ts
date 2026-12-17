@@ -5,7 +5,7 @@ import { notifyOperationSuccess, notifyOperationError } from '../../lib/sound-no
 import { validateMediaFile, verifyStoredMedia } from '../../lib/media-validation';
 import { vintedSourceUrl } from '../../lib/vinted-refresh';
 import { calculateVintedAdjustedPrice, parseVintedMoney } from '../../lib/vinted-pricing';
-import { findVintedImportDuplicate } from '../../lib/vinted-import';
+import { findVintedImportDuplicate, vintedImportMetrics } from '../../lib/vinted-import';
 import { db } from '../../firebase';
 import { storage } from '../../firebase-storage';
 import { ref as firebaseRef, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
@@ -98,8 +98,7 @@ export function useVintedCatalog(dependencies: VintedCatalogDependencies) {
             price: normalizeVintedPrice(row.price),
             vintedBasePrice: normalizeVintedPrice(row.vintedBasePrice ?? row.price),
             vintedPricing: row.vintedPricing || null,
-            vintedFavorites: Number(row.vintedFavorites ?? row.favorites ?? row.favoritesCount ?? 0) || 0,
-            vintedViews: Number(row.vintedViews ?? row.views ?? row.viewCount ?? 0) || 0,
+            ...vintedImportMetrics(row),
             cost: 0,
             stock: normalizedStatus === 'Πουλήθηκε' ? 0 : Number(row.stock ?? 1),
             shopOrder: 0,
@@ -199,8 +198,6 @@ export function useVintedCatalog(dependencies: VintedCatalogDependencies) {
                         rounding: vintedPricingSettings.rounding,
                         parcelProfile: 'small_parcel_gr'
                     };
-                    item.vintedFavorites = Number(data.item?.favorites ?? data.item?.favoritesCount ?? 0) || 0;
-                    item.vintedViews = Number(data.item?.views ?? data.item?.viewCount ?? 0) || 0;
                     const duplicate = findVintedImportDuplicate(
                         item,
                         [...jewelryList, ...vintedImportItems, ...fetchedItems]

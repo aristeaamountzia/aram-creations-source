@@ -35,6 +35,7 @@ import {
   ExternalLink,
   Heart,
   Eye,
+  Search,
   X,
   Check,
   Star
@@ -218,13 +219,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
   const [sortBy, setSortBy] = useState<string>('featured');
   const [availableOnly, setAvailableOnly] = useState(false);
   const [collectionShortcut, setCollectionShortcut] = useState<ShopCollectionShortcut | null>(null);
-  const [filtersOpen, setFiltersOpen] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches);
-  useEffect(() => {
-    const media = window.matchMedia('(min-width: 768px)');
-    const update = () => setFiltersOpen(media.matches);
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, []);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [showFavoritesOnly, setShowFavoritesOnly] = useState<boolean>(false);
 
   useEffect(() => {
@@ -592,6 +587,10 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
         </div>
 
         <div className="shop-catalog-toolbar">
+        <nav className="shop-category-nav" aria-label={t('Κατηγορίες προϊόντων', 'Product categories')}>
+          {visibleCategories.map(category => <button key={category} type="button" aria-pressed={selectedCategory === category} onClick={() => setSelectedCategory(category)}>{localizedTerm(category, locale)}</button>)}
+        </nav>
+        <div className="shop-discovery-row">
         <div role="group" aria-label={t("Γρήγορα φίλτρα", "Quick filters")} className="shop-quick-filters">
           <button type="button" aria-pressed={availableOnly} className={shortcutClass(availableOnly)}
             onClick={() => setAvailableOnly(value => !value)}>{t("Διαθέσιμα", "Available")}</button>
@@ -600,26 +599,26 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
           <button type="button" aria-pressed={collectionShortcut === 'gifts'} className={shortcutClass(collectionShortcut === 'gifts')}
             onClick={() => setCollectionShortcut(value => value === 'gifts' ? null : 'gifts')}>{t("Δώρα", "Gifts")}</button>
         </div>
-
-        {collections.length > 0 && (
-          <>
-            <label className="gallery-collection catalog-sort">
-              <span>{t("Συλλογή", "Collection")}</span>
+        <div className="catalog-search shop-main-search">
+          <Search aria-hidden="true" />
+          <input role="searchbox" aria-label={t('Αναζήτηση προϊόντων', 'Search products')} placeholder={t('Αναζήτηση προϊόντων', 'Search products')} value={searchQuery} onChange={event => setSearchQuery(event.target.value)} />
+          {searchQuery && <button type="button" aria-label={t('Καθαρισμός αναζήτησης', 'Clear search')} onClick={() => setSearchQuery('')}><X aria-hidden="true" /></button>}
+        </div>
+        </div>
+        <details className="gallery-filters" open={filtersOpen} onToggle={event => setFiltersOpen(event.currentTarget.open)}>
+          <summary>{t("Περισσότερα φίλτρα και ταξινόμηση", "More filters and sorting")}{(selectedCollection || selectedColor || maximumPrice || showFavoritesOnly || sortBy !== 'featured') && <span className="shop-filter-active">{t('Ενεργά', 'Active')}</span>}</summary>
+          <FilterBar label={t("Φίλτρα Shop", "Shop filters")} search={searchQuery} onSearch={setSearchQuery}
+          placeholder={t("Όνομα, συλλογή, υλικό ή χρώμα", "Name, collection, material or color")}
+          categories={[]} hideSearch
+          selectedCategory={selectedCategory} onCategory={setSelectedCategory}
+          actions={<>
+            {collections.length > 0 && <label className="catalog-sort"><span>{t('Συλλογή', 'Collection')}</span>
               <select value={selectedCollection} onChange={event => setSelectedCollection(event.target.value)}>
-                <option value="">{t("Όλες οι συλλογές", "All collections")}</option>
+                <option value="">{t('Όλες οι συλλογές', 'All collections')}</option>
                 {selectedCollection && !collections.includes(selectedCollection) && <option value={selectedCollection}>{localizedTerm(selectedCollection, locale)}</option>}
                 {collections.map(collection => <option key={collection} value={collection}>{localizedTerm(collection, locale)}</option>)}
               </select>
-            </label>
-          </>
-        )}
-        <details className="gallery-filters" open={filtersOpen} onToggle={event => setFiltersOpen(event.currentTarget.open)}>
-          <summary>{t("Φίλτρα και αναζήτηση", "Filters and search")}</summary>
-          <FilterBar label={t("Φίλτρα Shop", "Shop filters")} search={searchQuery} onSearch={setSearchQuery}
-          placeholder={t("Όνομα, συλλογή, υλικό ή χρώμα", "Name, collection, material or color")}
-          categories={visibleCategories.map(category => ({ id: category, label: localizedTerm(category, locale) }))}
-          selectedCategory={selectedCategory} onCategory={setSelectedCategory}
-          actions={<>
+            </label>}
             {colors.length > 0 && <label className="catalog-sort"><span>{t('Χρώμα', 'Colour')}</span>
               <select value={selectedColor} onChange={event => setSelectedColor(event.target.value)}>
                 <option value="">{t('Όλα τα χρώματα', 'All colours')}</option>

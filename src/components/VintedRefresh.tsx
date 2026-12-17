@@ -440,7 +440,9 @@ export function VintedRefresh({
                               {row.item.status}
                             </span>
                           )}
-                          {hasChanges ? (
+                          {row.error ? (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200">{row.errorStage === 'save' ? 'Πρόβλημα αποθήκευσης' : 'Ο έλεγχος απέτυχε'}</span>
+                          ) : hasChanges ? (
                             <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
                               Εντοπίστηκαν αλλαγές
                             </span>

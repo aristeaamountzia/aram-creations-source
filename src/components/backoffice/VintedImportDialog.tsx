@@ -201,11 +201,11 @@ export function VintedImportDialog(props: VintedImportDialogProps) {
                                                         </label>
                                                         <label className="block">
                                                             <span className="block text-[11px] font-black uppercase tracking-wider text-stone-500 mb-1">Likes Vinted</span>
-                                                            <input type="number" min="0" step="1" value={item.vintedFavorites ?? 0} onChange={e => updateVintedPreviewItem(index, { vintedFavorites: Math.max(0, Number(e.target.value) || 0) })} className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-stone-50 outline-none focus:bg-white" />
+                                                            <input type="number" min="0" step="1" placeholder="Μη διαθέσιμο" value={item.vintedFavorites ?? ''} onChange={e => updateVintedPreviewItem(index, { vintedFavorites: e.target.value === '' ? null : Math.max(0, Number(e.target.value) || 0) })} className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-stone-50 outline-none focus:bg-white" />
                                                         </label>
                                                         <label className="block">
                                                             <span className="block text-[11px] font-black uppercase tracking-wider text-stone-500 mb-1">Views Vinted</span>
-                                                            <input type="number" min="0" step="1" value={item.vintedViews ?? 0} onChange={e => updateVintedPreviewItem(index, { vintedViews: Math.max(0, Number(e.target.value) || 0) })} className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-stone-50 outline-none focus:bg-white" />
+                                                            <input type="number" min="0" step="1" placeholder="Μη διαθέσιμο" value={item.vintedViews ?? ''} onChange={e => updateVintedPreviewItem(index, { vintedViews: e.target.value === '' ? null : Math.max(0, Number(e.target.value) || 0) })} className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-stone-50 outline-none focus:bg-white" />
                                                         </label>
                                                         <label className="block">
                                                             <span className="block text-[11px] font-black uppercase tracking-wider text-stone-500 mb-1">Κατηγορία</span>
