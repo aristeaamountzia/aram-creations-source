@@ -236,7 +236,9 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
     const actual = uniqueCatalogLabels(jewelryList.map(item => item.category));
     const keys = new Set(actual.map(catalogLabelKey));
     const ordered = shopSettings.categoryOrder.filter(label => keys.has(catalogLabelKey(label)));
-    return ['Όλα', ...uniqueCatalogLabels([...ordered, ...actual.sort((a, b) => a.localeCompare(b, 'el'))])];
+    const labels = uniqueCatalogLabels([...ordered, ...actual.sort((a, b) => a.localeCompare(b, 'el'))]);
+    const primary = ['κολιε', 'σκουλαρικια', 'σετ'];
+    return ['Όλα', ...labels.filter(label => primary.includes(catalogLabelKey(label))).sort((a, b) => primary.indexOf(catalogLabelKey(a)) - primary.indexOf(catalogLabelKey(b))), ...labels.filter(label => !primary.includes(catalogLabelKey(label)))];
   }, [jewelryList, shopSettings.categoryOrder]);
   const collections = useMemo(() => uniqueCatalogLabels(jewelryList.map(item => item.collection))
     .sort((a, b) => a.localeCompare(b, 'el')), [jewelryList]);
@@ -485,8 +487,6 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
         return compareShopPrice(a, b, 'desc');
       }
       if (availabilityOrder) return availabilityOrder;
-      if (sortBy === 'popular') return getItemLikes(b) - getItemLikes(a);
-      if (sortBy === 'views') return getItemViews(b) - getItemViews(a);
       return (Number(b.shopOrder) || 0) - (Number(a.shopOrder) || 0);
     });
   }, [jewelryList, selectedCategory, selectedCollection, selectedColor, maximumPrice, searchQuery, showFavoritesOnly, favoriteIds, availableOnly, collectionShortcut, sortBy, locale]);
@@ -583,12 +583,15 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
       <div id="shop-catalog" tabIndex={-1} className="public-catalog gallery-catalog max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="gallery-catalog-heading">
           <h2 className="catalog-heading">{t("Η συλλογή", "The collection")}</h2>
-          <a href="#customer-reviews" onClick={handleScrollToReviews} className="inline-flex items-center gap-1 text-sm underline underline-offset-4"><Star size={14} aria-hidden="true" />{t(" Αξιολογήσεις", " Reviews")}</a>
         </div>
 
         <div className="shop-catalog-toolbar">
         <nav className="shop-category-nav" aria-label={t('Κατηγορίες προϊόντων', 'Product categories')}>
-          {visibleCategories.map(category => <button key={category} type="button" aria-pressed={selectedCategory === category} onClick={() => setSelectedCategory(category)}>{localizedTerm(category, locale)}</button>)}
+          {visibleCategories.map((category, index) => <button key={category} className={index > 4 ? 'shop-category-extra shop-category-desktop-extra' : index > 1 ? 'shop-category-extra' : undefined} type="button" aria-pressed={selectedCategory === category} onClick={() => setSelectedCategory(category)}>{localizedTerm(category, locale)}</button>)}
+          {visibleCategories.length > 1 && <details className={`shop-category-more${visibleCategories.length <= 5 ? ' mobile-only' : ''}${visibleCategories.slice(5).includes(selectedCategory) ? ' is-selected-desktop' : ''}${selectedCategory !== 'Όλα' ? ' is-selected-mobile' : ''}`}>
+            <summary><span className="shop-category-summary-desktop">{visibleCategories.slice(5).includes(selectedCategory) ? localizedTerm(selectedCategory, locale) : t('Περισσότερα', 'More')}</span><span className="shop-category-summary-mobile">{t('Κατηγορίες', 'Categories')}</span></summary>
+            <div className="shop-category-menu">{visibleCategories.map((category, index) => <button key={category} className={index < 5 ? 'shop-category-mobile-only' : undefined} type="button" aria-pressed={selectedCategory === category} onClick={event => { setSelectedCategory(category); event.currentTarget.closest('details')?.removeAttribute('open'); }}>{localizedTerm(category, locale)}</button>)}</div>
+          </details>}
         </nav>
         <div className="shop-discovery-row">
         <div role="group" aria-label={t("Γρήγορα φίλτρα", "Quick filters")} className="shop-quick-filters">
@@ -597,16 +600,35 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
           <button type="button" aria-pressed={collectionShortcut === 'orchids'} className={shortcutClass(collectionShortcut === 'orchids')}
             onClick={() => setCollectionShortcut(value => value === 'orchids' ? null : 'orchids')}>{t("Ορχιδέες", "Orchids")}</button>
           <button type="button" aria-pressed={collectionShortcut === 'gifts'} className={shortcutClass(collectionShortcut === 'gifts')}
-            onClick={() => setCollectionShortcut(value => value === 'gifts' ? null : 'gifts')}>{t("Δώρα", "Gifts")}</button>
+            onClick={() => setCollectionShortcut(value => value === 'gifts' ? null : 'gifts')} aria-label={t("Δημιουργίες που αναφέρουν τη λέξη δώρο", "Products mentioning the word gift")} title={t("Δημιουργίες που αναφέρουν τη λέξη δώρο", "Products mentioning the word gift")}>{t("Δώρο", "Gift")}</button>
         </div>
         <div className="catalog-search shop-main-search">
           <Search aria-hidden="true" />
-          <input role="searchbox" aria-label={t('Αναζήτηση προϊόντων', 'Search products')} placeholder={t('Αναζήτηση προϊόντων', 'Search products')} value={searchQuery} onChange={event => setSearchQuery(event.target.value)} />
+          <input role="searchbox" aria-label={t('Αναζήτηση προϊόντων', 'Search products')} placeholder={t('Αναζήτηση', 'Search')} value={searchQuery} onChange={event => setSearchQuery(event.target.value)} />
           {searchQuery && <button type="button" aria-label={t('Καθαρισμός αναζήτησης', 'Clear search')} onClick={() => setSearchQuery('')}><X aria-hidden="true" /></button>}
         </div>
+            {/* Sort Select */}
+            <div className="catalog-sort flex max-w-full min-w-0 flex-wrap items-center gap-1.5 bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs text-stone-700">
+              <label htmlFor="catalog-sort-select" className="text-[11px] text-stone-500 uppercase font-bold cursor-pointer">{t("Ταξινόμηση:", "Sort:")}</label>
+              <select
+                id="catalog-sort-select"
+                aria-label={t("Ταξινόμηση δημιουργιών", "Sort products")}
+                aria-describedby="catalog-sort-note"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="min-w-0 max-w-full bg-transparent font-bold text-stone-800 focus:outline-none cursor-pointer text-xs"
+              >
+                <option value="featured">{t("Προτάσεις", "Featured")}</option>
+                <option value="price-asc">{t("Τιμή ↑", "Price ↑")}</option>
+                <option value="price-desc">{t("Τιμή ↓", "Price ↓")}</option>
+              </select>
+              <span id="catalog-sort-note" className="basis-full text-[10px] font-normal text-stone-500">
+                {sortBy === 'price-asc' || sortBy === 'price-desc' ? t("Πρώτα όσα μπορούν να αγοραστούν.", "Items you can buy appear first.") : t("Τα εξαντλημένα εμφανίζονται τελευταία.", "Sold items appear last.")}
+              </span>
+            </div>
         </div>
         <details className="gallery-filters" open={filtersOpen} onToggle={event => setFiltersOpen(event.currentTarget.open)}>
-          <summary>{t("Περισσότερα φίλτρα και ταξινόμηση", "More filters and sorting")}{(selectedCollection || selectedColor || maximumPrice || showFavoritesOnly || sortBy !== 'featured') && <span className="shop-filter-active">{t('Ενεργά', 'Active')}</span>}</summary>
+          <summary>{t("Φίλτρα", "Filters")}{(selectedCollection || selectedColor || maximumPrice || showFavoritesOnly) && <span className="shop-filter-active">{t('Ενεργά', 'Active')}</span>}</summary>
           <FilterBar label={t("Φίλτρα Shop", "Shop filters")} search={searchQuery} onSearch={setSearchQuery}
           placeholder={t("Όνομα, συλλογή, υλικό ή χρώμα", "Name, collection, material or color")}
           categories={[]} hideSearch
@@ -641,27 +663,6 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
               <span>{t("Αγαπημένα (", "Favorites (")}{favoriteIds.length})</span>
             </button>
 
-            {/* Sort Select */}
-            <div className="catalog-sort flex max-w-full min-w-0 flex-wrap items-center gap-1.5 bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs text-stone-700">
-              <label htmlFor="catalog-sort-select" className="text-[11px] text-stone-500 uppercase font-bold cursor-pointer">{t("Ταξινόμηση:", "Sort:")}</label>
-              <select
-                id="catalog-sort-select"
-                aria-label={t("Ταξινόμηση δημιουργιών", "Sort products")}
-                aria-describedby="catalog-sort-note"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="min-w-0 max-w-full bg-transparent font-bold text-stone-800 focus:outline-none cursor-pointer text-xs"
-              >
-                <option value="featured">{t("Προτεινόμενα", "Featured")}</option>
-                <option value="popular">{t("Πιο Δημοφιλή (Likes)", "Most liked")}</option>
-                <option value="views">{t("Περισσότερες Προβολές", "Most viewed")}</option>
-                <option value="price-asc">{t("Τιμή (Χαμηλή → Υψηλή)", "Price (low to high)")}</option>
-                <option value="price-desc">{t("Τιμή (Υψηλή → Χαμηλή)", "Price (high to low)")}</option>
-              </select>
-              <span id="catalog-sort-note" className="basis-full text-[10px] font-normal text-stone-500">
-                {sortBy === 'price-asc' || sortBy === 'price-desc' ? t("Πρώτα όσα μπορούν να αγοραστούν.", "Items you can buy appear first.") : t("Τα εξαντλημένα εμφανίζονται τελευταία.", "Sold items appear last.")}
-              </span>
-            </div>
           </>} />
         </details>
         </div>
@@ -669,7 +670,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
 
         {/* Catalog Results Header */}
         <div className="gallery-results flex items-center justify-between text-xs font-bold text-stone-500 px-1">
-          <span aria-live="polite">{catalogOffline || isCatalogLoading ? '' : t(`${filteredItems.length} δημιουργίες βρέθηκαν`, `${filteredItems.length} ${filteredItems.length === 1 ? 'product' : 'products'} found`)}</span>
+          <span aria-live="polite">{catalogOffline || isCatalogLoading ? '' : `${selectedCategory === 'Όλα' ? '' : `${localizedTerm(selectedCategory, locale)} · `}${t(`${filteredItems.length} δημιουργίες βρέθηκαν`, `${filteredItems.length} ${filteredItems.length === 1 ? 'product' : 'products'} found`)}`}</span>
           {(selectedCategory !== 'Όλα' || selectedCollection || selectedColor || maximumPrice || searchQuery || availableOnly || collectionShortcut || showFavoritesOnly) && (
             <button
               onClick={clearCatalogFilters}
@@ -1132,6 +1133,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
           onIndexChange={index => setActiveMediaIndex(zoomImages[index].mediaIndex)}
           onClose={() => setIsLightboxOpen(false)} />
       )}
+
+      <div className="px-4 pb-4 text-center"><a href="#customer-reviews" onClick={handleScrollToReviews} className="inline-flex items-center gap-1 text-sm underline underline-offset-4"><Star size={14} aria-hidden="true" />{t(" Αξιολογήσεις", " Reviews")}</a></div>
 
       {/* Official Customer Reviews & Social Proof */}
       <DeferredVintedReviewsSection
