@@ -269,7 +269,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
         <h2 className="catalog-heading">{t("Τα έργα", "Selected work")}</h2>
         <FilterBar label={t("Φίλτρα Portfolio", "Portfolio filters")} search={searchTerm} onSearch={setSearchTerm}
           placeholder={t("Αναζήτηση έργων", "Search works")} compactCategories
-          categories={[{ id: 'all', label: t("Όλες οι κατηγορίες", "All categories") }, ...artCategories.map(category => ({ id: category.id, label: localizedCategoryTitle(category, locale), count: items.filter(item => item.category === category.id).length }))]}
+          categories={[{ id: 'all', label: t("Όλες οι κατηγορίες", "All categories") }, ...artCategories.map(category => ({ id: category.id, label: localizedCategoryTitle(category, locale), count: catalogState === 'ready' ? items.filter(item => item.category === category.id).length : undefined }))]}
           selectedCategory={selectedCatId} onCategory={id => setSelectedCatId(id as CategoryId | 'all')}
           actions={<>
             <button type="button" aria-pressed={filterMode === 'favorites'} onClick={() => setFilterMode(filterMode === 'favorites' ? 'all' : 'favorites')}><Heart aria-hidden="true" />{t("Αγαπημένα (", "Favorites (")}{favorites.length})</button>

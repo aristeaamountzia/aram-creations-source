@@ -39,6 +39,11 @@ function xml(body: string) {
   return new Response(body, { headers: { ...headers, 'Content-Type': 'application/xml; charset=utf-8' } });
 }
 
+function missingPage(locale: 'el' | 'en') {
+  const en = locale === 'en';
+  return html(`<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${en ? 'Page not found' : 'Η σελίδα δεν βρέθηκε'} | Aram Creations</title></head><body><main><h1>${en ? 'Page not found' : 'Η σελίδα δεν βρέθηκε'}</h1><p>${en ? 'This page is unavailable.' : 'Αυτή η σελίδα δεν είναι διαθέσιμη.'}</p><a href="${en ? '/en/' : '/'}">${en ? 'Return to Shop' : 'Επιστροφή στο Shop'}</a></main></body></html>`, 404);
+}
+
 type PublicContentDatabase = ReturnType<typeof adminDatabase>['db'];
 
 async function readPublicCatalog(db: PublicContentDatabase) {
@@ -78,21 +83,21 @@ export function createPublicContentHandler(connect: () => { db: PublicContentDat
         return xml(buildPublicSitemap({ products, artworks }));
       }
 
+      const locale = route?.locale || (legacy?.get('locale') === 'en' || url.pathname.startsWith('/en/') ? 'en' : 'el');
       const id = route?.id || legacy?.get('id') || '';
-      if (!id || id.includes('/')) return html('Not found', 404);
-      const locale = route?.locale || (legacy?.get('locale') === 'en' ? 'en' : 'el');
+      if (!id || id.includes('/')) return missingPage(locale);
 
       if (resource === 'product' || resource === 'artwork') {
         const item = await readPublicItem(connect().db, resource, id);
-        if (!item || item.isDeleted || item.deletedAt) return html('Not found', 404);
+        if (!item || item.isDeleted || item.deletedAt) return missingPage(locale);
         return html(resource === 'product' ? renderPublicProduct(item, locale) : renderPublicArtwork(item, locale));
       }
       if (resource === 'collection' && isPublicCollectionSlug(id)) {
         const catalog = await readPublicCatalog(connect().db);
         const items = catalog.filter(item => !item.isDeleted && !item.deletedAt && matchesPublicSeoLanding(item, id));
-        return items.length ? html(renderPublicCollection(items, locale, id)) : html('Not found', 404);
+        return items.length ? html(renderPublicCollection(items, locale, id)) : missingPage(locale);
       }
-      return html('Not found', 404);
+      return missingPage(locale);
     } catch {
       // Never return an incomplete sitemap: a data read failure is an explicit 503.
       return new Response('Public content is temporarily unavailable.', {

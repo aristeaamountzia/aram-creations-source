@@ -111,7 +111,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
             <div className="space-y-5">
               <section className="space-y-2">
                 <h4 className="font-bold text-stone-900 uppercase tracking-wider text-[11px]">{t("1. Στοιχεία επικοινωνίας", "1. Contact details")}</h4>
-                <p>{t("Ο διαδικτυακός χώρος ", "The website ")}<strong>aram.creations</strong>{t(" είναι κατάστημα χειροποίητων κοσμημάτων. Η περιήγηση στον ιστότοπο και η υποβολή παραγγελίας συνεπάγεται την πλήρη αποδοχή των παρακάτω όρων.", " is an online shop for handmade jewelry. Browsing the site and placing an order constitutes acceptance of the terms below.")}</p>
+                <p>{t("Ο διαδικτυακός χώρος ", "The website ")}<strong>aramcreationsofficial.netlify.app</strong>{t(" είναι κατάστημα χειροποίητων κοσμημάτων. Η περιήγηση στον ιστότοπο και η υποβολή παραγγελίας συνεπάγεται την πλήρη αποδοχή των παρακάτω όρων.", " is an online shop for handmade jewelry. Browsing the site and placing an order constitutes acceptance of the terms below.")}</p>
               </section>
 
               <section className="space-y-2">
@@ -198,6 +198,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               <section className="space-y-2">
                 <h4 className="font-bold text-stone-900 uppercase tracking-wider text-[11px]">{t("1. Προετοιμασία & Αποστολή Δημιουργιών", "1. Preparing and shipping your order")}</h4>
                 <p>{t("Κάθε δημιουργία και αντικείμενο κατασκευάζεται και προετοιμάζεται με τη μέγιστη προσοχή και συσκευάζεται σε ασφαλή συσκευασία δώρου:", "Each piece is made and prepared with care, then packed securely in gift packaging.")}</p>
+                <p>{t("Τα ετοιμοπαράδοτα προϊόντα αποστέλλονται εντός 1–5 ημερών.", "Ready-to-ship items are dispatched within 1–5 days.")}</p>
                 <p className="text-stone-600">{t("Οι παραγγελίες δρομολογούνται προς αποστολή άμεσα μόλις ολοκληρωθεί η προετοιμασία τους. Μόλις παραδοθεί το δέμα στη συνεργαζόμενη υπηρεσία ταχυμεταφορών, λαμβάνετε άμεσα τον αριθμό εντοπισμού ή τον κωδικό θυρίδας.", "Orders are sent as soon as they are ready. You’ll receive your tracking number or locker code when the parcel is handed to the delivery provider.")}</p>
               </section>
 

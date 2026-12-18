@@ -240,7 +240,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
   }, [jewelryList, shopSettings.categoryOrder]);
   const collections = useMemo(() => uniqueCatalogLabels(jewelryList.map(item => item.collection))
     .sort((a, b) => a.localeCompare(b, 'el')), [jewelryList]);
-  const colors = useMemo(() => uniqueCatalogLabels(jewelryList.flatMap(item => item.colors || []))
+  const colors = useMemo(() => uniqueCatalogLabels(jewelryList.flatMap(item => item.colors || []), colorKey)
     .sort((a, b) => a.localeCompare(b, 'el')), [jewelryList]);
 
   useEffect(() => {
@@ -622,7 +622,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
             {colors.length > 0 && <label className="catalog-sort"><span>{t('Χρώμα', 'Colour')}</span>
               <select value={selectedColor} onChange={event => setSelectedColor(event.target.value)}>
                 <option value="">{t('Όλα τα χρώματα', 'All colours')}</option>
-                {colors.map(color => <option key={color} value={color}>{localizedTerm(color, locale)}</option>)}
+                {colors.map(color => <option key={color} value={color}>{localizedTerm(colorKey(color) === 'μωβ' ? 'Μωβ' : colorKey(color) === 'χαλκινο' ? 'Χάλκινο' : color, locale)}</option>)}
               </select>
             </label>}
             <label className="catalog-sort"><span>{t('Έως (€)', 'Up to (€)')}</span>
@@ -823,7 +823,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                             <Heart className={`w-3 h-3 ${isFav ? 'fill-rose-500 text-rose-500' : 'text-stone-400'}`} />
                             <span>{likesCount}</span>
                           </span>
-                          <span className="flex items-center gap-1" title={t(`${getItemViews(item)} προβολές`, `${getItemViews(item)} views`)} aria-label={t(`${getItemViews(item)} προβολές`, `${getItemViews(item)} views`)}><Eye className="w-3 h-3" aria-hidden="true" /><span>{getItemViews(item)}</span></span>
+                          <span className="flex items-center gap-1" title={t(`${getItemViews(item)} ${getItemViews(item) === 1 ? 'προβολή' : 'προβολές'}`, `${getItemViews(item)} ${getItemViews(item) === 1 ? 'view' : 'views'}`)} aria-label={t(`${getItemViews(item)} ${getItemViews(item) === 1 ? 'προβολή' : 'προβολές'}`, `${getItemViews(item)} ${getItemViews(item) === 1 ? 'view' : 'views'}`)}><Eye className="w-3 h-3" aria-hidden="true" /><span>{getItemViews(item)}</span></span>
                         </div>
                       </div>
 
@@ -853,7 +853,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                           </>
                         ) : (
                           <span className="text-base font-semibold text-stone-900 tracking-tight" style={{ fontFamily: 'inherit' }}>
-                            {hasShopPrice(item.price) ? formatEuro(item.price, locale) : '-'}
+                            {!canPurchase && hasShopPrice(item.price) && Number(item.price) === 0 ? t('Μη διαθέσιμο', 'Unavailable') : hasShopPrice(item.price) ? formatEuro(item.price, locale) : '-'}
                           </span>
                         )}
                       </div>
@@ -975,7 +975,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                   </h2>
                   <div className="mt-2 flex items-baseline gap-3 flex-wrap">
                     {!isSoldItem(selectedItem) && <span className="text-lg sm:text-2xl font-semibold text-stone-900">
-                      {hasShopPrice(selectedItem.price) ? formatEuro(selectedItem.price, locale) : '-'}
+                      {!isOrderableForSale(selectedItem) && hasShopPrice(selectedItem.price) && Number(selectedItem.price) === 0 ? t('Μη διαθέσιμο', 'Unavailable') : hasShopPrice(selectedItem.price) ? formatEuro(selectedItem.price, locale) : '-'}
                     </span>}
                     {!isSoldItem(selectedItem) && selectedDiscount !== null && (
                       <>

@@ -96,6 +96,19 @@ test('archived, missing and malformed routes stay uncacheable and HEAD has no bo
     assert.equal(response.headers.get('cache-control'), 'no-store');
 });
 
+test('missing public pages provide a localized return while retaining 404', async () => {
+    for (const [prefix, label] of [['', 'Επιστροφή στο Shop'], ['/en', 'Return to Shop']] as const) {
+        for (const path of ['/product/missing', '/portfolio/missing', '/collection/bogus']) {
+            const response = await request(prefix + path);
+            const body = await response.text();
+            assert.equal(response.status, 404);
+            assert.ok(body.includes(label));
+            assert.ok(body.includes(`href="${prefix || ''}/"`));
+            assert.match(body, /name="robots" content="noindex"/);
+        }
+    }
+});
+
 test('Portfolio JSON and SEO share the active allowlist and do not cache the gallery response', async () => {
     const response = await request('/api/public-portfolio');
     assert.equal(response.status, 200);

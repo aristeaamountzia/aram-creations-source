@@ -393,6 +393,9 @@ body:has(.studio-shell [role="dialog"][aria-modal="true"]) #nl-badge-frame {
 }
 .gallery-filters[open] .catalog-controls { padding-top: .45rem; }
 .studio-shell[data-section="shop"] .shop-catalog-toolbar { display: grid; gap: .9rem; }
+@media (min-width: 1024px) {
+  .studio-shell[data-section="shop"] .catalog-product-media { aspect-ratio: 1 / 1; }
+}
 .shop-category-nav { display: flex; gap: 1.4rem; overflow-x: auto; border-bottom: 1px solid var(--studio-line); scrollbar-width: thin; }
 .shop-category-nav button { flex: 0 0 auto; min-height: 44px; padding: .5rem 0; border-bottom: 2px solid transparent; color: var(--studio-muted); font-weight: 550; }
 .shop-category-nav button[aria-pressed="true"] { color: var(--studio-ink); border-color: var(--studio-ink); }
