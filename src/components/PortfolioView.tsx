@@ -293,6 +293,8 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                 const cover = mediaList[0]?.url || item.image;
                 const hasVideo = itemHasVideo(item);
                 const isFav = favorites.includes(item.id);
+                const status = item.status?.trim().toLowerCase();
+                const isSold = status === 'πουλήθηκε' || status === 'sold';
                 return (
                   <ContentCard
                     key={item.id}
@@ -319,16 +321,14 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                           } : undefined}
                           alt={item.title}
                           referrerPolicy="no-referrer"
-                          className={`w-full h-full object-contain p-1 ${
-                            item.status && (item.status.trim().toLowerCase() === 'πουλήθηκε' || item.status.trim().toLowerCase() === 'sold') ? 'grayscale-[15%] opacity-90' : ''
-                          }`}
+                          className={`w-full h-full object-contain p-1 ${isSold ? 'grayscale-[15%] opacity-90' : ''}`}
                           loading="lazy"
                           decoding="async"
                         />
                       )}
 
                       {/* Discreet Luxury Sold Overlay for Portfolio */}
-                      {item.status && (item.status.trim().toLowerCase() === 'πουλήθηκε' || item.status.trim().toLowerCase() === 'sold') && (
+                      {isSold && (
                         <div className="absolute inset-0 bg-stone-950/30 backdrop-blur-[1px] z-10 flex items-center justify-center pointer-events-none transition-all duration-300 group-hover:bg-stone-950/20">
                           <StatusBadge className="px-3.5 py-1.5 tracking-[0.2em]">{t("Πουλήθηκε", "Sold")}</StatusBadge>
                         </div>
@@ -348,12 +348,6 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                         <Heart className={`w-3.5 h-3.5 ${isFav ? 'fill-rose-500 text-rose-500' : ''}`} />
                       </button>
 
-                      {/* Discreet status badge if present and NOT sold */}
-                      {item.status && item.status.trim().toLowerCase() !== 'πουλήθηκε' && item.status.trim().toLowerCase() !== 'sold' && (
-                        <div className="absolute top-2.5 left-2.5 z-10">
-                          <StatusBadge>{localizedTerm(portfolioStatusLabel(design, item.status), locale)}</StatusBadge>
-                        </div>
-                      )}
                     </div>
 
                     {/* Artwork Content Info (Clean MONÉ-style Layout) */}
@@ -375,6 +369,11 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                         <h3 className="catalog-card-title">
                           <span lang={publicTextLanguage(item.title, locale)}>{item.title}</span>
                         </h3>
+                        {status && !isSold && (
+                          <StatusBadge className="mt-1.5 max-w-full [overflow-wrap:anywhere]">
+                            {localizedTerm(portfolioStatusLabel(design, item.status), locale)}
+                          </StatusBadge>
+                        )}
 
                         {/* Medium subtitle */}
                         {item.medium && (
