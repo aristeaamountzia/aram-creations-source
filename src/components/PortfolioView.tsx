@@ -1,4 +1,4 @@
-import { CatalogPhotoPlaceholder } from './content/CatalogPhotoPlaceholder';
+import { CatalogPhoto } from './content/CatalogPhoto';
 import { localizedArt, localizedCategory, localizedCategoryTitle } from '../lib/portfolio-copy';
 import { localizedTerm, publicTextLanguage } from '../lib/public-copy';
 import { portfolioItemId, portfolioItemPath } from '../lib/public-locale';
@@ -290,6 +290,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
             {filteredAndSortedItems.map((item) => {
                 const cat = artCategories.find((c) => c.id === item.category);
                 const mediaList = getItemMediaList(item);
+                const cover = mediaList[0]?.url || item.image;
                 const hasVideo = itemHasVideo(item);
                 const isFav = favorites.includes(item.id);
                 return (
@@ -310,12 +311,12 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                         <div className="flex h-full items-center justify-center bg-stone-900">
                           <Play className="h-12 w-12 text-white" aria-label={t("Έργο με βίντεο", "Work with video")} />
                         </div>
-                      ) : !((mediaList[0]?.url || item.image) && (mediaList[0]?.url || item.image) !== '/logo.svg') ? (
-                        <CatalogPhotoPlaceholder />
                       ) : (
-                        <img
-                          {...wixImagePreview(mediaList[0]?.url || item.image, 380)}
-                          {...catalogImagePreview(mediaList[0]?.url || item.image, layout === 'list' ? 'clamp(100px, 24vw, 208px)' : '(max-width: 639px) calc(100vw - 2rem), (max-width: 1023px) 45vw, 30vw')}
+                        <CatalogPhoto source={cover}
+                          preview={cover ? {
+                            ...wixImagePreview(cover, 380),
+                            ...catalogImagePreview(cover, layout === 'list' ? 'clamp(100px, 24vw, 208px)' : '(max-width: 639px) calc(100vw - 2rem), (max-width: 1023px) 45vw, 30vw'),
+                          } : undefined}
                           alt={item.title}
                           referrerPolicy="no-referrer"
                           className={`w-full h-full object-contain p-1 ${

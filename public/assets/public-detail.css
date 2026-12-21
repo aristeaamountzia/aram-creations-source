@@ -35,7 +35,10 @@ p { line-height: 1.65; color: #57534e; }
 .cta-secondary:hover { background: #f5f4f1; }
 .no-photo { background: #f5f4f1; color: #57534e; display: grid; place-items: center; min-height: 6rem; height: 100%; text-align: center; padding: .65rem; font-size: .85rem; }
 .gallery, .collection-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .9rem; margin: 1.25rem 0 0; }
-.gallery img { aspect-ratio: 4 / 5; }
+.gallery .public-photo { aspect-ratio: 4 / 5; }
+.gallery .public-photo img { height: 100%; }
+.collection-card-media .public-photo { height: 100%; }
+.public-photo [hidden] { display: none; }
 .collection-intro { max-width: 44rem; }
 .collection-grid { list-style: none; padding: 0; }
 .collection-grid a { display: block; height: 100%; padding: .5rem; border: 1px solid #e7e5e4; border-radius: .5rem; background: white; text-decoration: none; }

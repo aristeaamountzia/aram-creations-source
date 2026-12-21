@@ -378,7 +378,7 @@ const Site: React.FC = () => {
       {/* Main Content Body */}
       <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 w-full">
         {currentMode === 'shop' && (
-          <ShopView onAddToCart={handleAddToCart} />
+          <ShopView onAddToCart={handleAddToCart} onOpenReturns={() => setLegalModalType('returns')} />
         )}
 
         {currentMode === 'portfolio' && (

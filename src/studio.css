@@ -196,6 +196,21 @@ body:has(.studio-shell [role="dialog"][aria-modal="true"]) #nl-badge-frame {
 .studio-shell .drawer-step { font-size: .8rem; color: var(--studio-muted); }
 .studio-shell .drawer-content { overscroll-behavior: contain; }
 .studio-shell .cart-drawer-footer { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
+@media (max-height: 560px) {
+  .studio-shell .studio-drawer.studio-dialog {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block-start: 5.5rem;
+  }
+  .studio-shell .studio-drawer .drawer-head {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    padding-block: .7rem;
+  }
+  .studio-shell .studio-drawer .drawer-content { overflow: visible; }
+}
 .studio-shell :is(.studio-dialog, [role="dialog"], .backoffice-view, .workspace-login) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]), select, textarea) {
   color: #242424;
   background-color: #ffffff;

@@ -1,4 +1,5 @@
-import { CatalogPhotoPlaceholder } from './content/CatalogPhotoPlaceholder';
+import { CatalogPhoto } from './content/CatalogPhoto';
+import { getItemMediaList } from '../lib/shop-media';
 import { matchesShopCollectionShortcut, publicMarketplaceLink, type ShopCollectionShortcut } from '../lib/shop-discovery';
 import { closeProductHistory, openProductHistory } from '../lib/shop-product-history';
 import { catalogColorSwatch, catalogLabelKey, colorKey, materialKey, uniqueCatalogLabels } from '../lib/catalog-labels';
@@ -8,8 +9,8 @@ import { usePublicLanguage } from "../lib/use-public-language";
 import { CollectionHero } from './content/CollectionHero';
 import { ImageLightbox } from './ImageLightbox';
 import { inventoryLabel, isAvailableForSale, isOrderableForSale, isSoldItem } from '../lib/stock-edit';
-import { compareShopPrice, compareShopPurchasePriority, hasShopPrice, withinShopPriceLimit } from '../lib/shop-price-sort';
-import { discountPercentage, formatEuro } from '../lib/money';
+import { compareShopPrice, compareShopPurchasePriority, withinShopPriceLimit } from '../lib/shop-price-sort';
+import { discountPercentage, formatEuro, hasChargeablePrice } from '../lib/money';
 import { ContentCard } from './content/ContentCard';
 import { ShopCatalogGrid } from './ShopCatalogGrid';
 import { flushSync } from 'react-dom';
@@ -45,11 +46,7 @@ const LazyVintedReviewsSection = React.lazy(() =>
 
 interface ShopViewProps {
   onAddToCart: (item: JewelryItem) => void;
-}
-
-export interface MediaItemResolved {
-  url: string;
-  type: 'image' | 'video';
+  onOpenReturns: () => void;
 }
 
 function ShopCardVideo({ url, poster, className }: { url: string; poster?: string; className: string }) {
@@ -85,73 +82,6 @@ function ShopCardVideo({ url, poster, className }: { url: string; poster?: strin
     preload={nearViewport ? 'metadata' : 'none'}
     referrerPolicy="no-referrer"
   />;
-}
-
-/**
- * Extracts and normalizes all available media (images & videos) for any item
- */
-export function getItemMediaList(item: JewelryItem): MediaItemResolved[] {
-  const result: MediaItemResolved[] = [];
-  const seenUrls = new Set<string>();
-
-  const isVideo = (url: string, typeHint?: string) => {
-    if (typeHint === 'video') return true;
-    if (typeHint === 'image') return false;
-    return /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url);
-  };
-
-  // 1. Check mediaList array
-  if (Array.isArray(item.mediaList) && item.mediaList.length > 0) {
-    for (const m of item.mediaList) {
-      if (m && m.url && m.showInShop !== false && !seenUrls.has(m.url)) {
-        seenUrls.add(m.url);
-        result.push({
-          url: m.url,
-          type: isVideo(m.url, m.type) ? 'video' : 'image'
-        });
-      }
-    }
-  }
-
-  // 2. Check images array
-  if (Array.isArray(item.images) && item.images.length > 0) {
-    for (const url of item.images) {
-      if (url && typeof url === 'string' && !seenUrls.has(url)) {
-        seenUrls.add(url);
-        result.push({
-          url,
-          type: isVideo(url) ? 'video' : 'image'
-        });
-      }
-    }
-  }
-
-  // 3. Check videoUrl
-  if ((item as any).videoUrl && !seenUrls.has((item as any).videoUrl)) {
-    const vUrl = (item as any).videoUrl;
-    seenUrls.add(vUrl);
-    result.push({ url: vUrl, type: 'video' });
-  }
-
-  // 4. Check imageUrl / src
-  const primaryUrl = item.imageUrl || item.src;
-  if (primaryUrl && !seenUrls.has(primaryUrl)) {
-    seenUrls.add(primaryUrl);
-    result.unshift({
-      url: primaryUrl,
-      type: isVideo(primaryUrl, item.fileType) ? 'video' : 'image'
-    });
-  }
-
-  // Fallback placeholder if completely empty
-  if (result.length === 0) {
-    result.push({
-      url: '/logo.svg',
-      type: 'image'
-    });
-  }
-
-  return result;
 }
 
 export function getItemLikes(item: JewelryItem): number {
@@ -203,7 +133,7 @@ function vintedFavoriteCount(item: { vintedFavorites?: number }): number | null 
   return typeof count === 'number' && Number.isInteger(count) && count >= 0 ? count : null;
 }
 
-export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
+export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }) => {
   const { locale, t } = usePublicLanguage();
   // Start with the last-known (or build-time) hero content so the hero and its
   // video render immediately instead of waiting for the Firestore round trip.
@@ -572,7 +502,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
   const selectedPurchase = selectedItem && (
     <div className="shop-buy-summary">
       <div className="shop-buy-price flex items-baseline gap-x-3 gap-y-1 flex-wrap">
-        {!isSoldItem(selectedItem) && hasShopPrice(selectedItem.price) && Number(selectedItem.price) > 0 && <span className="text-base sm:text-xl font-semibold text-stone-900">
+        {!isSoldItem(selectedItem) && hasChargeablePrice(selectedItem.price) && <span className="text-base sm:text-xl font-semibold text-stone-900">
           {formatEuro(selectedItem.price, locale)}
         </span>}
         {!isSoldItem(selectedItem) && selectedDiscount !== null && (
@@ -766,7 +696,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                 >
                   {/* Media Container (Clean 4:5 Luxury Jewelry Aspect) */}
                   <div className="catalog-product-media relative aspect-[3/4] overflow-hidden bg-stone-100">
-                    {activeCardMedia.url === '/logo.svg' ? <CatalogPhotoPlaceholder /> : activeCardMedia.type === 'video' ? (
+                    {activeCardMedia.type === 'video' ? (
                       <ShopCardVideo
                         url={activeCardMedia.url}
                         poster={mediaList.find(media => media.type === 'image')?.url}
@@ -775,9 +705,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                         }`}
                       />
                     ) : (
-                      <img
-                        src={activeCardMedia.url}
-                        {...catalogImagePreview(activeCardMedia.url, '(max-width: 355px) calc(100vw - 2rem), (max-width: 767px) calc(50vw - 1.5rem), (max-width: 1279px) 30vw, 22vw')}
+                      <CatalogPhoto source={activeCardMedia.url}
+                        preview={catalogImagePreview(activeCardMedia.url, '(max-width: 355px) calc(100vw - 2rem), (max-width: 767px) calc(50vw - 1.5rem), (max-width: 1279px) 30vw, 22vw')}
                         alt={localizedName(item, locale) || t("Κόσμημα Aram Creations", "Aram Creations jewelry")}
                         referrerPolicy="no-referrer"
                         className={`w-full h-full object-contain p-1 ${
@@ -859,7 +788,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                         {isSold ? null : discount !== null ? (
                           <>
                             <span className="text-base font-bold text-stone-900 tracking-tight" style={{ fontFamily: 'inherit' }}>
-                              {hasShopPrice(item.price) ? formatEuro(item.price, locale) : '-'}
+                              {formatEuro(item.price, locale)}
                             </span>
                             <span className="text-xs font-medium text-stone-600 line-through">
                               {formatEuro(item.originalPrice, locale)}
@@ -867,7 +796,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                           </>
                         ) : (
                           <span className="text-base font-semibold text-stone-900 tracking-tight" style={{ fontFamily: 'inherit' }}>
-                            {!canPurchase && hasShopPrice(item.price) && Number(item.price) === 0 ? t('Μη διαθέσιμο', 'Unavailable') : hasShopPrice(item.price) ? formatEuro(item.price, locale) : '-'}
+                            {hasChargeablePrice(item.price) ? formatEuro(item.price, locale) : t('Τιμή μη διαθέσιμη', 'Price unavailable')}
                           </span>
                         )}
                       </div>
@@ -1048,9 +977,9 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart }) => {
                 )}
               </div>
 
-              <a href="#returns" className="mt-5 inline-block text-sm font-medium text-stone-800 underline underline-offset-4">
+              <button type="button" onClick={onOpenReturns} className="mt-5 inline-flex min-h-11 items-center text-sm font-medium text-stone-800 underline underline-offset-4">
                 {t('Αποστολές και επιστροφές', 'Shipping and returns')}
-              </a>
+              </button>
 
               <div className="mt-4 space-y-2.5">
                 {/* Vinted and External Purchase Links */}

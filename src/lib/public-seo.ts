@@ -170,11 +170,15 @@ function htmlPage({ locale, path, title, description, image, imageAlt, schema, b
     <nav class="locale-nav" aria-label="${languageLabel}"><a href="${escapeHtml(alternatePath + alternateQuery)}" hreflang="${alternateLocale}" lang="${alternateLocale}">${alternateLabel}</a></nav>
   </div></header>`;
   const imageUrl = image || `${SITE_URL}/logo.png`;
-  return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow,max-image-preview:large"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}"><link rel="canonical" href="${escapeHtml(SITE_URL + path)}"><link rel="alternate" hreflang="el" href="${escapeHtml(SITE_URL + elPath)}"><link rel="alternate" hreflang="en" href="${escapeHtml(SITE_URL + enPath)}"><link rel="alternate" hreflang="x-default" href="${escapeHtml(SITE_URL + elPath)}"><meta property="og:type" content="${type}"><meta property="og:locale" content="${locale === 'en' ? 'en_GB' : 'el_GR'}"><meta property="og:site_name" content="Aram Creations"><meta property="og:url" content="${escapeHtml(SITE_URL + path)}"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:image" content="${escapeHtml(imageUrl)}"><meta property="og:image:alt" content="${escapeHtml(imageAlt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(title)}"><meta name="twitter:description" content="${escapeHtml(description)}"><meta name="twitter:image" content="${escapeHtml(imageUrl)}"><meta name="twitter:image:alt" content="${escapeHtml(imageAlt)}"><script type="application/ld+json">${jsonForScript(schema)}</script><link rel="stylesheet" href="/assets/public-detail.css"></head><body>${nav}<main class="wrap">${body}</main></body></html>`;
+  return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow,max-image-preview:large"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}"><link rel="canonical" href="${escapeHtml(SITE_URL + path)}"><link rel="alternate" hreflang="el" href="${escapeHtml(SITE_URL + elPath)}"><link rel="alternate" hreflang="en" href="${escapeHtml(SITE_URL + enPath)}"><link rel="alternate" hreflang="x-default" href="${escapeHtml(SITE_URL + elPath)}"><meta property="og:type" content="${type}"><meta property="og:locale" content="${locale === 'en' ? 'en_GB' : 'el_GR'}"><meta property="og:site_name" content="Aram Creations"><meta property="og:url" content="${escapeHtml(SITE_URL + path)}"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:image" content="${escapeHtml(imageUrl)}"><meta property="og:image:alt" content="${escapeHtml(imageAlt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(title)}"><meta name="twitter:description" content="${escapeHtml(description)}"><meta name="twitter:image" content="${escapeHtml(imageUrl)}"><meta name="twitter:image:alt" content="${escapeHtml(imageAlt)}"><script type="application/ld+json">${jsonForScript(schema)}</script><link rel="stylesheet" href="/assets/public-detail.css"><script defer src="/assets/public-detail-media.js"></script></head><body>${nav}<main class="wrap">${body}</main></body></html>`;
 }
 
-function noPhoto(locale: PublicLocale) {
-  return `<div class="no-photo">${locale === 'en' ? 'No photo available' : 'Δεν υπάρχει φωτογραφία'}</div>`;
+function noPhoto(locale: PublicLocale, hidden = false) {
+  return `<div class="no-photo"${hidden ? ' data-photo-unavailable hidden' : ''}>${locale === 'en' ? 'No photo available' : 'Δεν υπάρχει φωτογραφία'}</div>`;
+}
+
+function publicPhoto(markup: string, locale: PublicLocale) {
+  return markup ? `<div class="public-photo">${markup}${noPhoto(locale, true)}</div>` : noPhoto(locale);
 }
 
 export function renderPublicProduct(item: PublicSeoItem, locale: PublicLocale, fromCollection?: string | null) {
@@ -214,10 +218,10 @@ export function renderPublicProduct(item: PublicSeoItem, locale: PublicLocale, f
       </div>
       <a class="cta${canAddToBag ? '' : ' cta-secondary'}" href="${escapeHtml(itemPath)}">${actionText}</a></div>
     </div>
-    <div class="product-image">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name)}">` : noPhoto(locale)}</div>
+    <div class="product-image">${publicPhoto(image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name)}">` : '', locale)}</div>
     ${description ? `<p class="product-description">${escapeHtml(description)}</p>` : ''}
   </article>
-  ${images.length > 1 ? `<div class="gallery">${images.slice(1).map(url => `<img src="${escapeHtml(url)}" alt="${escapeHtml(name)}" loading="lazy" decoding="async">`).join('')}</div>` : ''}`;
+  ${images.length > 1 ? `<div class="gallery">${images.slice(1).map(url => publicPhoto(`<img src="${escapeHtml(url)}" alt="${escapeHtml(name)}" loading="lazy" decoding="async">`, locale)).join('')}</div>` : ''}`;
   return htmlPage({ locale, path, title: `${name} | Aram Creations`, description: description || name, image, imageAlt: name, schema, body, alternateQuery: collection ? `?from=${collection.slug}` : '', type: 'product' });
 }
 
@@ -300,7 +304,7 @@ export function renderPublicCollection(items: PublicSeoItem[], locale: PublicLoc
       ? `<p>${formatEuro(moneyFromCents(priceCents), locale)}</p>`
       : '';
     const productPath = `${publicProductPath(locale, item.id)}?from=${encodeURIComponent(slug)}`;
-    return `<li><a href="${escapeHtml(productPath)}"><div class="collection-card-media">${image ? `<img src="${escapeHtml(cardImage)}" alt="" loading="lazy" decoding="async">` : noPhoto(locale)}</div><h2>${escapeHtml(name)}</h2>${priceText}</a></li>`;
+    return `<li><a href="${escapeHtml(productPath)}"><div class="collection-card-media">${publicPhoto(image ? `<img src="${escapeHtml(cardImage)}" alt="" loading="lazy" decoding="async">` : '', locale)}</div><h2>${escapeHtml(name)}</h2>${priceText}</a></li>`;
   }).join('');
   const body = `<a class="back" href="${shopPath}#shop-catalog">${locale === 'en' ? '← Back to Shop' : '← Επιστροφή στο Shop'}</a><h1>${escapeHtml(title.replace(' | Aram Creations', ''))}</h1><p class="collection-intro">${escapeHtml(description)}</p><a class="cta" href="${escapeHtml(collectionPath)}#shop-catalog">${locale === 'en' ? 'Shop the full collection' : 'Δες όλη τη συλλογή'}</a><ul class="collection-grid">${cards}</ul>`;
   const image = products.map(item => mediaUrls(item, true)[0]).find(Boolean) || '/logo.png';
@@ -322,7 +326,7 @@ export function renderPublicArtwork(item: PublicSeoItem, locale: PublicLocale) {
   const image = images[0] || '';
   const schema = { '@context': 'https://schema.org', '@type': 'CreativeWork', '@id': SITE_URL + path + '#work', name: title, description, image: images, url: SITE_URL + path, creator: { '@type': 'Organization', name: 'Aram Creations', url: SITE_URL } };
   const portfolioPath = locale === 'en' ? '/en/portfolio/' : '/portfolio/';
-  const body = `<a class="back" href="${portfolioPath}#portfolio-catalog">${locale === 'en' ? '← Back to Portfolio' : '← Επιστροφή στο Portfolio'}</a><article class="card">${image ? artworkPreview(image, title, 480) : noPhoto(locale)}<div><h1>${escapeHtml(title)}</h1>${description ? `<p>${escapeHtml(description)}</p>` : ''}${medium ? `<p>${escapeHtml(medium)}${item.year ? ` · ${escapeHtml(item.year)}` : ''}</p>` : item.year ? `<p>${escapeHtml(item.year)}</p>` : ''}</div></article>${media.length > 1 ? `<div class="gallery">${media.slice(1).map((entry: any) => artworkPreview(safeHttpUrl(entry.url), entry.title || title, 240, 560)).join('')}</div>` : ''}`;
+  const body = `<a class="back" href="${portfolioPath}#portfolio-catalog">${locale === 'en' ? '← Back to Portfolio' : '← Επιστροφή στο Portfolio'}</a><article class="card">${publicPhoto(image ? artworkPreview(image, title, 480) : '', locale)}<div><h1>${escapeHtml(title)}</h1>${description ? `<p>${escapeHtml(description)}</p>` : ''}${medium ? `<p>${escapeHtml(medium)}${item.year ? ` · ${escapeHtml(item.year)}` : ''}</p>` : item.year ? `<p>${escapeHtml(item.year)}</p>` : ''}</div></article>${media.length > 1 ? `<div class="gallery">${media.slice(1).map((entry: any) => publicPhoto(artworkPreview(safeHttpUrl(entry.url), entry.title || title, 240, 560), locale)).join('')}</div>` : ''}`;
   return htmlPage({ locale, path, title: `${title} | Portfolio | Aram Creations`, description: description || title, image, imageAlt: title, schema, body });
 }
 

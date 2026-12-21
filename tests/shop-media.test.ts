@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getItemMediaList, getItemViews } from '../src/components/ShopView';
+import { getItemViews } from '../src/components/ShopView';
+import { getItemMediaList } from '../src/lib/shop-media';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MediaGallery } from '../src/components/content/MediaGallery';
@@ -89,4 +90,15 @@ test('all Greek captions in the existing Portfolio seed have English translation
     assert.doesNotMatch(portfolioMediaCaption(caption, 'en'), /\p{Script=Greek}/u, caption);
     assert.equal(portfolioMediaCaption(caption, 'el'), caption);
   }
+});
+
+test('explicitly hidden photos stay out of public Shop media even when repeated in legacy fields', () => {
+  const hidden = '/hidden.jpg';
+  const visible = '/visible.jpg';
+  assert.deepEqual(getItemMediaList({
+    id: 'public-photo',
+    imageUrl: hidden,
+    images: [hidden, visible],
+    mediaList: [{ url: hidden, type: 'image', showInShop: false }, { url: visible, type: 'image' }],
+  }), [{ url: visible, type: 'image' }]);
 });

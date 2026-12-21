@@ -1,6 +1,6 @@
-import { CatalogPhotoPlaceholder } from './CatalogPhotoPlaceholder';
+import { CatalogPhoto } from './CatalogPhoto';
 import { usePublicLanguage } from "../../lib/use-public-language";
-import React from 'react';
+import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, Maximize2, Play } from 'lucide-react';
 import { VideoPlayer } from '../VideoPlayer';
 import { wixImagePreview } from '../../lib/wix-image-url';
@@ -30,7 +30,8 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
   const { locale, t } = usePublicLanguage();
   const current = media[activeIndex] || media[0];
   const currentIndex = Math.max(0, media.indexOf(current));
-  const hasMedia = Boolean(current?.url && current.url !== '/logo.svg');
+  const [unavailablePhoto, setUnavailablePhoto] = useState<string>();
+  const canZoom = Boolean(current?.url && current.url !== '/logo.svg' && current.url !== unavailablePhoto);
   const isVideo = current?.type === 'video';
   const caption = current?.title ? localizedTerm(portfolioMediaCaption(current.title, locale), locale) : '';
   const move = (direction: -1 | 1) => {
@@ -47,23 +48,25 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
       }
     }}>
       <div className="media-gallery-stage group relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl border bg-stone-100">
-        {!hasMedia ? <CatalogPhotoPlaceholder /> : current && (isVideo ? (
+        {current && isVideo ? (
           <VideoPlayer url={current.url} title={current.title || title} autoPlay={autoPlayVideo} />
         ) : (
-          <img
-            key={current.url}
-            {...wixImagePreview(current.url, 480)}
-            alt={current.url === '/logo.svg' ? t("Δεν υπάρχει φωτογραφία", "No photo available") : caption || title}
+          <CatalogPhoto
+            key={current?.url}
+            source={current?.url}
+            preview={current ? wixImagePreview(current.url, 480) : undefined}
+            onUnavailable={() => setUnavailablePhoto(current?.url)}
+            alt={caption || title}
             lang={sourceTextLanguage(caption)}
             referrerPolicy="no-referrer"
             loading="lazy"
             decoding="async"
-            className={`h-full w-full object-contain ${onOpen ? 'cursor-zoom-in' : ''}`}
-            onClick={() => onOpen?.(currentIndex)}
+            className={`h-full w-full object-contain ${onOpen && canZoom ? 'cursor-zoom-in' : ''}`}
+            onClick={canZoom && onOpen ? () => onOpen(currentIndex) : undefined}
           />
-        ))}
+        )}
 
-        {hasMedia && onOpen && (
+        {canZoom && onOpen && (
           <button type="button" onClick={() => onOpen(currentIndex)} aria-label={isVideo ? t("Πλήρης προβολή βίντεο", "Full-screen video") : t("Πλήρης μεγέθυνση εικόνας", "Enlarge image")} className="media-gallery-zoom">
             <Maximize2 aria-hidden="true" />
           </button>
@@ -94,7 +97,7 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
               {item.type === 'video' ? (
                 <span className="flex h-full w-full items-center justify-center bg-stone-900 text-white"><Play className="h-4 w-4 fill-current" aria-hidden="true" /></span>
               ) : (
-                <img {...wixImagePreview(item.url, 96)} alt="" referrerPolicy="no-referrer" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                <CatalogPhoto source={item.url} preview={wixImagePreview(item.url, 96)} alt="" decorativePlaceholder className="h-full w-full object-cover" />
               )}
             </button>
           ))}
