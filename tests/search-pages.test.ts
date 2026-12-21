@@ -77,21 +77,22 @@ test('search landing pages include readable content and distinct portfolio metad
   }
 });
 
-test('Shop landing pages use the configured poster or a responsive fallback', () => {
+test('Shop landing pages use the orchid poster on phones and preserve the configured poster elsewhere', () => {
   const savedSnapshot = getBuildHeroSnapshot();
+  const phonePoster = '<source media="(max-width: 639px)" srcset="/aram-hero-scenes/poster.webp" />';
   try {
     setBuildHeroSnapshot(FALLBACK_HERO_SNAPSHOT);
     const shopPoster = shopHeroPoster();
     for (const locale of ['el', 'en'] as const) {
       const markup = initialContent(false, locale);
+      assert.ok(markup.includes(`<picture>${phonePoster}`));
       assert.ok(markup.includes(`src="${shopPoster.src}"`));
       assert.ok(markup.includes(`srcset="${shopPoster.mobile}"`));
     }
 
     setBuildHeroSnapshot({ ...FALLBACK_HERO_SNAPSHOT, heroImageUrl: '/owner-selected.jpg' });
     const markup = initialContent(false, 'en');
-    assert.ok(markup.includes('src="/owner-selected.jpg"'));
-    assert.ok(!markup.includes('<picture>'));
+    assert.ok(markup.includes(`<picture>${phonePoster}<img src="/owner-selected.jpg"`));
   } finally {
     setBuildHeroSnapshot(savedSnapshot);
   }

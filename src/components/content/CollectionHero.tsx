@@ -1,6 +1,6 @@
 import { usePublicLanguage } from "../../lib/use-public-language";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Pause, Play } from 'lucide-react';
+import { Pause, Play, X } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { FALLBACK_HERO_SNAPSHOT, heroPosterFor, shopHeroPoster } from '../../lib/hero-media';
 import { videoLink } from '../../lib/video-links';
@@ -33,12 +33,25 @@ function PublicCollectionScene({ collection, title, description, posterUrl, appe
   const { locale, t } = usePublicLanguage();
   const reducedMotion = useReducedMotion();
   const titleId = useId();
+  const sceneId = useId();
+  const phoneQuery = '(max-width: 639px)';
+  const [isPhone, setIsPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia(phoneQuery).matches);
+  const [sceneRequested, setSceneRequested] = useState(false);
   const [scene, setScene] = useState('');
   const [ready, setReady] = useState(false);
   const isShop = collection === 'shop';
   const base = isShop ? '/aram-hero-scenes/' : '/aram-hero-scenes/portfolio/';
   const target = isShop ? 'shop-catalog' : 'portfolio-catalog';
-  const poster = isShop ? shopHeroPoster(posterUrl).src : `${base}media/front.webp`;
+  const scenePoster = isShop ? `${base}poster.webp` : `${base}media/front.webp`;
+  const desktopPoster = isShop ? shopHeroPoster(posterUrl).src : scenePoster;
+  const showScene = isPhone ? sceneRequested : !reducedMotion;
+
+  useEffect(() => {
+    const query = window.matchMedia(phoneQuery);
+    const update = () => setIsPhone(query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
 
   useEffect(() => {
     if (location.hash !== `#${target}`) return;
@@ -51,7 +64,7 @@ function PublicCollectionScene({ collection, title, description, posterUrl, appe
   useEffect(() => {
     setReady(false);
     setScene('');
-    if (reducedMotion) return;
+    if (!showScene) return;
     const controller = new AbortController();
     // Embed the bundled scene document. Its resources stay on this origin and
     // normal page responses can keep their existing frame policy.
@@ -65,10 +78,11 @@ function PublicCollectionScene({ collection, title, description, posterUrl, appe
       // The still image remains available if the scene can't load.
     });
     return () => controller.abort();
-  }, [base, locale, reducedMotion]);
+  }, [base, locale, showScene]);
 
   return (
-    <section className="public-scene" aria-labelledby={titleId} style={galleryHeroCss(appearance) as CSSProperties}>
+    <section className="public-scene" data-collection={collection} data-expanded={isPhone && sceneRequested}
+      aria-labelledby={titleId} style={galleryHeroCss(appearance) as CSSProperties}>
       <div className="public-scene-intro">
         <div>
           <h1 id={titleId} lang={locale === 'en' && /\p{Script=Greek}/u.test(title) ? 'el' : undefined}>{title}</h1>
@@ -85,9 +99,17 @@ function PublicCollectionScene({ collection, title, description, posterUrl, appe
           {children}
         </div>
       </div>
-      <div className="public-scene-stage" data-still={Boolean(reducedMotion)}>
-        <img src={poster} className="public-scene-still" alt={isShop ? t('Λεπτομέρεια ορχιδέας', 'Orchid detail') : t('Ζωγραφιστή κιθάρα', 'Painted guitar')} fetchPriority="high" hidden={ready && !reducedMotion} />
-        {scene && !reducedMotion && <iframe
+      <button type="button" className="public-scene-toggle" aria-controls={sceneId} aria-expanded={sceneRequested}
+        onClick={() => setSceneRequested(value => !value)}>
+        {sceneRequested ? <X size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
+        {sceneRequested ? t('Κλείσιμο σκηνής', 'Close scene') : t('Δες τη σκηνή', 'Play scene')}
+      </button>
+      <div id={sceneId} className="public-scene-stage" data-still={!showScene}>
+        <picture className="public-scene-still" hidden={ready && showScene}>
+          <source media={phoneQuery} srcSet={scenePoster} />
+          <img src={desktopPoster} alt={isShop ? t('Λεπτομέρεια ορχιδέας', 'Orchid detail') : t('Ζωγραφιστή κιθάρα', 'Painted guitar')} fetchPriority="high" />
+        </picture>
+        {scene && showScene && <iframe
           srcDoc={scene}
           title={isShop ? t('Διαδραστική ορχιδέα', 'Interactive orchid') : t('Διαδραστική ζωγραφιστή κιθάρα', 'Interactive painted guitar')}
           tabIndex={ready ? 0 : -1}

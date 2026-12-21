@@ -706,7 +706,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
                       />
                     ) : (
                       <CatalogPhoto source={activeCardMedia.url}
-                        preview={catalogImagePreview(activeCardMedia.url, '(max-width: 355px) calc(100vw - 2rem), (max-width: 767px) calc(50vw - 1.5rem), (max-width: 1279px) 30vw, 22vw')}
+                        preview={catalogImagePreview(activeCardMedia.url, layout === 'list' ? 'clamp(100px, 26vw, 208px)' : '(max-width: 1023px) calc(50vw - 1.5rem), 30vw')}
                         alt={localizedName(item, locale) || t("Κόσμημα Aram Creations", "Aram Creations jewelry")}
                         referrerPolicy="no-referrer"
                         className={`w-full h-full object-contain p-1 ${
@@ -803,27 +803,13 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
 
                       <div className="catalog-card-actions">
                         {canPurchase && <button
-                          disabled={!canPurchase}
-                          onClick={(e) => handleAdd(item, e)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
-                            !canPurchase
-                              ? 'bg-stone-100 text-stone-400 border border-stone-200/80 cursor-not-allowed'
-                              : isAdded
-                              ? 'bg-emerald-700 text-white font-semibold'
-                              : 'bg-stone-900 hover:bg-stone-800 active:scale-[0.98] text-white focus-visible:ring-2 focus-visible:ring-stone-900 focus-visible:outline-none'
-                          }`}
+                          type="button"
+                          onClick={(event) => handleAdd(item, event)}
+                          aria-label={isAdded ? t('Προστέθηκε στο καλάθι', 'Added to bag') : t('Προσθήκη στο καλάθι', 'Add to bag')}
+                          className={`shop-card-buy ${isAdded ? 'bg-emerald-700 text-white' : 'bg-stone-900 text-white hover:bg-stone-800'}`}
                         >
-                          {isAdded ? (
-                            <>
-                              <Check className="w-3.5 h-3.5" />
-                              <span>{t("Μπήκε!", "Added!")}</span>
-                            </>
-                          ) : (
-                            <>
-                              <ShoppingBag className="w-3.5 h-3.5" />
-                              <span>{!isAvailable ? (isSold ? t("Πουλήθηκε", "Sold") : t("Μη διαθέσιμο", "Unavailable")) : !canPurchase ? t("Τιμή μη διαθέσιμη", "Price unavailable") : t("Καλάθι", "Add to bag")}</span>
-                            </>
-                          )}
+                          {isAdded ? <Check size={16} aria-hidden="true" /> : <ShoppingBag size={16} aria-hidden="true" />}
+                          <span>{isAdded ? t('Μπήκε!', 'Added!') : t('Καλάθι', 'Add to bag')}</span>
                         </button>}
 
                       </div>

@@ -315,7 +315,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                         <CatalogPhoto source={cover}
                           preview={cover ? {
                             ...wixImagePreview(cover, 380),
-                            ...catalogImagePreview(cover, layout === 'list' ? 'clamp(100px, 24vw, 208px)' : '(max-width: 639px) calc(100vw - 2rem), (max-width: 1023px) 45vw, 30vw'),
+                            ...catalogImagePreview(cover, layout === 'list' ? 'clamp(100px, 24vw, 208px)' : '(max-width: 1023px) calc(50vw - 1.5rem), 30vw'),
                           } : undefined}
                           alt={item.title}
                           referrerPolicy="no-referrer"
