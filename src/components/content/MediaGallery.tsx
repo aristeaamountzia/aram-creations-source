@@ -1,3 +1,4 @@
+import { CatalogPhotoPlaceholder } from './CatalogPhotoPlaceholder';
 import { usePublicLanguage } from "../../lib/use-public-language";
 import React from 'react';
 import { ChevronLeft, ChevronRight, Maximize2, Play } from 'lucide-react';
@@ -29,6 +30,7 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
   const { locale, t } = usePublicLanguage();
   const current = media[activeIndex] || media[0];
   const currentIndex = Math.max(0, media.indexOf(current));
+  const hasMedia = Boolean(current?.url && current.url !== '/logo.svg');
   const isVideo = current?.type === 'video';
   const caption = current?.title ? localizedTerm(portfolioMediaCaption(current.title, locale), locale) : '';
   const move = (direction: -1 | 1) => {
@@ -37,9 +39,15 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
   };
 
   return (
-    <div className="media-gallery flex h-full flex-col justify-between">
+    <div className="media-gallery flex flex-col" onKeyDown={event => {
+      if (media.length < 2 || !(event.target as HTMLElement).closest('button')) return;
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        move(event.key === 'ArrowLeft' ? -1 : 1);
+      }
+    }}>
       <div className="media-gallery-stage group relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl border bg-stone-100">
-        {current && (isVideo ? (
+        {!hasMedia ? <CatalogPhotoPlaceholder /> : current && (isVideo ? (
           <VideoPlayer url={current.url} title={current.title || title} autoPlay={autoPlayVideo} />
         ) : (
           <img
@@ -55,7 +63,7 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
           />
         ))}
 
-        {current && onOpen && (
+        {hasMedia && onOpen && (
           <button type="button" onClick={() => onOpen(currentIndex)} aria-label={isVideo ? t("Πλήρης προβολή βίντεο", "Full-screen video") : t("Πλήρης μεγέθυνση εικόνας", "Enlarge image")} className="media-gallery-zoom">
             <Maximize2 aria-hidden="true" />
           </button>

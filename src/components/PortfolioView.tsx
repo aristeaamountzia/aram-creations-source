@@ -1,3 +1,4 @@
+import { CatalogPhotoPlaceholder } from './content/CatalogPhotoPlaceholder';
 import { localizedArt, localizedCategory, localizedCategoryTitle } from '../lib/portfolio-copy';
 import { localizedTerm, publicTextLanguage } from '../lib/public-copy';
 import { portfolioItemId, portfolioItemPath } from '../lib/public-locale';
@@ -196,27 +197,6 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
             setActiveMediaIdx(0);
         }
     };
-    // Keyboard navigation for modal
-    useEffect(() => {
-        if (!selectedItem || isZoomOpen)
-            return;
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                if (isZoomOpen)
-                    setIsZoomOpen(false);
-                else
-                    closeItemDetail();
-            }
-            else if (e.key === 'ArrowLeft') {
-                goToPrev();
-            }
-            else if (e.key === 'ArrowRight') {
-                goToNext();
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [selectedItem, currentIndex, isZoomOpen]);
     const handleShare = async (item: ArtItem) => {
         const url = new URL(portfolioItemPath(locale, item.id), window.location.origin);
         setShareError('');
@@ -268,7 +248,8 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
       <div id="portfolio-catalog" tabIndex={-1} className="catalog-content public-catalog portfolio-gallery">
         <h2 className="catalog-heading">{t("Τα έργα", "Selected work")}</h2>
         <FilterBar label={t("Φίλτρα Portfolio", "Portfolio filters")} search={searchTerm} onSearch={setSearchTerm}
-          placeholder={t("Αναζήτηση έργων", "Search works")} compactCategories
+          placeholder={t("Αναζήτηση έργων", "Search works")}
+          activeFilters={filterMode === 'favorites' || sortBy !== 'default'}
           categories={[{ id: 'all', label: t("Όλες οι κατηγορίες", "All categories") }, ...artCategories.map(category => ({ id: category.id, label: localizedCategoryTitle(category, locale), count: catalogState === 'ready' ? items.filter(item => item.category === category.id).length : undefined }))]}
           selectedCategory={selectedCatId} onCategory={id => setSelectedCatId(id as CategoryId | 'all')}
           actions={<>
@@ -329,13 +310,15 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                         <div className="flex h-full items-center justify-center bg-stone-900">
                           <Play className="h-12 w-12 text-white" aria-label={t("Έργο με βίντεο", "Work with video")} />
                         </div>
+                      ) : !((mediaList[0]?.url || item.image) && (mediaList[0]?.url || item.image) !== '/logo.svg') ? (
+                        <CatalogPhotoPlaceholder />
                       ) : (
                         <img
                           {...wixImagePreview(mediaList[0]?.url || item.image, 380)}
                           {...catalogImagePreview(mediaList[0]?.url || item.image, layout === 'list' ? 'clamp(100px, 24vw, 208px)' : '(max-width: 639px) calc(100vw - 2rem), (max-width: 1023px) 45vw, 30vw')}
                           alt={item.title}
                           referrerPolicy="no-referrer"
-                          className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${
+                          className={`w-full h-full object-contain p-1 ${
                             item.status && (item.status.trim().toLowerCase() === 'πουλήθηκε' || item.status.trim().toLowerCase() === 'sold') ? 'grayscale-[15%] opacity-90' : ''
                           }`}
                           loading="lazy"
@@ -440,7 +423,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
             </div>
 
             {/* Right Column: Curatorial & Artwork Metadata */}
-            <div className="w-full md:w-1/2 p-6 flex flex-col justify-between overflow-y-auto">
+            <div className="w-full md:w-1/2 p-6">
               <div>
                 {/* Artwork metadata */}
                 <div className="flex items-start justify-between gap-4 md:pr-14">

@@ -90,7 +90,7 @@ export function createPublicContentHandler(connect: () => { db: PublicContentDat
       if (resource === 'product' || resource === 'artwork') {
         const item = await readPublicItem(connect().db, resource, id);
         if (!item || item.isDeleted || item.deletedAt) return missingPage(locale);
-        return html(resource === 'product' ? renderPublicProduct(item, locale) : renderPublicArtwork(item, locale));
+        return html(resource === 'product' ? renderPublicProduct(item, locale, url.searchParams.get('from')) : renderPublicArtwork(item, locale));
       }
       if (resource === 'collection' && isPublicCollectionSlug(id)) {
         const catalog = await readPublicCatalog(connect().db);

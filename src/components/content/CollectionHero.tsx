@@ -25,7 +25,84 @@ function startMutedVideo(video: HTMLVideoElement) {
   if (video.paused) void video.play().catch(() => {});
 }
 
-export function CollectionHero({ collection, title, description, videoUrl, posterUrl, appearance, preview = false, children }: CollectionHeroProps) {
+export function CollectionHero(props: CollectionHeroProps) {
+  return props.preview ? <CollectionHeroPreview {...props} /> : <PublicCollectionScene {...props} />;
+}
+
+function PublicCollectionScene({ collection, title, description, posterUrl, appearance, children }: CollectionHeroProps) {
+  const { locale, t } = usePublicLanguage();
+  const reducedMotion = useReducedMotion();
+  const titleId = useId();
+  const [scene, setScene] = useState('');
+  const [ready, setReady] = useState(false);
+  const isShop = collection === 'shop';
+  const base = isShop ? '/aram-hero-scenes/' : '/aram-hero-scenes/portfolio/';
+  const target = isShop ? 'shop-catalog' : 'portfolio-catalog';
+  const poster = isShop ? shopHeroPoster(posterUrl).src : `${base}media/front.webp`;
+
+  useEffect(() => {
+    if (location.hash !== `#${target}`) return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(target)?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+
+  useEffect(() => {
+    setReady(false);
+    setScene('');
+    if (reducedMotion) return;
+    const controller = new AbortController();
+    // Embed the bundled scene document. Its resources stay on this origin and
+    // normal page responses can keep their existing frame policy.
+    fetch(`${base}index.html`, { signal: controller.signal }).then(async response => {
+      if (!response.ok) return;
+      const markup = await response.text();
+      if (!markup.includes('data-aram-scene') || controller.signal.aborted) return;
+      setScene(markup.replace('<head>', `<head><base href="${base}">`)
+        .replace('<html lang="el">', `<html lang="${locale}" data-embedded>`));
+    }).catch(() => {
+      // The still image remains available if the scene can't load.
+    });
+    return () => controller.abort();
+  }, [base, locale, reducedMotion]);
+
+  return (
+    <section className="public-scene" aria-labelledby={titleId} style={galleryHeroCss(appearance) as CSSProperties}>
+      <div className="public-scene-intro">
+        <div>
+          <h1 id={titleId} lang={locale === 'en' && /\p{Script=Greek}/u.test(title) ? 'el' : undefined}>{title}</h1>
+          {description && <p>{description}</p>}
+        </div>
+        <div className="public-scene-actions">
+          <a className="studio-primary" href={`#${target}`} onClick={event => {
+            const catalog = document.getElementById(target);
+            if (!catalog) return;
+            event.preventDefault();
+            catalog.focus({ preventScroll: true });
+            catalog.scrollIntoView({ block: 'start' });
+          }}>{isShop ? t('Δες τη συλλογή', 'Explore the collection') : t('Δες τα έργα', 'View the work')}</a>
+          {children}
+        </div>
+      </div>
+      <div className="public-scene-stage" data-still={Boolean(reducedMotion)}>
+        <img src={poster} className="public-scene-still" alt={isShop ? t('Λεπτομέρεια ορχιδέας', 'Orchid detail') : t('Ζωγραφιστή κιθάρα', 'Painted guitar')} fetchPriority="high" hidden={ready && !reducedMotion} />
+        {scene && !reducedMotion && <iframe
+          srcDoc={scene}
+          title={isShop ? t('Διαδραστική ορχιδέα', 'Interactive orchid') : t('Διαδραστική ζωγραφιστή κιθάρα', 'Interactive painted guitar')}
+          tabIndex={ready ? 0 : -1}
+          aria-hidden={!ready}
+          data-ready={ready}
+          onLoad={event => {
+            setReady(Boolean(event.currentTarget.contentDocument?.querySelector('[data-aram-scene] canvas')));
+          }}
+        />}
+      </div>
+    </section>
+  );
+}
+
+function CollectionHeroPreview({ collection, title, description, videoUrl, posterUrl, appearance, preview = false, children }: CollectionHeroProps) {
   const { t } = usePublicLanguage();
   const reducedMotion = useReducedMotion();
   const [paused, setPaused] = useState(false);

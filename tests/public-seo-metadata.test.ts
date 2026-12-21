@@ -146,3 +146,18 @@ test('SEO artwork pages retain migrated Portfolio media without a storefront vis
 
   assert.match(artwork, /legacy\.example\.test\/unapproved\.jpg/);
 });
+
+test('collection products keep a localized collection return link and an early buy action', () => {
+  const product = { id: 'real-flower', name: 'Orchid necklace', description: 'Long catalog description', price: 32, status: 'Διαθέσιμο', stock: 1, collection: 'Real Flowers Collection' };
+  const collection = renderPublicCollection([product], 'en', 'real-flowers');
+  assert.match(collection, /href="\/en\/product\/real-flower\?from=real-flowers"/);
+  const detail = renderPublicProduct(product, 'en', 'real-flowers');
+  assert.match(detail, /href="\/en\/collection\/real-flowers">Real flowers<\/a>/);
+  assert.match(detail, /href="\/product\/real-flower\?from=real-flowers" hreflang="el"/);
+  assert.match(detail, /rel="canonical" href="[^"]+\/en\/product\/real-flower"/);
+  const heading = detail.indexOf('<h1>Orchid necklace</h1>');
+  const purchase = detail.indexOf('">Add to bag</a>');
+  const description = detail.indexOf('<p class="product-description">');
+  assert.ok(heading > 0 && heading < purchase && purchase < description);
+  assert.doesNotMatch(renderPublicProduct(product, 'en', 'butterflies'), /href="\/en\/collection\/butterflies"/);
+});

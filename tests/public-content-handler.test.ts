@@ -61,7 +61,10 @@ test('sitemap and localized collection handler agree on normalized catalog label
         assert.equal(response.status, 200);
         const page = await response.text();
         assert.ok(page.includes(`rel="canonical" href="${origin}${path}"`));
-        assert.ok(page.includes(`href="${prefix}/product/qa-necklace"`));
+        assert.ok(page.includes(`href="${prefix}/product/qa-necklace?from=necklaces"`));
+        const product = await request(`${prefix}/product/qa-necklace?from=necklaces`);
+        assert.equal(product.status, 200);
+        assert.ok((await product.text()).includes(`href="${path}">`));
         assert.doesNotMatch(page, /qa-archived/);
     }
 });

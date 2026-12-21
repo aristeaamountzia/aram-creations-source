@@ -312,3 +312,12 @@ test('server-rendered product pages retain public images after the catalog proje
   assert.match(html, /cdn\.example\.test\/approved\.jpg/);
   assert.doesNotMatch(html, /private\.example\.test/);
 });
+
+test('Greek and English turquoise labels resolve to the same visible swatch', () => {
+  const labels = ['Τιρκουάζ', 'Τυρκουάζ', 'Turquoise'];
+  const swatch = catalogColorSwatch(labels[0]);
+  assert.match(swatch, /^#[0-9a-f]{6}$/i);
+  assert.notEqual(swatch, catalogColorSwatch('Unknown'));
+  for (const label of labels) assert.equal(catalogColorSwatch(label), swatch);
+  assert.equal(catalogColorSwatch('Turquoise', { 'Τυρκουάζ': '#37a0a9' }), '#37a0a9');
+});

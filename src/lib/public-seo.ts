@@ -2,7 +2,7 @@ import { localizedDescription, localizedName } from './public-copy';
 import { localizedArt } from './portfolio-copy';
 import { catalogLabelKey } from './catalog-labels';
 import { isAvailableForSale, isOrderableForSale, isSoldItem } from './stock-edit';
-import { isPublicCollectionSlug, PUBLIC_SHOP_LANDINGS, publicCollectionPath, type PublicCollectionSlug, type PublicLocale } from './public-locale';
+import { isPublicCollectionSlug, PUBLIC_SHOP_LANDINGS, publicCollectionPath, publicPath, type PublicCollectionSlug, type PublicLocale } from './public-locale';
 import { wixImageFitUrl, wixImagePreview } from './wix-image-url';
 import { formatEuro, moneyFromCents, moneyToCents } from './money';
 
@@ -151,8 +151,8 @@ function localizedArtwork(item: PublicSeoItem, locale: PublicLocale) {
   };
 }
 
-function htmlPage({ locale, path, title, description, image, imageAlt, schema, body, type = 'website' }: {
-  locale: PublicLocale; path: string; title: string; description: string; image: string; imageAlt: string; schema: unknown; body: string; type?: 'website' | 'product';
+function htmlPage({ locale, path, title, description, image, imageAlt, schema, body, alternateQuery = '', type = 'website' }: {
+  locale: PublicLocale; path: string; title: string; description: string; image: string; imageAlt: string; schema: unknown; body: string; alternateQuery?: string; type?: 'website' | 'product';
 }) {
   const elPath = path.replace(/^\/en(?=\/)/, '');
   const enPath = `/en${elPath}`;
@@ -160,12 +160,24 @@ function htmlPage({ locale, path, title, description, image, imageAlt, schema, b
   const alternatePath = locale === 'en' ? elPath : enPath;
   const languageLabel = locale === 'en' ? 'Language' : 'Γλώσσα';
   const alternateLabel = locale === 'en' ? 'Ελληνικά' : 'English';
-  const languageNav = `<nav class="locale-nav" aria-label="${languageLabel}"><a href="${escapeHtml(alternatePath)}" hreflang="${alternateLocale}" lang="${alternateLocale}">${alternateLabel}</a></nav>`;
+  const isPortfolio = elPath.startsWith('/portfolio/');
+  const nav = `<header class="site-header"><div class="header-inner">
+    <a class="brand" href="${publicPath(locale)}" aria-label="Aram Creations"><img src="/logo.svg" alt="Aram Creations" width="100" height="43"></a>
+    <nav aria-label="${locale === 'en' ? 'Main navigation' : 'Κεντρική πλοήγηση'}">
+      <a href="${publicPath(locale)}#shop-catalog"${isPortfolio ? '' : ' aria-current="true"'}>Shop</a>
+      <a href="${publicPath(locale, 'portfolio')}#portfolio-catalog"${isPortfolio ? ' aria-current="true"' : ''}>Portfolio</a>
+    </nav>
+    <nav class="locale-nav" aria-label="${languageLabel}"><a href="${escapeHtml(alternatePath + alternateQuery)}" hreflang="${alternateLocale}" lang="${alternateLocale}">${alternateLabel}</a></nav>
+  </div></header>`;
   const imageUrl = image || `${SITE_URL}/logo.png`;
-  return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow,max-image-preview:large"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}"><link rel="canonical" href="${escapeHtml(SITE_URL + path)}"><link rel="alternate" hreflang="el" href="${escapeHtml(SITE_URL + elPath)}"><link rel="alternate" hreflang="en" href="${escapeHtml(SITE_URL + enPath)}"><link rel="alternate" hreflang="x-default" href="${escapeHtml(SITE_URL + elPath)}"><meta property="og:type" content="${type}"><meta property="og:locale" content="${locale === 'en' ? 'en_GB' : 'el_GR'}"><meta property="og:site_name" content="Aram Creations"><meta property="og:url" content="${escapeHtml(SITE_URL + path)}"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:image" content="${escapeHtml(imageUrl)}"><meta property="og:image:alt" content="${escapeHtml(imageAlt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(title)}"><meta name="twitter:description" content="${escapeHtml(description)}"><meta name="twitter:image" content="${escapeHtml(imageUrl)}"><meta name="twitter:image:alt" content="${escapeHtml(imageAlt)}"><script type="application/ld+json">${jsonForScript(schema)}</script><style>:root{font-family:Arial,sans-serif;color:#181818;background:#fafafa}*{box-sizing:border-box}body{margin:0}.wrap{max-width:980px;margin:auto;padding:clamp(1rem,4vw,3rem)}.locale-nav{max-width:980px;margin:0 auto;padding:1rem clamp(1rem,4vw,3rem) 0;display:flex;justify-content:flex-end}.locale-nav a{display:inline-flex;min-height:44px;align-items:center;padding:.55rem .8rem;border:1px solid #d6d3d1;border-radius:.5rem;background:#fff;font-weight:600;text-decoration:none}.locale-nav a:focus-visible{outline:2px solid #181818;outline-offset:2px}a{color:inherit;text-underline-offset:.2em}.back{display:inline-block;margin-bottom:1.5rem}.card{display:grid;grid-template-columns:minmax(0,1fr) minmax(16rem,.9fr);gap:clamp(1.5rem,5vw,4rem);align-items:start;background:white;border:1px solid #e4e4e4;border-radius:1rem;padding:clamp(1rem,4vw,2.5rem)}img{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;background:#f4f4f4;border-radius:.5rem}h1{font-size:clamp(1.75rem,4vw,2.6rem);line-height:1.15;margin:.25rem 0 1rem}p{line-height:1.7;color:#555}.price{font-size:1.25rem;font-weight:700;margin:1.5rem 0}.cta{display:inline-block;padding:.8rem 1.1rem;border-radius:.5rem;background:#181818;color:white;text-decoration:none}.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(7rem,1fr));gap:.75rem;margin-top:1rem}.gallery img{height:8rem;object-fit:cover}@media(max-width:680px){.card{grid-template-columns:1fr}}</style></head><body>${languageNav}<main class="wrap">${body}</main></body></html>`;
+  return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow,max-image-preview:large"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}"><link rel="canonical" href="${escapeHtml(SITE_URL + path)}"><link rel="alternate" hreflang="el" href="${escapeHtml(SITE_URL + elPath)}"><link rel="alternate" hreflang="en" href="${escapeHtml(SITE_URL + enPath)}"><link rel="alternate" hreflang="x-default" href="${escapeHtml(SITE_URL + elPath)}"><meta property="og:type" content="${type}"><meta property="og:locale" content="${locale === 'en' ? 'en_GB' : 'el_GR'}"><meta property="og:site_name" content="Aram Creations"><meta property="og:url" content="${escapeHtml(SITE_URL + path)}"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:image" content="${escapeHtml(imageUrl)}"><meta property="og:image:alt" content="${escapeHtml(imageAlt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(title)}"><meta name="twitter:description" content="${escapeHtml(description)}"><meta name="twitter:image" content="${escapeHtml(imageUrl)}"><meta name="twitter:image:alt" content="${escapeHtml(imageAlt)}"><script type="application/ld+json">${jsonForScript(schema)}</script><link rel="stylesheet" href="/assets/public-detail.css"></head><body>${nav}<main class="wrap">${body}</main></body></html>`;
 }
 
-export function renderPublicProduct(item: PublicSeoItem, locale: PublicLocale) {
+function noPhoto(locale: PublicLocale) {
+  return `<div class="no-photo">${locale === 'en' ? 'No photo available' : 'Δεν υπάρχει φωτογραφία'}</div>`;
+}
+
+export function renderPublicProduct(item: PublicSeoItem, locale: PublicLocale, fromCollection?: string | null) {
   const path = publicProductPath(locale, item.id);
   const { name, description } = localizedProduct(item, locale);
   const images = mediaUrls(item, true);
@@ -185,8 +197,28 @@ export function renderPublicProduct(item: PublicSeoItem, locale: PublicLocale) {
   const actionText = canAddToBag
     ? (locale === 'en' ? 'Add to bag' : 'Προσθήκη στο καλάθι')
     : (locale === 'en' ? 'View item in shop' : 'Προβολή στο Shop');
-  const body = `<a class="back" href="${shopPath}">${locale === 'en' ? '← Back to Shop' : '← Επιστροφή στο Shop'}</a><article class="card">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name)}">` : '<div aria-hidden="true"></div>'}<div><h1>${escapeHtml(name)}</h1>${description ? `<p>${escapeHtml(description)}</p>` : ''}${hasPrice ? `<p class="price">${formatEuro(price, locale)}</p>` : ''}<a class="cta" href="${escapeHtml(itemPath)}">${actionText}</a></div></article>${images.length > 1 ? `<div class="gallery">${images.slice(1).map(url => `<img src="${escapeHtml(url)}" alt="${escapeHtml(name)}">`).join('')}</div>` : ''}`;
-  return htmlPage({ locale, path, title: `${name} | Aram Creations`, description: description || name, image, imageAlt: name, schema, body, type: 'product' });
+  const collection = fromCollection && matchesPublicSeoLanding(item, fromCollection) ? collectionLanding(fromCollection) : undefined;
+  const collectionName = collection && (locale === 'en' ? collection.labelEn : collection.labelEl);
+  const status = isSoldItem(item) ? (locale === 'en' ? 'Sold' : 'Πουλήθηκε') :
+    canAddToBag ? (locale === 'en' ? 'Available' : 'Διαθέσιμο') :
+      (locale === 'en' ? 'Unavailable' : 'Μη διαθέσιμο');
+  const body = `<nav class="breadcrumbs" aria-label="${locale === 'en' ? 'Breadcrumb' : 'Διαδρομή'}">
+    <a href="${shopPath}#shop-catalog">Shop</a>
+    ${collection ? `<span aria-hidden="true">/</span><a href="${escapeHtml(publicCollectionPath(locale, collection.slug))}">${escapeHtml(collectionName)}</a>` : ''}
+  </nav>
+  <article class="card product-card">
+    <div class="product-intro"><h1>${escapeHtml(name)}</h1>
+      <div class="buy"><div class="purchase-summary">
+        ${hasPrice ? `<p class="price">${formatEuro(price, locale)}</p>` : ''}
+        <span class="availability">${status}</span>
+      </div>
+      <a class="cta${canAddToBag ? '' : ' cta-secondary'}" href="${escapeHtml(itemPath)}">${actionText}</a></div>
+    </div>
+    <div class="product-image">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name)}">` : noPhoto(locale)}</div>
+    ${description ? `<p class="product-description">${escapeHtml(description)}</p>` : ''}
+  </article>
+  ${images.length > 1 ? `<div class="gallery">${images.slice(1).map(url => `<img src="${escapeHtml(url)}" alt="${escapeHtml(name)}" loading="lazy" decoding="async">`).join('')}</div>` : ''}`;
+  return htmlPage({ locale, path, title: `${name} | Aram Creations`, description: description || name, image, imageAlt: name, schema, body, alternateQuery: collection ? `?from=${collection.slug}` : '', type: 'product' });
 }
 
 const collectionCopy: Record<string, { titleEl: string; titleEn: string; descriptionEl: string; descriptionEn: string }> = {
@@ -267,9 +299,10 @@ export function renderPublicCollection(items: PublicSeoItem[], locale: PublicLoc
     const priceText = Number.isFinite(priceCents) && priceCents > 0 && !isSoldItem(item)
       ? `<p>${formatEuro(moneyFromCents(priceCents), locale)}</p>`
       : '';
-    return `<li><a href="${escapeHtml(publicProductPath(locale, item.id))}" style="display:block;padding:.75rem;border:1px solid #e4e4e4;border-radius:.75rem;background:#fff;text-decoration:none">${image ? `<img src="${escapeHtml(cardImage)}" alt="${escapeHtml(name)}" loading="lazy" decoding="async" style="width:100%;height:14rem;object-fit:cover;border-radius:.5rem">` : ''}<h2 style="font-size:1rem;line-height:1.35;margin:.75rem 0 .25rem">${escapeHtml(name)}</h2>${priceText}</a></li>`;
+    const productPath = `${publicProductPath(locale, item.id)}?from=${encodeURIComponent(slug)}`;
+    return `<li><a href="${escapeHtml(productPath)}"><div class="collection-card-media">${image ? `<img src="${escapeHtml(cardImage)}" alt="" loading="lazy" decoding="async">` : noPhoto(locale)}</div><h2>${escapeHtml(name)}</h2>${priceText}</a></li>`;
   }).join('');
-  const body = `<a class="back" href="${shopPath}">${locale === 'en' ? '← Back to Shop' : '← Επιστροφή στο Shop'}</a><h1>${escapeHtml(title.replace(' | Aram Creations', ''))}</h1><p style="max-width:48rem;line-height:1.7;color:#555">${escapeHtml(description)}</p><a class="cta" href="${escapeHtml(collectionPath)}">${locale === 'en' ? 'Shop the full collection' : 'Δες όλη τη συλλογή'}</a><ul style="list-style:none;padding:0;margin:2rem 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:1rem">${cards}</ul>`;
+  const body = `<a class="back" href="${shopPath}#shop-catalog">${locale === 'en' ? '← Back to Shop' : '← Επιστροφή στο Shop'}</a><h1>${escapeHtml(title.replace(' | Aram Creations', ''))}</h1><p class="collection-intro">${escapeHtml(description)}</p><a class="cta" href="${escapeHtml(collectionPath)}#shop-catalog">${locale === 'en' ? 'Shop the full collection' : 'Δες όλη τη συλλογή'}</a><ul class="collection-grid">${cards}</ul>`;
   const image = products.map(item => mediaUrls(item, true)[0]).find(Boolean) || '/logo.png';
   return htmlPage({ locale, path, title, description, image, imageAlt: title, schema, body });
 }
@@ -289,7 +322,7 @@ export function renderPublicArtwork(item: PublicSeoItem, locale: PublicLocale) {
   const image = images[0] || '';
   const schema = { '@context': 'https://schema.org', '@type': 'CreativeWork', '@id': SITE_URL + path + '#work', name: title, description, image: images, url: SITE_URL + path, creator: { '@type': 'Organization', name: 'Aram Creations', url: SITE_URL } };
   const portfolioPath = locale === 'en' ? '/en/portfolio/' : '/portfolio/';
-  const body = `<a class="back" href="${portfolioPath}">${locale === 'en' ? '← Back to Portfolio' : '← Επιστροφή στο Portfolio'}</a><article class="card">${image ? artworkPreview(image, title, 480) : '<div aria-hidden="true"></div>'}<div><h1>${escapeHtml(title)}</h1>${description ? `<p>${escapeHtml(description)}</p>` : ''}${medium ? `<p>${escapeHtml(medium)}${item.year ? ` · ${escapeHtml(item.year)}` : ''}</p>` : item.year ? `<p>${escapeHtml(item.year)}</p>` : ''}</div></article>${media.length > 1 ? `<div class="gallery">${media.slice(1).map((entry: any) => artworkPreview(safeHttpUrl(entry.url), entry.title || title, 240, 560)).join('')}</div>` : ''}`;
+  const body = `<a class="back" href="${portfolioPath}#portfolio-catalog">${locale === 'en' ? '← Back to Portfolio' : '← Επιστροφή στο Portfolio'}</a><article class="card">${image ? artworkPreview(image, title, 480) : noPhoto(locale)}<div><h1>${escapeHtml(title)}</h1>${description ? `<p>${escapeHtml(description)}</p>` : ''}${medium ? `<p>${escapeHtml(medium)}${item.year ? ` · ${escapeHtml(item.year)}` : ''}</p>` : item.year ? `<p>${escapeHtml(item.year)}</p>` : ''}</div></article>${media.length > 1 ? `<div class="gallery">${media.slice(1).map((entry: any) => artworkPreview(safeHttpUrl(entry.url), entry.title || title, 240, 560)).join('')}</div>` : ''}`;
   return htmlPage({ locale, path, title: `${title} | Portfolio | Aram Creations`, description: description || title, image, imageAlt: title, schema, body });
 }
 

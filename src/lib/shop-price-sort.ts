@@ -13,11 +13,12 @@ export function hasShopPrice(value: unknown) {
 }
 
 /** An empty limit does not filter; invalid limits never broaden results. */
-export function withinShopPriceLimit(price: unknown, limit: string) {
-  if (!limit.trim()) return true;
-  const maximum = validShopPrice(limit.trim().replace(',', '.'));
+export function withinShopPriceLimit(price: unknown, limit: string, floor = '') {
+  if (!limit.trim() && !floor.trim()) return true;
+  const maximum = limit.trim() ? validShopPrice(limit.trim().replace(',', '.')) : Infinity;
+  const minimum = floor.trim() ? validShopPrice(floor.trim().replace(',', '.')) : 0;
   const amount = validShopPrice(price);
-  return maximum !== null && amount !== null && amount <= maximum;
+  return maximum !== null && minimum !== null && amount !== null && amount >= minimum && amount <= maximum;
 }
 
 function validPrice(item: { price?: unknown }) {

@@ -33,6 +33,8 @@ const terms: Record<string, string> = {
   'γκρι': 'Gray',
   'τυρκουάζ': 'Turquoise',
   'τιρκουάζ': 'Turquoise',
+  'ανθοδέσμες με κορδέλες': 'Ribbon Flower Bouquets',
+  'ειδικές ανθοδέσμες με κορδέλες': 'Special Ribbon Flower Bouquets',
   'χρωστικές αλκοόλης': 'Alcohol inks',
   'ατσάλι': 'Steel',
   'βαθύ μπλε': 'Deep blue',
@@ -56,6 +58,7 @@ const greekSavedCollectionLabels: Record<string, string> = {
   'japanese style': 'Ιαπωνικό στυλ',
   'single earrings': 'Μονά σκουλαρίκια',
   'ribbon flower bouquets': 'Ανθοδέσμες με κορδέλες',
+  'turquoise': 'Τυρκουάζ',
   'special ribbon flower bouquets': 'Ειδικές ανθοδέσμες με κορδέλες',
 };
 

@@ -426,7 +426,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       className="w-16 h-16 rounded-xl object-cover bg-stone-100 shrink-0 border border-stone-200"
                     />
                     <div className="flex-1 min-w-0">
-                      <h4 className="text-xs font-bold text-stone-900 truncate">
+                      <h4 className="text-sm font-bold leading-snug text-stone-900 [overflow-wrap:anywhere]">
                         <span lang={publicTextLanguage(itemName, locale)}>{itemName}</span>
                       </h4>
                       {customInscription && (
@@ -561,23 +561,23 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   </div>
                 )}
                 {onOpenLegal && (
-                  <p className="text-[10px] text-stone-500 text-center leading-relaxed">{t("Με την παραγγελία αποδέχεστε τους", "By placing your order, you agree to the")}{' '}
+                  <p className="text-[13px] text-stone-700 text-center leading-relaxed">{t("Με την παραγγελία αποδέχεστε τους", "By placing your order, you agree to the")}{' '}
                     <button
                       type="button"
                       onClick={() => onOpenLegal('terms')}
-                      className="underline text-stone-700 hover:text-stone-900 font-medium cursor-pointer"
+                      className="inline-flex min-h-8 items-center underline underline-offset-2 text-stone-800 hover:text-stone-950 font-semibold cursor-pointer"
                     >{t("Όρους Χρήσης", "Terms of Use")}</button>
                     {', '}
                     <button
                       type="button"
                       onClick={() => onOpenLegal('privacy')}
-                      className="underline text-stone-700 hover:text-stone-900 font-medium cursor-pointer"
+                      className="inline-flex min-h-8 items-center underline underline-offset-2 text-stone-800 hover:text-stone-950 font-semibold cursor-pointer"
                     >{t("Πολιτική Απορρήτου", "Privacy Policy")}</button>
                     {' & '}
                     <button
                       type="button"
                       onClick={() => onOpenLegal('returns')}
-                      className="underline text-stone-700 hover:text-stone-900 font-medium cursor-pointer"
+                      className="inline-flex min-h-8 items-center underline underline-offset-2 text-stone-800 hover:text-stone-950 font-semibold cursor-pointer"
                     >{t("Επιστροφών", "Returns Policy")}</button>
                     .
                   </p>
