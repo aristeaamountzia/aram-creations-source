@@ -100,6 +100,10 @@ function PublicCollectionScene({ collection, title, description, posterUrl, appe
           }}>{isShop ? t('Δες τη συλλογή', 'Explore the collection') : t('Δες τα έργα', 'View the work')}</a>
           {children}
         </div>
+        <a className="public-scene-scroll-cue" href={`#${target}`} aria-label={t('Κύλιση προς τα κάτω', 'Scroll down')}>
+          <span>{t('Δες παρακάτω', 'Scroll')}</span>
+          <span aria-hidden="true" className="public-scene-scroll-arrow">↓</span>
+        </a>
       </div>
       <button type="button" className="public-scene-toggle" aria-controls={sceneId} aria-expanded={sceneRequested}
         onClick={() => setSceneRequested(value => !value)}>

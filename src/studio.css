@@ -969,3 +969,30 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
   .public-scene { min-height: 0; }
   .public-scene-intro { padding: 1.6rem 1.15rem 1.2rem; }
 }
+
+/* Final hero order and proportions. */
+.public-scene { min-height: min(60svh, 40rem); }
+.public-scene-intro { gap: 1.1rem; }
+@media (max-width: 899px) {
+  .public-scene {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .public-scene-intro { order: 1; }
+  .public-scene-stage { order: 2; height: min(52svh, 28rem); min-height: 20rem; }
+  .public-scene-toggle { order: 3; }
+}
+
+/* Scroll cue and surrounding polish. */
+.public-scene { position: relative; }
+.public-scene-scroll-cue {
+  display: inline-flex; align-items: center; gap: .45rem;
+  color: #d6d3d1; font-size: .82rem; letter-spacing: .04em;
+  text-decoration: none; margin-top: .4rem;
+}
+.public-scene-scroll-arrow { animation: aram-scroll-bob 1.8s ease-in-out infinite; }
+@keyframes aram-scroll-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .public-scene-scroll-arrow { animation: none; } }
+.public-scene-intro p { color: #e7e5e4; text-wrap: balance; }
+.public-scene-actions .studio-primary { padding: .7rem 1.3rem; font-size: .95rem; }
