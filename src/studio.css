@@ -1043,3 +1043,9 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
   .public-scene-actions { justify-self: end; align-items: flex-end; }
   .public-scene-scroll-cue { justify-self: end; align-self: end; padding: 0 clamp(1rem, 4vw, 4rem) 1.2rem 0; }
 }
+@media (min-width: 900px) {
+  .public-scene { grid-template-columns: minmax(22rem, 1.15fr) minmax(0, 1.55fr) minmax(12rem, .8fr); }
+  .public-scene-intro h1 { font-size: clamp(2rem, 2.9vw, 3.1rem); overflow-wrap: normal; word-break: normal; hyphens: none; }
+  .public-scene-actions { padding-right: clamp(1rem, 13vw, 16rem); }
+  .public-scene-scroll-cue { padding-right: clamp(1rem, 13vw, 16rem); }
+}
