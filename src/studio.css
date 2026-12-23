@@ -1049,3 +1049,9 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
   .public-scene-actions { padding-right: clamp(1rem, 13vw, 16rem); }
   .public-scene-scroll-cue { padding-right: clamp(1rem, 13vw, 16rem); }
 }
+.public-scene-note { margin: 0; color: #a8a29e; font-size: .85rem; line-height: 1.5; max-width: 16rem; }
+@media (min-width: 900px) {
+  .public-scene { min-height: min(72svh, 46rem); }
+  .public-scene-actions { gap: 1.1rem; }
+  .public-scene-note { text-align: right; }
+}

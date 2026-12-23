@@ -99,6 +99,9 @@ function PublicCollectionScene({ collection, title, description, posterUrl, appe
             catalog.scrollIntoView({ block: 'start' });
           }}>{isShop ? t('Δες τη συλλογή', 'Explore the collection') : t('Δες τα έργα', 'View the work')}</a>
           {children}
+          <p className="public-scene-note">{isShop
+            ? t('Αποστολή σε όλη την Ελλάδα · Κάθε κομμάτι μοναδικό', 'Shipping across Greece · Every piece unique')
+            : t('Επιλεγμένα έργα και πειράματα', 'Selected works and experiments')}</p>
         </div>
         <a className="public-scene-scroll-cue" href={`#${target}`} aria-label={t('Κύλιση προς τα κάτω', 'Scroll down')}>
           <span>{t('Δες παρακάτω', 'Scroll')}</span>
