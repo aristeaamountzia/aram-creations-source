@@ -911,3 +911,5 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
   .studio-shell[data-section="shop"] .shop-portfolio-template .studio-product-grid { gap: 1.5rem .9rem; }
   .public-filter-fields { padding: .85rem; gap: .8rem; }
 }
+
+/* deploy trigger 2026-12-23 visual pass */
