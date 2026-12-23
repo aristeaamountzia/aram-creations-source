@@ -1012,3 +1012,24 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
   }
   .public-scene-stage { order: 3; }
 }
+
+/* Desktop hero: scene centred, text left, actions right. */
+@media (min-width: 900px) {
+  .public-scene {
+    grid-template-columns: minmax(16rem, 1fr) minmax(0, 1.7fr) minmax(12rem, .8fr);
+    align-items: center;
+  }
+  .public-scene-intro { display: contents; }
+  .public-scene-intro > div:first-child {
+    grid-column: 1; align-self: center;
+    padding-left: clamp(1rem, 6vw, 7rem); padding-right: 1rem;
+  }
+  .public-scene-stage { grid-column: 2; height: min(60svh, 40rem); }
+  .public-scene-actions {
+    grid-column: 3; align-self: center; justify-self: start;
+    flex-direction: column; align-items: flex-start; gap: 1rem;
+    padding-right: clamp(1rem, 4vw, 4rem);
+  }
+  .public-scene-scroll-cue { grid-column: 3; align-self: center; }
+  .public-scene-toggle { display: none; }
+}
