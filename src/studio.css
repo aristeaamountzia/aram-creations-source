@@ -1077,3 +1077,10 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
   .public-scene-stage { height: min(46svh, 24rem); min-height: 17rem; }
   .public-scene-toggle { min-height: 36px; font-size: .72rem; margin-bottom: .35rem; }
 }
+@media (max-width: 899px) {
+  .public-scene { padding-top: .4rem; }
+  .public-scene-actions a:not(.studio-primary) { display: none; }
+  .public-scene-toggle { font-size: .68rem; padding: .35rem .7rem; min-height: 32px; }
+  .public-scene-stage { height: min(42svh, 22rem); min-height: 15.5rem; }
+  .public-scene-intro { padding-top: .8rem; }
+}
