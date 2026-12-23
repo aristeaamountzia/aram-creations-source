@@ -552,7 +552,6 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
       <div id="shop-catalog" tabIndex={-1} className="catalog-content public-catalog portfolio-gallery shop-portfolio-template" data-layout={layout}>
         <div className="gallery-catalog-heading">
           <h2 className="catalog-heading">{t("Η συλλογή", "The collection")}</h2>
-          <p className="pb-1 text-xs text-stone-600">{shippingPriceNote}</p>
         </div>
         <FilterBar label={t("Φίλτρα Shop", "Shop filters")} search={searchQuery} onSearch={setSearchQuery}
           placeholder={t("Αναζήτηση προϊόντων", "Search products")}
@@ -700,7 +699,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
                       <ShopCardVideo
                         url={activeCardMedia.url}
                         poster={mediaList.find(media => media.type === 'image')?.url}
-                        className={`w-full h-full object-contain p-1 ${
+                        className={`w-full h-full object-cover ${
                           isSold ? 'grayscale-[15%] opacity-90' : ''
                         }`}
                       />
@@ -709,7 +708,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
                         preview={catalogImagePreview(activeCardMedia.url, layout === 'list' ? 'clamp(100px, 26vw, 208px)' : '(max-width: 1023px) calc(50vw - 1.5rem), 30vw')}
                         alt={localizedName(item, locale) || t("Κόσμημα Aram Creations", "Aram Creations jewelry")}
                         referrerPolicy="no-referrer"
-                        className={`w-full h-full object-contain p-1 ${
+                        className={`w-full h-full object-cover ${
                           isSold ? 'grayscale-[15%] opacity-90' : ''
                         }`}
                         loading="lazy"
@@ -719,7 +718,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
 
                     {/* Discreet Luxury Sold Overlay */}
                     {isSold && (
-                      <div className="absolute inset-0 bg-stone-950/30 backdrop-blur-[1px] z-10 flex items-center justify-center pointer-events-none transition-all duration-300 group-hover:bg-stone-950/20">
+                      <div className="absolute inset-0 bg-stone-950/15 z-10 flex items-center justify-center pointer-events-none transition-all duration-300 group-hover:bg-stone-950/20">
                         <StatusBadge className="px-3.5 py-1.5 tracking-[0.2em]">{t("Πουλήθηκε", "Sold")}</StatusBadge>
                       </div>
                     )}
@@ -821,8 +820,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
           </ShopCatalogGrid>
         )}
         {collections.length > 0 && (
-          <section className="mt-8" aria-labelledby="shop-explore-collections">
-            <h2 id="shop-explore-collections" className="mb-2 text-lg font-semibold">{t("Ανακαλύψτε τις συλλογές", "Explore collections")}</h2>
+          <section className="shop-collections-section" aria-labelledby="shop-explore-collections">
+            <h2 id="shop-explore-collections" className="catalog-heading shop-collections-heading">{t("Ανακαλύψτε τις συλλογές", "Explore collections")}</h2>
             <nav aria-labelledby="shop-explore-collections" className="catalog-landing-nav">
               {PUBLIC_SHOP_LANDINGS.map(landing => (
                 <a key={landing.slug} href={publicCollectionPath(locale, landing.slug)} className="catalog-landing-link">
@@ -1007,8 +1006,6 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
           onIndexChange={index => setActiveMediaIndex(zoomImages[index].mediaIndex)}
           onClose={() => setIsLightboxOpen(false)} />
       )}
-
-      <div className="px-4 pb-4 text-center"><a href="#customer-reviews" onClick={handleScrollToReviews} className="inline-flex items-center gap-1 text-sm underline underline-offset-4"><Star size={14} aria-hidden="true" />{t(" Αξιολογήσεις", " Reviews")}</a></div>
 
       {/* Official Customer Reviews & Social Proof */}
       <DeferredVintedReviewsSection

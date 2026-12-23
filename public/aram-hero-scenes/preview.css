@@ -94,3 +94,11 @@ html[data-embedded] { overflow: hidden; }
   [data-embedded] .caption h1 { font-size: clamp(1.35rem, 6vw, 2rem); }
   [data-embedded] #line { min-height: 0; margin-top: .3rem; }
 }
+
+/* Embedded on the live site: keep stage labels inside the same margins as the slider. */
+[data-embedded] .player { width: min(810px, calc(100% - 2.5rem)); }
+[data-embedded] .player nav { padding-inline: .2rem; }
+@media (max-width:690px) {
+  [data-embedded] .player { width: calc(100% - 1.5rem); }
+  [data-embedded] .player nav button { font-size: clamp(.62rem, 2.8vw, .78rem); padding-inline: .1rem; }
+}

@@ -321,7 +321,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                           } : undefined}
                           alt={item.title}
                           referrerPolicy="no-referrer"
-                          className={`w-full h-full object-contain p-1 ${isSold ? 'grayscale-[15%] opacity-90' : ''}`}
+                          className={`w-full h-full object-cover ${isSold ? 'grayscale-[15%] opacity-90' : ''}`}
                           loading="lazy"
                           decoding="async"
                         />
