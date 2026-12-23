@@ -996,3 +996,19 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
 @media (prefers-reduced-motion: reduce) { .public-scene-scroll-arrow { animation: none; } }
 .public-scene-intro p { color: #e7e5e4; text-wrap: balance; }
 .public-scene-actions .studio-primary { padding: .7rem 1.3rem; font-size: .95rem; }
+
+/* Keep the scene close control inside the scene area on phones. */
+@media (max-width: 899px) {
+  .public-scene { position: relative; }
+  .public-scene-toggle { position: absolute; top: auto; }
+  .public-scene-scroll-cue { font-size: .9rem; color: #f5f5f4; }
+}
+@media (max-width: 899px) {
+  .public-scene-toggle {
+    position: static;
+    order: 2;
+    align-self: flex-end;
+    margin: 0 .8rem .5rem;
+  }
+  .public-scene-stage { order: 3; }
+}
