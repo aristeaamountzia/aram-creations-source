@@ -953,3 +953,10 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
   .public-scene-intro p { font-size: .98rem; }
   .public-scene-stage { height: min(68svh, 34rem); min-height: 24rem; }
 }
+
+/* Phone hero order: brand message first, scene second. */
+@media (max-width: 899px) {
+  .public-scene-intro { order: 1; }
+  .public-scene-stage { order: 2; height: min(58svh, 30rem); min-height: 21rem; }
+  .public-scene-toggle { order: 3; }
+}
