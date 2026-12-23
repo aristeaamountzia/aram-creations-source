@@ -960,3 +960,12 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
   .public-scene-stage { order: 2; height: min(58svh, 30rem); min-height: 21rem; }
   .public-scene-toggle { order: 3; }
 }
+
+/* Hero polish: shorter, aligned to the page grid, calmer type. */
+.public-scene { min-height: min(68svh, 44rem); }
+.public-scene-intro { padding-left: clamp(1rem, 13vw, 16rem); padding-right: 2rem; }
+.public-scene-intro h1 { font-size: clamp(2.2rem, 3.6vw, 3.6rem); }
+@media (max-width: 899px) {
+  .public-scene { min-height: 0; }
+  .public-scene-intro { padding: 1.6rem 1.15rem 1.2rem; }
+}
