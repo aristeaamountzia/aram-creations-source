@@ -46,7 +46,16 @@ export default async function handler(request: Request): Promise<Response> {
     }
 
     const payload = await getVintedReviews({ forceRefresh, memberId });
-    return Response.json(payload, { headers });
+    // Public reads are cacheable for a few minutes so each Shop visit does not
+    // invoke the function and re-read the Firestore reviews document. Admin
+    // sync/refresh (POST or refresh=1) stays no-store above.
+    return Response.json(payload, {
+      headers: forceRefresh ? headers : {
+        ...headers,
+        'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600',
+        'Netlify-CDN-Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600',
+      },
+    });
   } catch (error: any) {
     if (error.message === 'ADMIN_REQUIRED') return Response.json({ ok: false, error: 'Δεν επιτρέπεται η πρόσβαση.' }, { status: 403, headers });
     return Response.json({

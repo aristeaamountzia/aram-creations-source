@@ -25,10 +25,8 @@ import { JewelryItem } from '../types';
 import { db } from '../firebase';
 import { DEFAULT_SHOP_SETTINGS, normalizeShopSettings, ShopSettings } from '../shopSettings';
 import { portfolioHeroVideoUrl, initialHeroSnapshot, cacheHeroSnapshot, pickHeroSnapshot } from '../lib/hero-media';
-import { isUnconfirmedEmptyCatalog } from '../lib/catalog-snapshot';
 import { trackShopMetric } from '../lib/shop-metrics';
 import {
-  collection,
   doc,
   onSnapshot
 } from 'firebase/firestore';
@@ -221,41 +219,35 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
   // Close modals on Escape key
-  // 1. Live Firestore Sync
+  // Public catalog via the cached endpoint, not a Firestore listener: a live
+  // subscription re-read all ~171 shopCatalog documents on every page load
+  // (no persistent client cache), which drove Firestore read billing. The
+  // endpoint caches server-side/CDN for 5 minutes, so Back Office edits appear
+  // within minutes; cart items still sync live per document in App, and
+  // checkout re-validates stock/price server-side before charging.
   useEffect(() => {
-    let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
-    const showUnavailable = () => {
-      setCatalogOffline(true);
-      setIsCatalogLoading(false);
-    };
-    try {
-      const jewelryColl = collection(db, 'shopCatalog');
-      const unsubscribe = onSnapshot(jewelryColl, (snapshot) => {
-        if (isUnconfirmedEmptyCatalog(snapshot)) return;
-        if (fallbackTimer) clearTimeout(fallbackTimer);
-        const items = snapshot.docs.map((docSnap) => ({
-          id: docSnap.id,
-          ...docSnap.data()
-        })) as JewelryItem[];
-        // Firestore is the source of truth. A deleted or missing database record
-        // must not be resurrected by merging the local seed catalog.
-        setJewelryList(items.filter((item: any) => !item.isDeleted && !item.deletedAt));
+    const controller = new AbortController();
+    setIsCatalogLoading(true);
+    fetch('/api/public-catalog', { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
+      .then(async response => {
+        if (!response.ok) throw new Error('Public catalog unavailable');
+        const catalog: unknown = await response.json();
+        if (!Array.isArray(catalog)) throw new Error('Invalid public catalog response');
+        if (controller.signal.aborted) return;
+        // Firestore remains the source of truth via the endpoint projection.
+        // A deleted or missing record must not be resurrected by merging the
+        // local seed catalog.
+        setJewelryList((catalog as JewelryItem[]).filter((item: any) => item?.id && !item.isDeleted && !item.deletedAt));
         setCatalogOffline(false);
         setIsCatalogLoading(false);
-      }, (err) => {
-        console.warn('Firestore live subscription fallback:', err);
-        if (fallbackTimer) clearTimeout(fallbackTimer);
-        showUnavailable();
+      })
+      .catch(err => {
+        if (controller.signal.aborted) return;
+        console.warn('Public catalog could not be loaded:', err);
+        setCatalogOffline(true);
+        setIsCatalogLoading(false);
       });
-      fallbackTimer = setTimeout(showUnavailable, 8000);
-      return () => {
-        if (fallbackTimer) clearTimeout(fallbackTimer);
-        unsubscribe();
-      };
-    } catch (e) {
-      console.warn('Firestore initialization fallback:', e);
-      showUnavailable();
-    }
+    return () => controller.abort();
   }, [catalogRetry]);
 
   // Open Detail Modal & Register View

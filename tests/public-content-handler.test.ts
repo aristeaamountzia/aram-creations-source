@@ -112,10 +112,10 @@ test('missing public pages provide a localized return while retaining 404', asyn
     }
 });
 
-test('Portfolio JSON and SEO share the active allowlist and do not cache the gallery response', async () => {
+test('Portfolio JSON and SEO share the active allowlist and cache the gallery response briefly', async () => {
     const response = await request('/api/public-portfolio');
     assert.equal(response.status, 200);
-    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.match(response.headers.get('cache-control')!, /s-maxage=300/);
     const catalog = await response.text();
     assert.match(catalog, /QA artwork/);
     assert.doesNotMatch(catalog, /qa-archived-artwork|QA private metadata|drw-02/);
@@ -147,4 +147,38 @@ test('Portfolio artwork keeps its real photos when legacy media contains demo fo
         videoUrl: demo,
     }], 'qa-artwork');
     assert.deepEqual(legacy.mediaList?.map(media => media.type), ['image']);
+});
+
+test('public catalog JSON excludes archived items and repeated requests reuse one collection read', async () => {
+    const reads: Record<string, number> = {};
+    const countingDb = {
+        collection(name: string) {
+            const rows = fixtures[name];
+            assert.ok(rows, `Unexpected collection: ${name}`);
+            return {
+                get: async () => {
+                    reads[name] = (reads[name] || 0) + 1;
+                    return { docs: Object.entries(rows).map(([id, fields]) => document(id, fields)) };
+                },
+                doc: (id: string) => ({ get: async () => document(id, rows[id]) })
+            };
+        },
+    };
+    const cachedHandler = createPublicContentHandler(() => ({ db: countingDb } as unknown as ReturnType<Connect>));
+    const get = (path: string) => cachedHandler(new Request(origin + path));
+
+    const first = await get('/api/public-catalog');
+    assert.equal(first.status, 200);
+    assert.match(first.headers.get('cache-control')!, /s-maxage=300/);
+    const catalog = await first.json() as Array<{ id: string }>;
+    assert.deepEqual(catalog.map(item => item.id), ['qa-necklace']);
+
+    // Repeat catalog, portfolio, sitemap and collection requests inside the
+    // TTL window must not re-read whole Firestore collections per visitor.
+    assert.equal((await get('/api/public-catalog')).status, 200);
+    assert.equal((await get('/api/public-portfolio')).status, 200);
+    assert.equal((await get('/api/public-portfolio')).status, 200);
+    assert.equal((await get('/sitemap.xml')).status, 200);
+    assert.equal((await get('/collection/necklaces')).status, 200);
+    assert.deepEqual(reads, { shopCatalog: 1, portfolio: 1 });
 });

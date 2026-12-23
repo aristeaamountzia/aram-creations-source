@@ -47,9 +47,18 @@ test('bundled Vinted stats match authentic seller profile metrics', () => {
 });
 
 test('getVintedReviews returns valid payload with fallback', async () => {
-  const payload = await getVintedReviews();
-  assert.equal(payload.ok, true);
-  assert.equal(payload.reviews.length, 8);
-  assert.equal(payload.stats.ratingScore, 5.0);
-  assert.ok(['live', 'firestore', 'bundle', 'cache'].includes(payload.source));
+  // Force the bundled fallback: in build environments with a Firebase service
+  // account this would otherwise read live Firestore reviews, whose count
+  // changes whenever reviews are synced and must not fail the build.
+  const savedServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT;
+  delete process.env.FIREBASE_SERVICE_ACCOUNT;
+  try {
+    const payload = await getVintedReviews();
+    assert.equal(payload.ok, true);
+    assert.equal(payload.reviews.length, 8);
+    assert.equal(payload.stats.ratingScore, 5.0);
+    assert.equal(payload.source, 'bundle');
+  } finally {
+    if (savedServiceAccount !== undefined) process.env.FIREBASE_SERVICE_ACCOUNT = savedServiceAccount;
+  }
 });

@@ -7,6 +7,8 @@ import { Timestamp, GeoPoint } from 'firebase-admin/firestore';
 import { encodeBackupValue, decodeBackupValue, restoredDocuments, type FullBackup } from './backup-format';
 import { archiveMedia, restoreArchivedMedia, collectBackupMedia } from './backup-media';
 import { createBackup, runBackupJob, backupJobStatus, backupWorkerUrl } from './catalog-backups';
+import { config as frequentSchedule } from '../netlify/functions/catalog-backup-schedule';
+import { config as dailySchedule } from '../netlify/functions/catalog-backup-daily-schedule';
 import { recoverBackup } from './backup-recovery';
 
 function fixture() {
@@ -65,9 +67,9 @@ const cvKey = 'artist-profile/cv/12345678-1234-1234-1234-123456789abc.pdf';
 const cvUrl = `https://storage.googleapis.com/aramcreations-e1529.firebasestorage.app/${cvKey}`;
 const artistProfile = { biography: 'Fixture biography', biographyEn: 'English fixture biography', cvName: 'fixture-cv.pdf', cvKey };
 
-async function fixtureBackup(f: ReturnType<typeof fixture>) {
+async function fixtureBackup(f: ReturnType<typeof fixture>, kind: 'frequent' | 'full' = 'full') {
   let token = '';
-  const job = await createBackup(new Date(), f as any, async (_id, value) => { token = value; }, 'fixture-key');
+  const job = await createBackup(new Date(), f as any, async (_id, value) => { token = value; }, 'fixture-key', kind);
   await runBackupJob(job.jobId, token, f as any, 'fixture-key', externalFetch as any);
   const status = await backupJobStatus(job.jobId, f as any);
   const backup: FullBackup = JSON.parse(gunzipSync(f.objects.get('backups/catalog/' + status.name).bytes).toString());
@@ -278,4 +280,63 @@ test('invalid paths, incomplete history and corrupt media stop recovery before a
   backup.media = [{ archive: 'backups/media/missing', generation: '1', size: '2', crc32c: 'invalid', contentType: 'image/jpeg', urls: [ownUrl] }];
   await assert.rejects(() => recoverBackup(backup, f, { prefix: 'recovery_test_', apply: true }), /File not found/);
   assert.equal(f.stats().writes, 0);
+});
+
+
+test('frequent backup excludes catalogHistory and its media, never writes a daily slot', async () => {
+  const f = fixture();
+  await f.bucket.file('jewelry/original.jpg').save('original image bytes', { metadata: { contentType: 'image/jpeg' } });
+  f.records.set('jewelry/a', { name: 'Fixture', imageUrl: ownUrl });
+  f.records.set('orders/order', { state: 'paid' });
+  f.records.set('catalogHistory/h', { parts: 1 });
+  f.records.set('catalogHistory/h/parts/0', { text: JSON.stringify({ before: { imageUrl: externalUrl } }) });
+  const { status, backup } = await fixtureBackup(f, 'frequent');
+  assert.equal(status.status, 'complete');
+  assert.equal(backup.kind, 'frequent');
+  assert.equal(backup.includesHistory, false);
+  assert.equal(backup.documents.some(row => row.path.startsWith('catalogHistory/')), false);
+  assert.ok(backup.documents.some(row => row.path === 'jewelry/a'));
+  assert.ok(backup.documents.some(row => row.path === 'orders/order'));
+  // Media referenced only from history is left to the daily/manual full backup.
+  assert.equal(backup.media.some(row => row.urls.includes(externalUrl)), false);
+  assert.ok(backup.media.some(row => row.urls.includes(ownUrl)));
+  assert.equal([...f.objects.keys()].some(name => name.startsWith('backups/catalog/daily-')), false);
+  assert.equal(f.objects.get('backups/catalog/' + status.name).metadata.metadata.backupKind, 'frequent');
+  assert.equal(f.objects.get('backups/catalog/' + status.name).metadata.metadata.includesHistory, 'false');
+});
+
+test('full backup includes catalogHistory and writes a daily slot', async () => {
+  const f = fixture();
+  f.records.set('jewelry/a', { name: 'Fixture' });
+  f.records.set('catalogHistory/h', { parts: 1 });
+  f.records.set('catalogHistory/h/parts/0', { text: JSON.stringify({ before: {} }) });
+  const { backup } = await fixtureBackup(f, 'full');
+  assert.equal(backup.kind, 'full');
+  assert.equal(backup.includesHistory, true);
+  assert.ok(backup.documents.some(row => row.path === 'catalogHistory/h/parts/0'));
+  assert.ok([...f.objects.keys()].some(name => name.startsWith('backups/catalog/daily-')));
+});
+
+test('restoring a frequent backup preserves existing catalogHistory', async () => {
+  const f = fixture();
+  f.records.set('catalogHistory/h', { parts: 1 });
+  f.records.set('catalogHistory/h/parts/0', { text: '{"before":{}}' });
+  const backup: FullBackup = { format: 'aram-catalog-v2', project: 'aramcreations-e1529', createdAt: '', mediaIncluded: true,
+    kind: 'frequent', includesHistory: false,
+    documents: [{ path: 'jewelry/a', value: encodeBackupValue({ name: 'Restored' }) }], seedPortfolio: [], media: [], missingMedia: [] };
+  const result = await recoverBackup(backup, f, { prefix: '', apply: true });
+  assert.equal(result.kind, 'frequent');
+  assert.equal(result.includesHistory, false);
+  assert.deepEqual(f.records.get('jewelry/a'), { name: 'Restored' });
+  assert.deepEqual(f.records.get('catalogHistory/h'), { parts: 1 });
+  assert.deepEqual(f.records.get('catalogHistory/h/parts/0'), { text: '{"before":{}}' });
+  // A frequent backup that smuggles history in is rejected before writes.
+  backup.documents.push({ path: 'catalogHistory/x', value: encodeBackupValue({ parts: 0 }) });
+  await assert.rejects(() => recoverBackup(backup, f, { prefix: 'recovery_bad_', apply: true }), /δεν πρέπει να περιέχει ιστορικό/);
+  assert.equal(f.records.has('recovery_bad_catalogHistory/x'), false);
+});
+
+test('backup schedules are 30-minute frequent plus daily full', () => {
+  assert.equal(frequentSchedule.schedule, '*/30 * * * *');
+  assert.equal(dailySchedule.schedule, '0 3 * * *');
 });

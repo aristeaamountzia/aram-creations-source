@@ -2,13 +2,13 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { adminDatabase } from './admin-database';
 import { PORTFOLIO_RECOVERY_SEED } from './portfolio-recovery-seed';
-import { BACKUP_COLLECTIONS, BACKUP_DOCUMENT_PATHS, encodeBackupValue, historyPayloads, type FullBackup } from './backup-format';
+import { BACKUP_COLLECTIONS, FREQUENT_BACKUP_COLLECTIONS, BACKUP_DOCUMENT_PATHS, encodeBackupValue, historyPayloads, type BackupKind, type FullBackup } from './backup-format';
 import { archiveMedia, collectBackupMedia, existingMetadata } from './backup-media';
 
 export const BACKUP_PREFIX = 'backups/catalog/';
 const JOB_PREFIX = 'backups/jobs/';
 type Services = ReturnType<typeof adminDatabase>;
-type Job = { id: string; createdAt: string; status: string; processed: number; total: number; missing: number; error?: string; name?: string; startedAt?: string };
+type Job = { id: string; createdAt: string; status: string; processed: number; total: number; missing: number; error?: string; name?: string; startedAt?: string; kind?: BackupKind };
 const jobName = (id: string) => {
   if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(id)) throw new Error('Μη έγκυρο αναγνωριστικό backup.');
   return JOB_PREFIX + id + '.json';
@@ -35,8 +35,8 @@ export async function dispatchBackupJob(id: string, token: string, context?: Bac
 }
 
 /** Queue the long operation; the scheduled request stays within its 30-second budget. */
-export async function createBackup(now = new Date(), services = adminDatabase(), dispatch = dispatchBackupJob, key = workerKey()) {
-  const job: Job = { id: randomUUID(), createdAt: now.toISOString(), status: 'queued', processed: 0, total: 0, missing: 0 };
+export async function createBackup(now = new Date(), services = adminDatabase(), dispatch = dispatchBackupJob, key = workerKey(), kind: BackupKind = 'full') {
+  const job: Job = { id: randomUUID(), createdAt: now.toISOString(), status: 'queued', processed: 0, total: 0, missing: 0, kind };
   await saveJob(services.bucket, job);
   try { await dispatch(job.id, backupWorkerToken(job.id, key)); }
   catch (error: any) { job.status = 'failed'; job.error = error.message; await saveJob(services.bucket, job); throw error; }
@@ -48,11 +48,11 @@ export async function backupJobStatus(id: string, services = adminDatabase()): P
   return JSON.parse(bytes.toString());
 }
 
-async function captureDocuments(db: Services['db']) {
+async function captureDocuments(db: Services['db'], kind: BackupKind) {
   return db.runTransaction(async transaction => {
     const result: Array<{ path: string; data: any }> = [];
     let capturedAt = '';
-    for (const name of BACKUP_COLLECTIONS) {
+    for (const name of kind === 'frequent' ? FREQUENT_BACKUP_COLLECTIONS : BACKUP_COLLECTIONS) {
       const snapshot = await transaction.get(db.collection(name));
       if (!capturedAt && snapshot.readTime) capturedAt = snapshot.readTime.toDate().toISOString();
       for (const doc of snapshot.docs) {
@@ -90,10 +90,13 @@ async function publishBackup(backup: FullBackup, bucket: any, id: string) {
   const halfHour = Math.floor(now.getTime() / 1800000) % 48, day = Math.floor(now.getTime() / 86400000) % 7;
   const metadata = { contentType: 'application/gzip', cacheControl: 'private, no-store', metadata: {
     createdAt: backup.createdAt, records: String(backup.documents.length), mediaIncluded: String(backup.mediaIncluded),
-    mediaFiles: String(backup.media.length), missingMedia: String(backup.missingMedia.length), format: backup.format, jobId: id
+    mediaFiles: String(backup.media.length), missingMedia: String(backup.missingMedia.length), format: backup.format, jobId: id,
+    backupKind: backup.kind || 'full', includesHistory: String(backup.includesHistory ?? true)
   } };
   await publishSlot(bucket, `slot-${halfHour}.json.gz`, bytes, metadata);
-  await publishSlot(bucket, `daily-${day}.json.gz`, bytes, metadata);
+  // Only a full backup may occupy a daily slot; a frequent backup must never
+  // overwrite the day's history-bearing snapshot.
+  if ((backup.kind || 'full') === 'full') await publishSlot(bucket, `daily-${day}.json.gz`, bytes, metadata);
   return `slot-${halfHour}.json.gz`;
 }
 
@@ -111,10 +114,11 @@ export async function runBackupJob(id: string, token: string, services = adminDa
   try { await jobFile.save(JSON.stringify(job), { resumable: false, preconditionOpts: { ifGenerationMatch: current.generation }, metadata: { contentType: 'application/json', cacheControl: 'private, no-store' } }); }
   catch (error: any) { if (error.code === 412) return; throw error; }
   try {
-    const { rows, capturedAt } = await captureDocuments(services.db);
+    const kind: BackupKind = job.kind === 'frequent' ? 'frequent' : 'full';
+    const { rows, capturedAt } = await captureDocuments(services.db, kind);
     const urls = collectBackupMedia([...rows.map(row => row.data), ...historyPayloads(rows), ...PORTFOLIO_RECOVERY_SEED]);
     const backup: FullBackup = { format: 'aram-catalog-v2', project: 'aramcreations-e1529', createdAt: capturedAt,
-      mediaIncluded: false, documents: rows.map(row => ({ path: row.path, value: encodeBackupValue(row.data) })),
+      kind, includesHistory: kind === 'full', mediaIncluded: false, documents: rows.map(row => ({ path: row.path, value: encodeBackupValue(row.data) })),
       seedPortfolio: PORTFOLIO_RECOVERY_SEED.map(encodeBackupValue), media: [], missingMedia: [] };
     // The consistent document snapshot survives even if media transfer is interrupted.
     backup.missingMedia = urls.map(url => ({ url, error: 'Εκκρεμεί η αντιγραφή του αρχείου.' }));
@@ -149,7 +153,9 @@ export async function listBackups() {
     name: file.name.slice(BACKUP_PREFIX.length), createdAt: file.metadata.metadata?.createdAt,
     records: file.metadata.metadata?.records, mediaIncluded: file.metadata.metadata?.mediaIncluded,
     format: file.metadata.metadata?.format, mediaFiles: file.metadata.metadata?.mediaFiles,
-    missingMedia: file.metadata.metadata?.missingMedia
+    missingMedia: file.metadata.metadata?.missingMedia,
+    backupKind: file.metadata.metadata?.backupKind || 'full',
+    includesHistory: file.metadata.metadata?.includesHistory ?? 'true'
   })).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 }
 export function assertBackupName(name: string) {

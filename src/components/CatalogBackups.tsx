@@ -68,12 +68,12 @@ export function CatalogBackups() {
 
   return <section className="my-3 rounded-xl border border-teal-200 bg-teal-50 p-4">
     <h3 className="font-bold">Αντίγραφα ασφαλείας</h3>
-    <p className="my-2 text-xs">Αυτόματα κάθε 30 λεπτά, με 24 ώρες και 7 ημερήσια στιγμιότυπα δεδομένων. Περιλαμβάνονται κατάλογοι, ρυθμίσεις, παραγγελίες, ιστορικό και ξεχωριστά αντίγραφα εικόνων/βίντεο. Η ένδειξη «Πλήρες» επιβεβαιώνει ότι αντιγράφηκαν όλα τα αναφερόμενα αρχεία.</p>
+    <p className="my-2 text-xs">Αυτόματα κάθε 30 λεπτά για καταλόγους, ρυθμίσεις και παραγγελίες, και ένα πλήρες ημερήσιο αντίγραφο που περιλαμβάνει και το ιστορικό αλλαγών, με 24 ώρες και 7 ημερήσια στιγμιότυπα. Το «Backup τώρα» είναι πάντα πλήρες, με ιστορικό. Η ένδειξη «Πλήρες» επιβεβαιώνει ότι αντιγράφηκαν όλα τα αναφερόμενα αρχεία· τα αντίγραφα 30 λεπτών δεν περιέχουν ιστορικό.</p>
     <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
     <button disabled={busy} onClick={create} className="self-start rounded-lg border bg-white px-3 py-2 text-sm disabled:opacity-50">Backup τώρα</button>
     <label className="flex min-w-0 max-w-full items-center gap-2 text-sm">Λήψη<select disabled={busy} value="" onChange={e => e.target.value && download(e.target.value)} className="min-w-0 w-full max-w-full rounded border bg-white p-2 sm:w-auto">
       <option value="">Επιλογή αντιγράφου ({list.length})</option>
-      {list.map(row => <option key={row.name} value={row.name}>{new Date(row.createdAt).toLocaleString('el-GR')} · {row.name.startsWith('daily') ? 'Ημερήσιο' : '30 λεπτών'} · {row.mediaIncluded === 'true' ? 'Πλήρες' : row.format === 'aram-catalog-v2' ? 'Μερικό' : 'Δεδομένα μόνο'}</option>)}
+      {list.map(row => <option key={row.name} value={row.name}>{new Date(row.createdAt).toLocaleString('el-GR')} · {row.name.startsWith('daily') ? 'Ημερήσιο πλήρες' : row.backupKind === 'frequent' ? '30 λεπτών, χωρίς ιστορικό' : 'Πλήρες'} · {row.mediaIncluded === 'true' ? 'Αρχεία πλήρη' : row.format === 'aram-catalog-v2' ? 'Μερικό' : 'Δεδομένα μόνο'}</option>)}
     </select></label>
     </div>
     {busy && progress !== null && <progress className="block mt-3 w-full" max={100} value={progress} aria-label="Πρόοδος backup" />}

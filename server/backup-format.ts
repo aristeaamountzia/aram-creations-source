@@ -2,6 +2,10 @@ import { Timestamp, GeoPoint, DocumentReference } from 'firebase-admin/firestore
 import { ARTIST_PROFILE_PATH } from './artist-profile-paths';
 
 export const BACKUP_COLLECTIONS = ['jewelry', 'portfolio', 'settings', 'orders', 'orderNotifications', 'catalogHistory'] as const;
+/** Frequent (30-minute) tier: everything except the unbounded catalogHistory
+ * and its parts, which only the daily/manual full backup captures. */
+export const FREQUENT_BACKUP_COLLECTIONS = ['jewelry', 'portfolio', 'settings', 'orders', 'orderNotifications'] as const;
+export type BackupKind = 'frequent' | 'full';
 // Capture only the public singleton, not other artist profile documents.
 export const BACKUP_DOCUMENT_PATHS = [ARTIST_PROFILE_PATH] as const;
 export interface BackupRow { path: string; value: any }
@@ -11,6 +15,8 @@ export interface ArchivedMedia {
 }
 export interface FullBackup {
   format: 'aram-catalog-v2'; project: string; createdAt: string; mediaIncluded: boolean;
+  /** Absent on backups written before the two-tier schedule: those are full. */
+  kind?: BackupKind; includesHistory?: boolean;
   documents: BackupRow[]; seedPortfolio: any[]; media: ArchivedMedia[];
   missingMedia: Array<{ url: string; error: string }>;
 }
@@ -82,6 +88,11 @@ export function replaceBackupUrls(value: any, replacements: Map<string, string>)
 
 /** Rechunk history after URL replacement; a replacement may cross an old chunk boundary. */
 export function restoredDocuments(backup: FullBackup, db: { doc(path: string): any }, replacements = new Map<string, string>()) {
+  // A frequent backup must never claim or carry history: restoring it leaves
+  // any existing catalogHistory untouched instead of wiping/replacing it.
+  if (backup.kind === 'frequent' && (backup.includesHistory || backup.documents.some(row => row.path.startsWith('catalogHistory/')))) {
+    throw new Error('Το συχνό backup δεν πρέπει να περιέχει ιστορικό.');
+  }
   const seen = new Set<string>();
   const rows = backup.documents.map(row => {
     assertBackupPath(row.path);
