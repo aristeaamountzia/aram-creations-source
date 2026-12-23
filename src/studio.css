@@ -1055,3 +1055,16 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
   .public-scene-actions { gap: 1.1rem; }
   .public-scene-note { text-align: right; }
 }
+@media (min-width: 900px) {
+  .public-scene-intro > div:first-child { align-self: start; padding-top: clamp(3rem, 9svh, 6rem); }
+  .public-scene-actions { align-self: start; padding-top: clamp(3rem, 9svh, 6rem); }
+  .public-scene-stage {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  }
+  .public-scene::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5rem;
+    background: linear-gradient(180deg, transparent, #0a080f);
+    pointer-events: none;
+  }
+}
