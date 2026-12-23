@@ -1,4 +1,5 @@
 import { colorKey, materialKey, uniqueCatalogLabels } from '../lib/catalog-labels';
+import { resolveVintedApiBase } from '../lib/vinted-local-server';
 import { englishProductName } from '../lib/public-copy';
 import {
     IconPlus, IconSettings, IconTrash, IconEdit, IconEye, IconX, IconImage, IconGrid, IconList, IconBox,
@@ -468,7 +469,7 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
                             {isArchiving ? 'Ενημέρωση…' : archiveView === 'active' ? 'Αρχειοθέτηση' : 'Επαναφορά στο Shop'}
                         </button>
                         {archiveView === 'active' && <>
-                        <VintedRefresh statuses={allFormStatuses} items={selectedItems} sourceUrl={getVintedSourceUrl} endpoint={getVintedApis().link} pricing={(basePrice) => ({
+                        <VintedRefresh statuses={allFormStatuses} items={selectedItems} sourceUrl={getVintedSourceUrl} endpoint={async () => `${await resolveVintedApiBase()}/api/vinted-link`} pricing={(basePrice) => ({
                             vintedBasePrice: basePrice,
                             buyerFixed: parseVintedMoney(vintedPricingSettings.buyerFixed),
                             buyerPercent: parseVintedMoney(vintedPricingSettings.buyerPercent),
