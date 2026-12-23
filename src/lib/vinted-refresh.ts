@@ -1,17 +1,14 @@
 import { isVintedHost } from './vinted-url';
 import { moneyFromCents, moneyToCents } from './money';
-export function vintedRefreshPatch(current: any, row: any, pricing: any) {
+import { verifiedVintedSellerPrice, vintedSellerPricing } from './vinted-pricing';
+export function vintedRefreshPatch(current: any, row: any) {
   const patch: Record<string, any> = {};
   const notes: string[] = [];
-  const amountCents = moneyToCents(row.price);
-  const sitePriceCents = moneyToCents(pricing?.sitePrice);
-  if (row.priceKnown !== false && Number.isSafeInteger(amountCents) && amountCents > 0 && (!row.currency || row.currency === 'EUR')) {
-    if (Number.isSafeInteger(sitePriceCents) && sitePriceCents > 0) {
-      patch.price = moneyFromCents(sitePriceCents);
-      patch.vintedBasePrice = moneyFromCents(amountCents);
-      patch.vintedPricing = pricing;
-    }
-  } else notes.push('Δεν βρέθηκε έγκυρη τιμή σε ευρώ· η τιμή μένει ίδια.');
+  const sellerPrice = verifiedVintedSellerPrice(row);
+  if (sellerPrice === null) notes.push('Δεν βρέθηκε επιβεβαιωμένη τιμή πωλητή σε ευρώ· η τιμή μένει ίδια.');
+  else if (current.vintedPricing?.manuallyEdited === true || current.vintedPricing?.mode === 'manual') {
+    notes.push('Η χειροκίνητη τιμή Shop διατηρήθηκε.');
+  } else addSellerPrice(sellerPrice, 'vinted', patch);
   for (const [target, value] of Object.entries({ vintedFavorites: row.vintedFavorites, vintedViews: row.vintedViews })) {
     if (value !== null && value !== undefined && value !== '' && Number.isInteger(Number(value)) && Number(value) >= 0) patch[target] = Number(value);
     else notes.push(target === 'vintedFavorites' ? 'Τα αγαπημένα Vinted δεν ήταν διαθέσιμα· ο προηγούμενος αριθμός διατηρείται.' : 'Οι προβολές Vinted δεν ήταν διαθέσιμες· ο προηγούμενος αριθμός διατηρείται.');
@@ -49,6 +46,12 @@ export function vintedRefreshPatch(current: any, row: any, pricing: any) {
   return { patch, notes };
 }
 
+function addSellerPrice(price: number, verifiedBy: 'vinted' | 'seller', patch: Record<string, any>) {
+  patch.price = price;
+  patch.vintedBasePrice = price;
+  patch.vintedPricing = vintedSellerPricing(price, verifiedBy);
+}
+
 export function refreshBaseline(item: any) {
   const stable = (value: any): any => Array.isArray(value) ? value.map(stable) : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(key => [key, stable(value[key])])) : value;
   return JSON.stringify(stable([item.price ?? null, item.status ?? null, item.stock ?? null, item.checkoutReservations ?? {}, item.lastVintedRefreshAt ?? null, item.sourceUrl ?? null, item.vintedUrl ?? null, item.purchaseLinks ?? null, item.productLinks ?? null, item.postedPlatforms ?? null, item.vintedPricing ?? null, item.vintedBasePrice ?? null, item.vintedFavorites ?? null, item.vintedViews ?? null, item.lastVintedAvailability ?? null, item.mediaList ?? null, item.imageUrl ?? null]));
@@ -62,7 +65,7 @@ export function chooseRefreshPatch(item: any, proposed: any, choices: RefreshCho
     if (!choices.priceValue.trim() || !Number.isSafeInteger(priceCents) || priceCents <= 0 || priceCents > 10_000_000) throw new Error('Συμπλήρωσε θετική τιμή έως 100.000 €.');
     patch.price = moneyFromCents(priceCents);
     if (proposed.vintedBasePrice !== undefined) patch.vintedBasePrice = proposed.vintedBasePrice;
-    patch.vintedPricing = patch.price === proposed.price ? proposed.vintedPricing || item.vintedPricing || { sitePrice: patch.price } : { ...(proposed.vintedPricing || item.vintedPricing || {}), sitePrice: patch.price, mode: 'manual' };
+    patch.vintedPricing = patch.price === (proposed.price ?? proposed.vintedBasePrice) ? proposed.vintedPricing || item.vintedPricing || { sitePrice: patch.price } : { ...(proposed.vintedPricing || item.vintedPricing || {}), sitePrice: patch.price, mode: 'manual' };
   }
   if (choices.availability) {
     if (Object.values(item.checkoutReservations || {}).some(q => Number(q) > 0)) throw new Error('Η καταχώρηση έχει ενεργή παραγγελία.');

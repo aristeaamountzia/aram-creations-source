@@ -9,10 +9,6 @@ import { createRequire } from "module";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT || 3000);
-// Running server.ts means the owner's computer: Vinted actions fetched
-// here leave from her home connection instead of the Netlify server,
-// which Vinted refuses with HTTP 403.
-process.env.ARAM_LOCAL_VINTED ??= "true";
 
 process.on("uncaughtException", (err) => {
   console.error("[Aram Creations] Uncaught exception:", err);

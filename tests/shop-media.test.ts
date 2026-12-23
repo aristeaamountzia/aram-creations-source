@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getItemMediaList, getItemViews } from '../src/components/ShopView';
+import { getItemViews, vintedFavoriteCount } from '../src/components/ShopView';
+
+test('Vinted favorites remain distinct from shop favorites, including zero and unknown', () => {
+  const item = { vintedFavorites: 37, shopFavorites: 99 };
+  assert.equal(vintedFavoriteCount(item), 37);
+  assert.equal(vintedFavoriteCount({ ...item, shopFavorites: 100 }), 37);
+  assert.equal(vintedFavoriteCount({ vintedFavorites: 0 }), 0);
+  assert.equal(vintedFavoriteCount({}), null);
+  assert.equal(vintedFavoriteCount({ vintedFavorites: -1 }), null);
+});
+import { getItemMediaList } from '../src/lib/shop-media';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MediaGallery } from '../src/components/content/MediaGallery';
@@ -81,6 +91,16 @@ test('known portfolio media captions use the selected language', () => {
   assert.doesNotMatch(markup, /Λεπτομέρεια μοτίβου/);
 });
 
+test('raw media filenames are hidden while descriptive captions remain visible', () => {
+  for (const locale of ['el', 'en'] as const) {
+    assert.equal(portfolioMediaCaption('lv_0_20261030083505.mp4', locale), '');
+    assert.equal(portfolioMediaCaption('Boat with books', locale), 'Boat with books');
+    const markup = renderToStaticMarkup(React.createElement(PublicLanguage.Provider, { value: locale },
+      React.createElement(MediaGallery, { media: [{ url: '/film.mp4', type: 'video', title: 'lv_0_20261030083505.mp4' }], activeIndex: 0, onActiveIndex: () => {}, title: 'Pandemic Days', autoPlayVideo: false })));
+    assert.doesNotMatch(markup, /lv_0_20261030083505/);
+  }
+});
+
 test('all Greek captions in the existing Portfolio seed have English translations', () => {
   const captions = WIX_MIGRATED_ART_ITEMS.flatMap(item => (item.mediaList || []).map(media => media.title || ''))
     .filter(caption => /\p{Script=Greek}/u.test(caption));
@@ -89,4 +109,15 @@ test('all Greek captions in the existing Portfolio seed have English translation
     assert.doesNotMatch(portfolioMediaCaption(caption, 'en'), /\p{Script=Greek}/u, caption);
     assert.equal(portfolioMediaCaption(caption, 'el'), caption);
   }
+});
+
+test('explicitly hidden photos stay out of public Shop media even when repeated in legacy fields', () => {
+  const hidden = '/hidden.jpg';
+  const visible = '/visible.jpg';
+  assert.deepEqual(getItemMediaList({
+    id: 'public-photo',
+    imageUrl: hidden,
+    images: [hidden, visible],
+    mediaList: [{ url: hidden, type: 'image', showInShop: false }, { url: visible, type: 'image' }],
+  }), [{ url: visible, type: 'image' }]);
 });

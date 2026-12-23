@@ -4,9 +4,8 @@ import { useState } from 'react';
 import { notifyOperationSuccess, notifyOperationError } from '../../lib/sound-notifications';
 import { validateMediaFile, verifyStoredMedia } from '../../lib/media-validation';
 import { vintedSourceUrl } from '../../lib/vinted-refresh';
-import { calculateVintedAdjustedPrice, parseVintedMoney } from '../../lib/vinted-pricing';
+import { parseVintedMoney, verifiedVintedSellerPrice, vintedSellerPricing } from '../../lib/vinted-pricing';
 import { findVintedImportDuplicate, vintedImportMetrics } from '../../lib/vinted-import';
-import { resolveVintedApiBase } from '../../lib/vinted-local-server';
 import { db } from '../../firebase';
 import { storage } from '../../firebase-storage';
 import { ref as firebaseRef, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
@@ -30,16 +29,6 @@ export function useVintedCatalog(dependencies: VintedCatalogDependencies) {
     const [isRefreshingSelectedVintedItems, setIsRefreshingSelectedVintedItems] = useState(false);
     const [vintedRefreshResult, setVintedRefreshResult] = useState(null);
     const [copyVintedImages, setCopyVintedImages] = useState(true);
-    const [vintedPricingSettings, setVintedPricingSettings] = useState(() => {
-        const defaults = { buyerFixed: 0.70, buyerPercent: 5, shippingMin: 1.55, rounding: 'up_050' };
-        try {
-            const saved = JSON.parse(localStorage.getItem('aram_vinted_fee_settings') || 'null');
-            return saved && typeof saved === 'object' ? { ...defaults, ...saved } : defaults;
-        } catch {
-            return defaults;
-        }
-    });
-
     const [vintedPreviewImage, setVintedPreviewImage] = useState(null);
 
     const splitVintedList = (value) => String(value || '')
@@ -48,7 +37,6 @@ export function useVintedCatalog(dependencies: VintedCatalogDependencies) {
     .filter(Boolean);
 
     const normalizeVintedPrice = parseVintedMoney;
-    const calculateAdjustedPrice = (basePrice, settings = vintedPricingSettings) => calculateVintedAdjustedPrice(basePrice, settings);
 
     // Throttle consecutive product-page requests to reduce the chance of
     // Vinted rate-limiting a multi-link import. There is deliberately no
@@ -162,7 +150,6 @@ export function useVintedCatalog(dependencies: VintedCatalogDependencies) {
         const skippedDuplicates = [];
 
         try {
-            const vintedApiBase = await resolveVintedApiBase();
             for (let index = 0; index < links.length; index += 1) {
                 const link = links[index];
                 const knownBeforeFetch = findVintedImportDuplicate(
@@ -176,7 +163,7 @@ export function useVintedCatalog(dependencies: VintedCatalogDependencies) {
                 if (index > 0) await waitForVintedRequestWindow();
                 setVintedImportStatus(`Τραβάω στοιχεία από Vinted link ${index + 1}/${links.length}...`);
                 try {
-                    const response = await fetch(`${vintedApiBase}/api/vinted-link?url=${encodeURIComponent(link)}`);
+                    const response = await fetch(`${getVintedApis().link}?url=${encodeURIComponent(link)}`);
                     const responseText = await response.text();
                     let data;
                     try { data = JSON.parse(responseText); }
@@ -186,20 +173,10 @@ export function useVintedCatalog(dependencies: VintedCatalogDependencies) {
                         continue;
                     }
                     const item = mapVintedRowToAram({ ...data.item, url: data.item?.url || link });
-                    const basePrice = normalizeVintedPrice(data.item?.price);
-                    const adjustedPrice = calculateAdjustedPrice(basePrice);
+                    const basePrice = verifiedVintedSellerPrice(data.item);
                     item.vintedBasePrice = basePrice;
-                    item.price = adjustedPrice;
-                    item.vintedPricing = {
-                        vintedBasePrice: basePrice,
-                        buyerFixed: parseVintedMoney(vintedPricingSettings.buyerFixed),
-                        buyerPercent: parseVintedMoney(vintedPricingSettings.buyerPercent),
-                        shippingMin: parseVintedMoney(vintedPricingSettings.shippingMin),
-                        estimatedTotal: basePrice + parseVintedMoney(vintedPricingSettings.buyerFixed) + basePrice * parseVintedMoney(vintedPricingSettings.buyerPercent) / 100 + parseVintedMoney(vintedPricingSettings.shippingMin),
-                        sitePrice: adjustedPrice,
-                        rounding: vintedPricingSettings.rounding,
-                        parcelProfile: 'small_parcel_gr'
-                    };
+                    item.price = basePrice ?? 0;
+                    item.vintedPricing = basePrice === null ? null : vintedSellerPricing(basePrice);
                     const duplicate = findVintedImportDuplicate(
                         item,
                         [...jewelryList, ...vintedImportItems, ...fetchedItems]
@@ -223,9 +200,6 @@ export function useVintedCatalog(dependencies: VintedCatalogDependencies) {
                 : '';
             setVintedImportStatus(`Βρέθηκαν ${fetchedItems.length} νέα προϊόντα. Σύνολο preview: ${vintedImportItems.length + fetchedItems.length}.${duplicateSummary}${suffix}`);
             if (errors.length) setVintedImportError(errors.join(' | '));
-        } catch (err) {
-            setVintedImportError(err.message || 'Αποτυχία εισαγωγής από Vinted.');
-            setVintedImportStatus('');
         } finally {
             setIsVintedImportWorking(false);
         }
@@ -241,8 +215,7 @@ export function useVintedCatalog(dependencies: VintedCatalogDependencies) {
     };
 
     const uploadVintedExternalImage = async (imageUrl, item, mediaIndex) => {
-        const vintedApiBase = await resolveVintedApiBase();
-        const response = await fetch(`${vintedApiBase}/api/image-proxy?url=${encodeURIComponent(imageUrl)}`);
+        const response = await fetch(`${getVintedApis().image}?url=${encodeURIComponent(imageUrl)}`);
         if (!response.ok) {
             throw new Error(`Δεν μπόρεσα να αντιγράψω εικόνα από Vinted (${response.status}).`);
         }
@@ -370,6 +343,9 @@ export function useVintedCatalog(dependencies: VintedCatalogDependencies) {
                 if (!(parseVintedMoney(rawItem.price) > 0)) {
                     throw new Error(`Το προϊόν «${rawItem.name || index + 1}» δεν έχει έγκυρη τιμή. Συμπλήρωσε τιμή στην προεπισκόπηση.`);
                 }
+                if (!(parseVintedMoney(rawItem.price) > 0)) {
+                    throw new Error('Συμπλήρωσε έγκυρη επιβεβαιωμένη τιμή Shop πριν την αποθήκευση.');
+                }
                 if (!(rawItem.mediaList || []).length) {
                     throw new Error(`Το προϊόν «${rawItem.name || index + 1}» δεν έχει φωτογραφίες. Πρόσθεσε τουλάχιστον μία φωτογραφία ή αφαίρεσέ το από το preview.`);
                 }
@@ -443,9 +419,9 @@ export function useVintedCatalog(dependencies: VintedCatalogDependencies) {
         isVintedImportOpen, setIsVintedImportOpen, vintedLinksText, setVintedLinksText, vintedImportItems,
         setVintedImportItems, vintedImportStatus, setVintedImportStatus, vintedImportError,
         setVintedImportError, isVintedImportWorking, vintedRefreshResult, copyVintedImages,
-        setCopyVintedImages, vintedPricingSettings, setVintedPricingSettings, vintedPreviewImage,
+        setCopyVintedImages, vintedPreviewImage,
         setVintedPreviewImage, splitVintedList, normalizeVintedPrice, parseVintedMoney,
-        calculateVintedAdjustedPrice: calculateAdjustedPrice, getVintedApis, previewVintedImageSrc, updateVintedPreviewItem,
+        getVintedApis, previewVintedImageSrc, updateVintedPreviewItem,
         removeVintedPreviewMedia, handleFetchVintedLinks, getVintedSourceUrl, handleImportVintedItems,
         removeVintedPreviewItem
     };

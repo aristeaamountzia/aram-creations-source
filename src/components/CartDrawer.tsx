@@ -1,7 +1,9 @@
+import { CatalogPhoto } from './content/CatalogPhoto';
+import { getItemMediaList } from '../lib/shop-media';
 import { localizedName, publicTextLanguage } from '../lib/public-copy';
 import { usePublicLanguage } from "../lib/use-public-language";
 import { useDialogKeyboard } from '../lib/use-dialog-keyboard';
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CartItem, OrderCustomerInfo } from '../types';
 import { ShippingSettings } from '../shopSettings';
 import { freeShippingRemaining, normalizeShippingSettings } from '../lib/shipping';
@@ -90,6 +92,16 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     onClose();
   };
   const dialog = useDialogKeyboard(isOpen, handleClose);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    panelRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+    contentRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+    titleRef.current?.focus({ preventScroll: true });
+  }, [isOpen, isCheckoutStep, completedOrderNumber]);
 
   if (!isOpen) return null;
 
@@ -205,7 +217,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
   return (
     <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="drawer-title" tabIndex={-1} className="studio-overlay fixed inset-0 z-50 flex justify-end" onClick={event => { if (event.target === event.currentTarget) handleClose(); }}>
-      <div 
+      <div
+        ref={panelRef}
         className="studio-dialog studio-drawer w-full max-w-lg bg-white border-l border-stone-200 text-stone-900 h-full flex flex-col justify-between shadow-2xl animate-in slide-in-from-right duration-300"
       >
         {/* Drawer Header */}
@@ -222,7 +235,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               </button>
             )}
             <div>
-              <h2 id="drawer-title" className="drawer-title">
+              <h2 ref={titleRef} id="drawer-title" tabIndex={-1} className="drawer-title">
                 {completedOrderNumber
                   ? t("Επιβεβαίωση Παραγγελίας", "Order confirmation")
                   : isCheckoutStep
@@ -242,7 +255,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         </div>
 
         {/* Drawer Content */}
-        <div className="drawer-content flex-1 overflow-y-auto p-6 space-y-6">
+        <div ref={contentRef} className="drawer-content flex-1 overflow-y-auto p-6 space-y-6">
           {completedOrderNumber ? (
             /* Success confirmation view */
             <div className="py-6 space-y-5">
@@ -411,22 +424,17 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               {items.map(({ item, quantity, customInscription }) => {
                 const itemName = localizedName(item, locale);
                 const removeLabel = itemName ? t(`Αφαίρεση ${itemName} από το καλάθι`, `Remove ${itemName} from bag`) : t("Αφαίρεση προϊόντος από το καλάθι", "Remove item from bag");
-                const img = item.imageUrl || item.src || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=600&auto=format&fit=crop&q=80';
+                const photo = getItemMediaList(item).find(media => media.type === 'image')?.url;
                 return (
                   <div
                     key={item.id}
                     className="flex items-center gap-3.5 p-3.5 bg-stone-50 rounded-2xl border border-stone-200 shadow-sm"
                   >
-                    <img
-                      src={img}
-                      alt={itemName}
-                      referrerPolicy="no-referrer"
-                      loading="lazy"
-                      decoding="async"
-                      className="w-16 h-16 rounded-xl object-cover bg-stone-100 shrink-0 border border-stone-200"
-                    />
+                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-stone-200 bg-stone-100">
+                      <CatalogPhoto source={photo} alt="" decorativePlaceholder className="h-full w-full object-contain" />
+                    </div>
                     <div className="flex-1 min-w-0">
-                      <h4 className="text-xs font-bold text-stone-900 truncate">
+                      <h4 className="text-sm font-bold leading-snug text-stone-900 [overflow-wrap:anywhere]">
                         <span lang={publicTextLanguage(itemName, locale)}>{itemName}</span>
                       </h4>
                       {customInscription && (
@@ -561,23 +569,23 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   </div>
                 )}
                 {onOpenLegal && (
-                  <p className="text-[10px] text-stone-500 text-center leading-relaxed">{t("Με την παραγγελία αποδέχεστε τους", "By placing your order, you agree to the")}{' '}
+                  <p className="text-[13px] text-stone-700 text-center leading-relaxed">{t("Με την παραγγελία αποδέχεστε τους", "By placing your order, you agree to the")}{' '}
                     <button
                       type="button"
                       onClick={() => onOpenLegal('terms')}
-                      className="underline text-stone-700 hover:text-stone-900 font-medium cursor-pointer"
+                      className="inline-flex min-h-8 items-center underline underline-offset-2 text-stone-800 hover:text-stone-950 font-semibold cursor-pointer"
                     >{t("Όρους Χρήσης", "Terms of Use")}</button>
                     {', '}
                     <button
                       type="button"
                       onClick={() => onOpenLegal('privacy')}
-                      className="underline text-stone-700 hover:text-stone-900 font-medium cursor-pointer"
+                      className="inline-flex min-h-8 items-center underline underline-offset-2 text-stone-800 hover:text-stone-950 font-semibold cursor-pointer"
                     >{t("Πολιτική Απορρήτου", "Privacy Policy")}</button>
                     {' & '}
                     <button
                       type="button"
                       onClick={() => onOpenLegal('returns')}
-                      className="underline text-stone-700 hover:text-stone-900 font-medium cursor-pointer"
+                      className="inline-flex min-h-8 items-center underline underline-offset-2 text-stone-800 hover:text-stone-950 font-semibold cursor-pointer"
                     >{t("Επιστροφών", "Returns Policy")}</button>
                     .
                   </p>

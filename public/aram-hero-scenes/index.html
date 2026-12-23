@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0810">
+<title>Η ορχιδέα · ARAM Creations</title>
+<meta name="description" content="Από το αληθινό άνθος στο κόσμημα. Μια διαδραστική τρισδιάστατη μελέτη της ορχιδέας των ARAM Creations.">
+<link rel="icon" href="/aram-hero-scenes/logo.webp">
+<link rel="preload" href="/aram-hero-scenes/fresh-uv.webp" as="image">
+<link rel="stylesheet" href="/aram-hero-scenes/stage.css">
+<link rel="stylesheet" href="/aram-hero-scenes/preview.css">
+</head>
+<body>
+<main data-aram-scene id="orchid">
+
+  <div class="stage">
+    <img class="poster" alt="" src="/aram-hero-scenes/poster.webp">
+    <canvas tabindex="0" role="img" aria-label="Τρισδιάστατη ορχιδέα. Σύρε ή χρησιμοποίησε τα βελάκια για περιστροφή, πάτησε Enter για να αγγίξεις το άνθος και το πλήκτρο διαστήματος για παύση."></canvas>
+    <img id="turn" hidden alt="Περιστροφή του τρισδιάστατου μοντέλου">
+    <video id="film" hidden playsinline muted preload="none" poster="/aram-hero-scenes/poster.webp" aria-label="Κίνηση της ορχιδέας σε έξι στάδια"></video>
+  </div>
+  <div class="tools">
+    <span id="hint"><svg viewBox="0 0 32 20"><path d="M9 15C4 14 1 12 1 9.5 1 6 8 3 16 3s15 3 15 6.5S24 16 16 16M19 13l-3 3 3 3"/><path d="M16 7v4"/></svg>360°</span>
+    <button id="reset" hidden>Επαναφορά</button>
+    <button id="zoom" hidden>Κοντινό</button>
+  </div>
+  <div class="caption">
+    <h1 id="caption" aria-live="polite">Το φυσικό άνθος</h1>
+    <p id="line">Άγγιξε ένα πέταλο για να το δεις να λυγίζει.</p>
+  </div>
+  <div class="player">
+    <button id="play" data-mode="1" aria-label="Παύση" type="button">
+      <svg viewBox="0 0 24 24" class="play-icon"><path d="M7.5 4.8 19 12 7.5 19.2Z" fill="currentColor" stroke="none"/></svg>
+      <svg viewBox="0 0 24 24" class="pause-icon"><path d="M9 5v14M15 5v14" stroke-width="2.2"/></svg>
+      <svg viewBox="0 0 24 24" class="again-icon"><path d="M4.6 9a8.4 8.4 0 1 1-.2 5M4.6 3.8v5.6h5.5"/></svg>
+    </button>
+    <div class="timeline">
+      <div class="scrub" style="--pos:0%">
+        <div class="rail"></div>
+        <input id="time" type="range" min="0" max="38" step=".01" value="0" aria-label="Πορεία της δημιουργίας">
+      </div>
+      <nav aria-label="Στάδια της δημιουργίας">
+        <button data-step="0" aria-pressed="true">Άνθος</button>
+        <button data-step="1">Silica gel</button>
+        <button data-step="2">Ρητίνη</button>
+        <button data-step="3">UV</button>
+        <button data-step="4">Πέρλες</button>
+        <button data-step="5">Κολιέ</button>
+      </nav>
+    </div>
+  </div>
+  <a class="discover" href="/#shop-catalog">ΔΕΙΤΕ ΤΗ ΣΥΛΛΟΓΗ <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a>
+</main>
+
+<script src="/aram-hero-scenes/scene-language.js"></script>
+<script src="/aram-hero-scenes/motion.js"></script></body>
+</html>

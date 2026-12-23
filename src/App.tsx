@@ -21,6 +21,7 @@ const BackOfficeView = React.lazy(() =>
 );
 import { CartDrawer } from './components/CartDrawer';
 import { ContactModal } from './components/ContactModal';
+import { globalModalForHash } from './lib/global-modal-hash';
 import { PaymentSuccessModal } from './components/PaymentSuccessModal';
 import { LegalModal, LegalPolicyType } from './components/LegalModal';
 import { Lock, X } from 'lucide-react';
@@ -144,12 +145,11 @@ const Site: React.FC = () => {
 
   useEffect(() => {
     const handleHashSync = () => {
-      const hash = window.location.hash;
-      if (hash === '#terms') setLegalModalType('terms');
-      else if (hash === '#privacy') setLegalModalType('privacy');
-      else if (hash === '#returns') setLegalModalType('returns');
-      else if (hash === '#artist-profile' || hash === '#about') setIsAboutOpen(true);
-      else if (hash === '#contact') setIsContactOpen(true);
+      const modal = globalModalForHash(window.location.hash);
+      if (!modal) return;
+      setLegalModalType(modal === 'terms' || modal === 'privacy' || modal === 'returns' ? modal : null);
+      setIsAboutOpen(modal === 'about');
+      setIsContactOpen(modal === 'contact');
     };
     handleHashSync();
     window.addEventListener('hashchange', handleHashSync);
@@ -378,7 +378,7 @@ const Site: React.FC = () => {
       {/* Main Content Body */}
       <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 w-full">
         {currentMode === 'shop' && (
-          <ShopView onAddToCart={handleAddToCart} />
+          <ShopView onAddToCart={handleAddToCart} onOpenReturns={() => setLegalModalType('returns')} />
         )}
 
         {currentMode === 'portfolio' && (

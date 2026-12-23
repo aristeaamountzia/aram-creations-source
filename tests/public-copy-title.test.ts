@@ -15,6 +15,12 @@ test('Portfolio exhibition availability is translated in English', () => {
   assert.equal(localizedTerm('Διαθέσιμο για Έκθεση', 'en'), 'Available for exhibition');
 });
 
+test('saved English category is presented in Greek without changing unknown labels', () => {
+  assert.equal(localizedTerm('Ribbon Flower Bouquets', 'el'), 'Ανθοδέσμες με κορδέλες');
+  assert.equal(localizedTerm('Κολιέ', 'el'), 'Κολιέ');
+  assert.equal(localizedTerm('Unrecognized category', 'el'), 'Unrecognized category');
+});
+
 test('verified English titles apply only to their unchanged Greek product names', () => {
   const necklace = { id: 'vinted-11134548062', name: 'Κολιέ με αληθινή ορχιδέα και πέρλες' };
   const earrings = { id: 'vinted-11134633378', name: 'Σκουλαρίκια με αληθινές ορχιδέες' };

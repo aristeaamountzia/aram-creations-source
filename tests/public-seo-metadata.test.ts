@@ -39,6 +39,32 @@ test('unavailable product detail pages return to the shop without an add-to-bag 
   assert.doesNotMatch(html, /addToBag=sold-product/);
 });
 
+test('only products with a real displayed price emit Product offer markup', () => {
+  const schema = (html: string) => JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]);
+  for (const locale of ['el', 'en'] as const) {
+    for (const item of [
+      { id: 'sold', name: 'Sold item', status: 'Πουλήθηκε', stock: 0, price: 25 },
+      { id: 'unpriced', name: 'Unpriced item', status: 'Διαθέσιμο', stock: 1, price: 0 },
+    ]) {
+      const html = renderPublicProduct(item, locale);
+      const data = schema(html);
+      assert.equal(data['@type'], 'WebPage');
+      assert.equal(data.inLanguage, locale);
+      assert.equal(data.offers, undefined);
+      assert.doesNotMatch(html, /"@type":"Product"/);
+      assert.doesNotMatch(html, /addToBag=/);
+    }
+    for (const [status, stock, expected] of [['Διαθέσιμο', 1, 'InStock'], ['Μη διαθέσιμο', 0, 'OutOfStock']] as const) {
+      const data = schema(renderPublicProduct({ id: 'priced', name: 'Priced item', status, stock, price: 25 }, locale));
+      assert.equal(data['@type'], 'Product');
+      assert.equal(data.offers.price, '25.00');
+      assert.equal(data.offers.availability, `https://schema.org/${expected}`);
+      assert.equal(data.review, undefined);
+      assert.equal(data.aggregateRating, undefined);
+    }
+  }
+});
+
 test('products without a positive price are not shown as free or offered for direct purchase', () => {
   for (const price of [undefined, null, '', 'not-a-price', 0, -1, 0.001, 0.004]) {
     const html = renderPublicProduct({
@@ -145,4 +171,28 @@ test('SEO artwork pages retain migrated Portfolio media without a storefront vis
   const artwork = renderPublicArtwork({ id: 'unapproved-artwork', title: 'Unapproved', mediaList: [{ url: unapprovedUrl }] }, 'en');
 
   assert.match(artwork, /legacy\.example\.test\/unapproved\.jpg/);
+});
+
+test('collection products keep a localized collection return link and an early buy action', () => {
+  const product = { id: 'real-flower', name: 'Orchid necklace', description: 'Long catalog description', price: 32, status: 'Διαθέσιμο', stock: 1, collection: 'Real Flowers Collection' };
+  const collection = renderPublicCollection([product], 'en', 'real-flowers');
+  assert.match(collection, /href="\/en\/product\/real-flower\?from=real-flowers"/);
+  const detail = renderPublicProduct(product, 'en', 'real-flowers');
+  assert.match(detail, /href="\/en\/collection\/real-flowers">Real flowers<\/a>/);
+  assert.match(detail, /href="\/product\/real-flower\?from=real-flowers" hreflang="el"/);
+  assert.match(detail, /rel="canonical" href="[^"]+\/en\/product\/real-flower"/);
+  const heading = detail.indexOf('<h1>Orchid necklace</h1>');
+  const purchase = detail.indexOf('">Add to bag</a>');
+  const description = detail.indexOf('<p class="product-description">');
+  assert.ok(heading > 0 && heading < purchase && purchase < description);
+  assert.doesNotMatch(renderPublicProduct(product, 'en', 'butterflies'), /href="\/en\/collection\/butterflies"/);
+});
+
+test('direct product prices show a separate localized checkout shipping note', () => {
+  const item = { id: 'shipping-note-item', name: 'Test item', status: 'Διαθέσιμο', stock: 1, price: 24 };
+  const en = renderPublicProduct(item, 'en');
+  const el = renderPublicProduct(item, 'el');
+  assert.match(en, /<p class="price">€24\.00<\/p>\s*<p>Shipping is added at checkout\.<\/p>/);
+  assert.match(el, /<p class="price">24,00 €<\/p>\s*<p>Τα μεταφορικά προστίθενται στο ταμείο\.<\/p>/);
+  assert.doesNotMatch(renderPublicProduct({ ...item, status: 'Πουλήθηκε', stock: 0 }, 'en'), /Shipping is added at checkout/);
 });

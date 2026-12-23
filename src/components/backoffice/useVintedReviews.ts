@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { resolveVintedApiBase } from '../../lib/vinted-local-server';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { auth } from '../../firebase-auth';
 import { db } from '../../firebase';
 import { notifyOperationError, notifyOperationSuccess } from '../../lib/sound-notifications';
@@ -51,8 +50,7 @@ export function useVintedReviews() {
             setVintedSyncStep('2/3: Ανάκτηση κριτικών και βαθμολογιών...');
 
             if (!auth.currentUser) throw new Error('Συνδέσου ξανά στο Back Office.');
-            const vintedApiBase = await resolveVintedApiBase();
-            const response = await fetch(`${vintedApiBase}/api/vinted-reviews/sync`, {
+            const response = await fetch('/api/vinted-reviews/sync', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser.getIdToken()}` },
                 body: JSON.stringify({ memberId: '231329281' })
@@ -66,21 +64,6 @@ export function useVintedReviews() {
 
             setVintedSyncPercent(85);
             setVintedSyncStep('3/3: Ενημέρωση και αποθήκευση στο Firestore...');
-            // The local server only fetches from Vinted; saving happens here
-            // with the signed-in admin account.
-            await setDoc(doc(db, 'settings', 'vinted_reviews'), {
-                stats: payload.stats,
-                reviews: payload.reviews,
-                updatedAt: new Date().toISOString()
-            }, { merge: true });
-            await setDoc(doc(db, 'settings', 'shop'), {
-                vintedReviewsSummary: {
-                    total: payload.stats.feedbackCount,
-                    positivePercent: 100,
-                    rating: payload.stats.ratingScore,
-                    lastUpdated: payload.stats.lastUpdated
-                }
-            }, { merge: true });
 
             setVintedReviewsData({
                 stats: payload.stats,

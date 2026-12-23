@@ -8,8 +8,8 @@ type VintedImportDialogProps = Pick<
     'isVintedImportWorking' | 'normalizeVintedPrice' | 'previewVintedImageSrc' | 'removeVintedPreviewItem' |
     'removeVintedPreviewMedia' | 'setCopyVintedImages' | 'setIsVintedImportOpen' | 'setVintedImportError' |
     'setVintedImportItems' | 'setVintedImportStatus' | 'setVintedLinksText' | 'setVintedPreviewImage' |
-    'setVintedPricingSettings' | 'splitVintedList' | 'updateVintedPreviewItem' | 'vintedImportError' |
-    'vintedImportItems' | 'vintedImportStatus' | 'vintedLinksText' | 'vintedPricingSettings'
+    'splitVintedList' | 'updateVintedPreviewItem' | 'vintedImportError' |
+    'vintedImportItems' | 'vintedImportStatus' | 'vintedLinksText'
 >;
 
 export function VintedImportDialog(props: VintedImportDialogProps) {
@@ -18,8 +18,8 @@ export function VintedImportDialog(props: VintedImportDialogProps) {
         isVintedImportWorking, normalizeVintedPrice, previewVintedImageSrc, removeVintedPreviewItem,
         removeVintedPreviewMedia, setCopyVintedImages, setIsVintedImportOpen, setVintedImportError,
         setVintedImportItems, setVintedImportStatus, setVintedLinksText, setVintedPreviewImage,
-        setVintedPricingSettings, splitVintedList, updateVintedPreviewItem, vintedImportError,
-        vintedImportItems, vintedImportStatus, vintedLinksText, vintedPricingSettings
+        splitVintedList, updateVintedPreviewItem, vintedImportError,
+        vintedImportItems, vintedImportStatus, vintedLinksText
     } = props;
     if (!(isVintedImportOpen)) return null;
 
@@ -57,29 +57,7 @@ export function VintedImportDialog(props: VintedImportDialogProps) {
                                 />
                                 <span>Αντιγραφή εικόνων στο Firebase Storage πριν το import</span>
                                     </label>
-                                    <p className="text-[11px] text-stone-500 leading-relaxed">Άφησέ το ενεργό για να μένουν οι εικόνες δικές σου και να φαίνονται σωστά στο Back Office και στο Shop.</p>
-                                    <p className="text-[10px] text-amber-800 leading-relaxed">Προσοχή: οι χρεώσεις Vinted είναι ενδεικτικές και αφορούν το εκτιμώμενο συνολικό κόστος αγοραστή· επιβεβαίωσε την τιμή πριν την αποθήκευση.</p>
-                                    <details className="rounded-lg border border-stone-200 bg-white p-3">
-                                        <summary className="cursor-pointer text-xs font-black text-stone-700">Προσαρμογή τιμής Vinted</summary>
-                                        <div className="grid grid-cols-2 gap-2 mt-3">
-                                            <label className="text-[10px] font-bold text-stone-600">Σταθερή χρέωση €
-                                                <input type="number" min="0" step="0.01" value={vintedPricingSettings.buyerFixed} onChange={e => setVintedPricingSettings(prev => { const next = { ...prev, buyerFixed: e.target.value }; localStorage.setItem('aram_vinted_fee_settings', JSON.stringify(next)); return next; })} className="mt-1 w-full rounded border border-stone-200 px-2 py-1.5 text-xs" />
-                                            </label>
-                                            <label className="text-[10px] font-bold text-stone-600">Ποσοστό %
-                                                <input type="number" min="0" step="0.1" value={vintedPricingSettings.buyerPercent} onChange={e => setVintedPricingSettings(prev => { const next = { ...prev, buyerPercent: e.target.value }; localStorage.setItem('aram_vinted_fee_settings', JSON.stringify(next)); return next; })} className="mt-1 w-full rounded border border-stone-200 px-2 py-1.5 text-xs" />
-                                            </label>
-                                            <label className="text-[10px] font-bold text-stone-600">Μεταφορικά €
-                                                <input type="number" min="0" step="0.01" value={vintedPricingSettings.shippingMin} onChange={e => setVintedPricingSettings(prev => { const next = { ...prev, shippingMin: e.target.value }; localStorage.setItem('aram_vinted_fee_settings', JSON.stringify(next)); return next; })} className="mt-1 w-full rounded border border-stone-200 px-2 py-1.5 text-xs" />
-                                            </label>
-                                            <label className="text-[10px] font-bold text-stone-600">Στρογγυλοποίηση
-                                                <select value={vintedPricingSettings.rounding} onChange={e => setVintedPricingSettings(prev => { const next = { ...prev, rounding: e.target.value }; localStorage.setItem('aram_vinted_fee_settings', JSON.stringify(next)); return next; })} className="mt-1 w-full rounded border border-stone-200 px-2 py-1.5 text-xs">
-                                                    <option value="up_050">Προς τα πάνω €0,50</option>
-                                                    <option value="none">Χωρίς στρογγυλοποίηση</option>
-                                                </select>
-                                            </label>
-                                        </div>
-                                        <p className="text-[10px] leading-relaxed text-stone-500 mt-2">Η τιμή Shop υπολογίζεται από την τιμή Vinted + τις παραπάνω εκτιμώμενες χρεώσεις. Έλεγξέ την στην προεπισκόπηση πριν την αποθήκευση.</p>
-                                    </details>
+                                    <p className="text-[11px] text-stone-500 leading-relaxed">Άφησέ το ενεργό για να μένουν οι εικόνες δικές σου και να φαίνονται σωστά στο Back Office και στο Shop.</p>                                     <p className="text-xs text-stone-600">Το Shop παίρνει μόνο την τιμή πωλητή σε ευρώ, χωρίς χρεώσεις Vinted ή μεταφορικά. Έλεγξε την τιμή πριν την αποθήκευση.</p>
                                     <div className="grid grid-cols-2 gap-2">
                                 <button
                                     type="button"
@@ -179,7 +157,7 @@ export function VintedImportDialog(props: VintedImportDialogProps) {
                                                         <div className="min-w-0">
                                                             <p className="text-[10px] font-black uppercase tracking-wider text-stone-400 mb-1">Preview edit</p>
                                                             <h4 className="font-black text-stone-900 truncate">{item.name || 'Χωρίς τίτλο'}</h4>
-                                                            <p className="text-xs text-stone-500 mt-1">{item.price || 0}€ τιμή Shop · {item.vintedBasePrice || 0}€ Vinted · {item.category || 'Χωρίς κατηγορία'} · {mediaList.length} εικόνες</p>
+                                                            <p className="text-xs text-stone-500 mt-1">{item.price ? `${item.price} €` : '—'} τιμή Shop · {item.vintedBasePrice ? `${item.vintedBasePrice} €` : '—'} Vinted · {item.category || 'Χωρίς κατηγορία'} · {mediaList.length} εικόνες</p>
                                                         </div>
                                                         <button type="button" onClick={() => removeVintedPreviewItem(index)} className="p-1.5 bg-stone-100 hover:bg-rose-50 hover:text-rose-600 rounded-lg text-stone-500 transition" title="Αφαίρεση από preview">
                                                             <IconX />
@@ -193,7 +171,7 @@ export function VintedImportDialog(props: VintedImportDialogProps) {
                                                         </label>
                                                         <label className="block">
                                                             <span className="block text-[11px] font-black uppercase tracking-wider text-stone-500 mb-1">Τιμή Shop</span>
-                                                            <input type="number" min="0" step="0.01" value={item.price ?? ''} onChange={e => updateVintedPreviewItem(index, { price: e.target.value, vintedPricing: item.vintedPricing ? { ...item.vintedPricing, sitePrice: normalizeVintedPrice(e.target.value), manuallyEdited: true } : null })} className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-stone-50 outline-none focus:bg-white" />
+                                                            <input type="number" min="0" step="0.01" value={item.price || ''} onChange={e => updateVintedPreviewItem(index, { price: e.target.value, vintedPricing: { ...item.vintedPricing, sitePrice: normalizeVintedPrice(e.target.value), mode: 'manual', manuallyEdited: true } })} className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-stone-50 outline-none focus:bg-white" />
                                                         </label>
                                                         <label className="block">
                                                             <span className="block text-[11px] font-black uppercase tracking-wider text-stone-500 mb-1">Τιμή βάσης Vinted</span>
@@ -235,7 +213,7 @@ export function VintedImportDialog(props: VintedImportDialogProps) {
                                                             <span className="block text-[11px] font-black uppercase tracking-wider text-stone-500 mb-1">Φωτογραφίες</span>
                                                             <span className="block text-sm text-stone-700">{mediaList.length} στην προεπισκόπηση (έως 4 μικρογραφίες εμφανίζονται ανά προϊόν)</span>
                                                         </label>
-                                                        {item.vintedPricing && <p className="md:col-span-2 text-[11px] text-stone-500">Εκτίμηση: {item.vintedBasePrice}€ + {item.vintedPricing.buyerFixed}€ + {Number(item.vintedPricing.buyerPercent).toFixed(1)}% + {item.vintedPricing.shippingMin}€ = {Number(item.vintedPricing.estimatedTotal).toFixed(2)}€, στρογγυλοποίηση {item.vintedPricing.rounding === 'none' ? 'καμία' : 'προς τα πάνω ανά 0,50€'}.</p>}
+                                                        {item.vintedBasePrice == null && <p className="md:col-span-2 text-xs text-stone-600">Δεν επιβεβαιώθηκε τιμή Vinted. Συμπλήρωσε την τιμή Shop χωρίς μεταφορικά αφού ελέγξεις την αγγελία.</p>}
                                                     </div>
 
                                                     <div className="flex flex-wrap gap-2 mt-3">

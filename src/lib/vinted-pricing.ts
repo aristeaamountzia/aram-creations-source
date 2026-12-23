@@ -27,3 +27,20 @@ export function calculateVintedAdjustedPrice(
   const finalCents = settings.rounding === 'none' ? totalCents : Math.ceil(totalCents / 50) * 50;
   return Number.isSafeInteger(finalCents) ? moneyFromCents(finalCents) : 0;
 }
+
+/** An exact positive seller price in euros, not the buyer total or a rounded estimate. */
+export function parseVintedSellerPrice(value: unknown): number | null {
+  if (typeof value !== 'string' && typeof value !== 'number') return null;
+  const amount = String(value).trim();
+  if (!/^\d{1,6}(?:[.,]\d{1,2})?$/.test(amount)) return null;
+  const cents = moneyToCents(amount.replace(',', '.'));
+  return Number.isSafeInteger(cents) && cents > 0 && cents <= 10_000_000 ? moneyFromCents(cents) : null;
+}
+
+export function verifiedVintedSellerPrice(item: { price?: unknown; priceKnown?: unknown; currency?: unknown } | null | undefined) {
+  return item?.priceKnown === true && item.currency === 'EUR' ? parseVintedSellerPrice(item.price) : null;
+}
+
+export function vintedSellerPricing(base: number, verifiedBy: 'vinted' | 'seller' = 'vinted') {
+  return { vintedBasePrice: base, sitePrice: base, mode: 'seller_base', verifiedBy, buyerFixed: 0, buyerPercent: 0, shippingMin: 0, rounding: 'none' };
+}

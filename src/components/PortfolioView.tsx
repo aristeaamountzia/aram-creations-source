@@ -1,3 +1,4 @@
+import { CatalogPhoto } from './content/CatalogPhoto';
 import { localizedArt, localizedCategory, localizedCategoryTitle } from '../lib/portfolio-copy';
 import { localizedTerm, publicTextLanguage } from '../lib/public-copy';
 import { portfolioItemId, portfolioItemPath } from '../lib/public-locale';
@@ -196,27 +197,6 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
             setActiveMediaIdx(0);
         }
     };
-    // Keyboard navigation for modal
-    useEffect(() => {
-        if (!selectedItem || isZoomOpen)
-            return;
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                if (isZoomOpen)
-                    setIsZoomOpen(false);
-                else
-                    closeItemDetail();
-            }
-            else if (e.key === 'ArrowLeft') {
-                goToPrev();
-            }
-            else if (e.key === 'ArrowRight') {
-                goToNext();
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [selectedItem, currentIndex, isZoomOpen]);
     const handleShare = async (item: ArtItem) => {
         const url = new URL(portfolioItemPath(locale, item.id), window.location.origin);
         setShareError('');
@@ -268,8 +248,9 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
       <div id="portfolio-catalog" tabIndex={-1} className="catalog-content public-catalog portfolio-gallery">
         <h2 className="catalog-heading">{t("Τα έργα", "Selected work")}</h2>
         <FilterBar label={t("Φίλτρα Portfolio", "Portfolio filters")} search={searchTerm} onSearch={setSearchTerm}
-          placeholder={t("Αναζήτηση έργων", "Search works")} compactCategories
-          categories={[{ id: 'all', label: t("Όλες οι κατηγορίες", "All categories") }, ...artCategories.map(category => ({ id: category.id, label: localizedCategoryTitle(category, locale), count: items.filter(item => item.category === category.id).length }))]}
+          placeholder={t("Αναζήτηση έργων", "Search works")}
+          activeFilters={filterMode === 'favorites' || sortBy !== 'default'}
+          categories={[{ id: 'all', label: t("Όλες οι κατηγορίες", "All categories") }, ...artCategories.map(category => ({ id: category.id, label: localizedCategoryTitle(category, locale), count: catalogState === 'ready' ? items.filter(item => item.category === category.id).length : undefined }))]}
           selectedCategory={selectedCatId} onCategory={id => setSelectedCatId(id as CategoryId | 'all')}
           actions={<>
             <button type="button" aria-pressed={filterMode === 'favorites'} onClick={() => setFilterMode(filterMode === 'favorites' ? 'all' : 'favorites')}><Heart aria-hidden="true" />{t("Αγαπημένα (", "Favorites (")}{favorites.length})</button>
@@ -309,8 +290,11 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
             {filteredAndSortedItems.map((item) => {
                 const cat = artCategories.find((c) => c.id === item.category);
                 const mediaList = getItemMediaList(item);
+                const cover = mediaList[0]?.url || item.image;
                 const hasVideo = itemHasVideo(item);
                 const isFav = favorites.includes(item.id);
+                const status = item.status?.trim().toLowerCase();
+                const isSold = status === 'πουλήθηκε' || status === 'sold';
                 return (
                   <ContentCard
                     key={item.id}
@@ -330,21 +314,21 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                           <Play className="h-12 w-12 text-white" aria-label={t("Έργο με βίντεο", "Work with video")} />
                         </div>
                       ) : (
-                        <img
-                          {...wixImagePreview(mediaList[0]?.url || item.image, 380)}
-                          {...catalogImagePreview(mediaList[0]?.url || item.image, layout === 'list' ? 'clamp(100px, 24vw, 208px)' : '(max-width: 639px) calc(100vw - 2rem), (max-width: 1023px) 45vw, 30vw')}
+                        <CatalogPhoto source={cover}
+                          preview={cover ? {
+                            ...wixImagePreview(cover, 380),
+                            ...catalogImagePreview(cover, layout === 'list' ? 'clamp(100px, 24vw, 208px)' : '(max-width: 1023px) calc(50vw - 1.5rem), 30vw'),
+                          } : undefined}
                           alt={item.title}
                           referrerPolicy="no-referrer"
-                          className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${
-                            item.status && (item.status.trim().toLowerCase() === 'πουλήθηκε' || item.status.trim().toLowerCase() === 'sold') ? 'grayscale-[15%] opacity-90' : ''
-                          }`}
+                          className={`w-full h-full object-contain p-1 ${isSold ? 'grayscale-[15%] opacity-90' : ''}`}
                           loading="lazy"
                           decoding="async"
                         />
                       )}
 
                       {/* Discreet Luxury Sold Overlay for Portfolio */}
-                      {item.status && (item.status.trim().toLowerCase() === 'πουλήθηκε' || item.status.trim().toLowerCase() === 'sold') && (
+                      {isSold && (
                         <div className="absolute inset-0 bg-stone-950/30 backdrop-blur-[1px] z-10 flex items-center justify-center pointer-events-none transition-all duration-300 group-hover:bg-stone-950/20">
                           <StatusBadge className="px-3.5 py-1.5 tracking-[0.2em]">{t("Πουλήθηκε", "Sold")}</StatusBadge>
                         </div>
@@ -364,12 +348,6 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                         <Heart className={`w-3.5 h-3.5 ${isFav ? 'fill-rose-500 text-rose-500' : ''}`} />
                       </button>
 
-                      {/* Discreet status badge if present and NOT sold */}
-                      {item.status && item.status.trim().toLowerCase() !== 'πουλήθηκε' && item.status.trim().toLowerCase() !== 'sold' && (
-                        <div className="absolute top-2.5 left-2.5 z-10">
-                          <StatusBadge>{localizedTerm(portfolioStatusLabel(design, item.status), locale)}</StatusBadge>
-                        </div>
-                      )}
                     </div>
 
                     {/* Artwork Content Info (Clean MONÉ-style Layout) */}
@@ -391,6 +369,11 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                         <h3 className="catalog-card-title">
                           <span lang={publicTextLanguage(item.title, locale)}>{item.title}</span>
                         </h3>
+                        {status && !isSold && (
+                          <StatusBadge className="mt-1.5 max-w-full [overflow-wrap:anywhere]">
+                            {localizedTerm(portfolioStatusLabel(design, item.status), locale)}
+                          </StatusBadge>
+                        )}
 
                         {/* Medium subtitle */}
                         {item.medium && (
@@ -440,7 +423,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
             </div>
 
             {/* Right Column: Curatorial & Artwork Metadata */}
-            <div className="w-full md:w-1/2 p-6 flex flex-col justify-between overflow-y-auto">
+            <div className="w-full md:w-1/2 p-6">
               <div>
                 {/* Artwork metadata */}
                 <div className="flex items-start justify-between gap-4 md:pr-14">

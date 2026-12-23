@@ -22,6 +22,7 @@ import express from "express";
 import type { Request, Response } from "express";
 import path from "path";
 import { isVintedHost as validVintedHost } from './src/lib/vinted-url';
+import { parseVintedSellerPrice } from './src/lib/vinted-pricing';
 import { timingSafeEqual } from "node:crypto";
 import { getApps, initializeApp } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
@@ -47,9 +48,6 @@ app.use((req, res, next) => {
   res.header("Access-Control-Allow-Origin", "*");
   res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
   res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization, X-Aram-AI-Secret");
-  // The hosted Back Office calls this server on the owner's computer
-  // (https page -> http://127.0.0.1); Chrome requires this opt-in.
-  res.header("Access-Control-Allow-Private-Network", "true");
   if (req.method === "OPTIONS") {
     return res.status(200).end();
   }
@@ -100,7 +98,7 @@ async function handleBackofficeAi(req: Request, res: Response) {
       imageDataUrls = [],
     } = req.body || {};
 
-    
+
     const imageList = Array.isArray(imageDataUrls) && imageDataUrls.length > 0
       ? imageDataUrls
       : imageDataUrl ? [imageDataUrl] : [];
@@ -222,7 +220,16 @@ async function handleVintedLink(req: Request, res: Response) {
     let description = "";
     let price: number | null = null;
     let priceKnown = false;
-    let currency = "EUR";
+    const currency = 'EUR';
+    let pricePriority = 0;
+    const setSellerPrice = (rawPrice: unknown, rawCurrency: unknown, priority: number) => {
+      if (rawCurrency !== currency || priority < pricePriority) return;
+      const verified = parseVintedSellerPrice(rawPrice);
+      if (verified === null) return;
+      price = verified;
+      priceKnown = true;
+      pricePriority = priority;
+    };
     let favoritesCount: number | null = null;
     let viewsCount: number | null = null;
     let isSold = false;
@@ -281,7 +288,7 @@ async function handleVintedLink(req: Request, res: Response) {
             for (const itemNode of candidates) {
               if (!itemNode) continue;
               if (!String(itemNode['@type'] || '').includes('Product')) continue;
-              const nodeItemId = String(itemNode.url || itemNode.offers?.url || '').match(/\/items\/(\d+)/)?.[1];
+              const nodeItemId = String(itemNode.url || (Array.isArray(itemNode.offers) ? itemNode.offers[0]?.url : itemNode.offers?.url) || '').match(/\/items\/(\d+)/)?.[1];
               if (nodeItemId && nodeItemId !== vintedId) continue;
               if (itemNode.name && !title) title = itemNode.name;
               if (itemNode.description && !description) description = itemNode.description;
@@ -298,10 +305,7 @@ async function handleVintedLink(req: Request, res: Response) {
 
               const offers = Array.isArray(itemNode.offers) ? itemNode.offers[0] : itemNode.offers;
               if (offers?.price) {
-                const p = parseNum(offers.price);
-                if (p !== null && price === null) price = p;
-                if (p !== null && nodeItemId === vintedId) priceKnown = true;
-                if (offers.priceCurrency) currency = offers.priceCurrency;
+                if (nodeItemId === vintedId) setSellerPrice(offers.price, offers.priceCurrency, 1);
                 if (/InStock$/i.test(offers.availability || '')) { availabilityKnown = true; availability = 'available'; }
                 if (/SoldOut|OutOfStock|Discontinued/i.test(offers.availability || '')) { availabilityKnown = true; availability = 'unavailable'; }
               }
@@ -359,9 +363,7 @@ async function handleVintedLink(req: Request, res: Response) {
             if (itemData.id !== undefined && String(itemData.id) !== vintedId) throw new Error('Mismatched Vinted item metadata');
           if (itemData.title && !title) title = itemData.title;
             if (itemData.description && !description) description = itemData.description;
-            if (itemData.price?.amount && price === null) price = parseNum(itemData.price.amount);
-            if (itemData.price?.amount && parseNum(itemData.price.amount) !== null) priceKnown = true;
-            if (itemData.price?.currency_code) currency = itemData.price.currency_code;
+            if (String(itemData.id) === vintedId) setSellerPrice(itemData.price?.amount, itemData.price?.currency_code, 3);
             if (itemData.favourite_count !== undefined && favoritesCount === null) favoritesCount = parseNum(itemData.favourite_count);
             if (itemData.view_count !== undefined && viewsCount === null) viewsCount = parseNum(itemData.view_count);
             if (itemData.is_sold || itemData.status === "sold") isSold = true;
@@ -396,10 +398,7 @@ async function handleVintedLink(req: Request, res: Response) {
           if (itemData.id !== undefined && String(itemData.id) !== vintedId) throw new Error('Mismatched Vinted item metadata');
           if (itemData.title && !title) title = itemData.title;
           if (itemData.description && !description) description = itemData.description;
-          const rawPrice = itemData.price?.amount || itemData.price?.numeric || itemData.total_item_price || itemData.price_numeric || itemData.price;
-          if (rawPrice && price === null) price = parseNum(rawPrice);
-          if (rawPrice && String(itemData.id) === vintedId && parseNum(rawPrice) !== null) priceKnown = true;
-          if (itemData.price?.currency_code) currency = itemData.price.currency_code;
+          if (String(itemData.id) === vintedId) setSellerPrice(itemData.price?.amount ?? itemData.price?.numeric, itemData.price?.currency_code, 2);
           if (itemData.favourite_count !== undefined && favoritesCount === null) favoritesCount = parseNum(itemData.favourite_count);
           if (itemData.view_count !== undefined && viewsCount === null) viewsCount = parseNum(itemData.view_count);
           if (itemData.is_sold) isSold = true;
@@ -456,15 +455,7 @@ async function handleVintedLink(req: Request, res: Response) {
         } catch (_) {}
       }
 
-      // Fallback regex for price
-      if (price === null) {
-        const priceMeta = getMeta("product:price:amount") || getMeta("og:price:amount");
-        if (priceMeta) { price = parseNum(priceMeta); priceKnown = price !== null; }
-      }
-      if (price === null) {
-        const priceMatch = html.match(/(\d+[\.,]\d{2})\s*(?:€|EUR)/i) || html.match(/(?:€|EUR)\s*(\d+[\.,]\d{2})/i);
-        if (priceMatch) price = parseFloat(priceMatch[1].replace(",", "."));
-      }
+      // Do not infer a seller price from an unbound HTML amount or buyer total.
     }
 
     // Process and filter unique high-resolution images
@@ -515,8 +506,8 @@ async function handleVintedLink(req: Request, res: Response) {
 
     const finalTitle = title || fallbackTitle;
     const finalPrice = price;
-    const favSafe = favoritesCount !== null ? favoritesCount : req.query.refresh === '1' ? null : 0;
-    const viewsSafe = viewsCount !== null ? viewsCount : req.query.refresh === '1' ? null : 0;
+    const favSafe = favoritesCount;
+    const viewsSafe = viewsCount;
 
     const verifiedAvailability = extractListingState(html, vintedId);
     if (verifiedAvailability) { availabilityKnown = true; isSold = verifiedAvailability.isSold; isReserved = verifiedAvailability.isReserved; availability = verifiedAvailability.availability; }

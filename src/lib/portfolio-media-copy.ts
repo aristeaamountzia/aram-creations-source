@@ -101,5 +101,8 @@ const captions: Record<string, string> = {
 };
 
 export function portfolioMediaCaption(value: string, locale: 'el' | 'en') {
+  // Uploaded media can carry a file name instead of an authored caption.
+  // Keep the gallery readable without changing the saved media record.
+  if (/^[^/\\\r\n]+\.(?:mp4|m4v|mov|webm|ogv|jpe?g|png|webp|gif)$/i.test(value.trim())) return '';
   return locale === 'en' ? captions[value] || value : value;
 }

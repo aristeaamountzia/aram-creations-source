@@ -1,6 +1,7 @@
 import { usePublicLanguage } from "../../lib/use-public-language";
 import React, { useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { shopProductDialogPath, type PublicLocale } from '../../lib/public-locale';
 
 interface DetailViewProps {
   title: string;
@@ -10,6 +11,8 @@ interface DetailViewProps {
   previousLabel?: string;
   nextLabel?: string;
   children: React.ReactNode;
+  footer?: React.ReactNode;
+  headerAction?: React.ReactNode;
   className?: string;
 }
 
@@ -21,10 +24,18 @@ export function DetailView({
   previousLabel,
   nextLabel,
   children,
+  footer,
+  headerAction,
   className = ''
 }: DetailViewProps) {
   const { t } = usePublicLanguage();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const navigate = (action: () => void) => {
+    action();
+    bodyRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+    dialogRef.current?.querySelector<HTMLElement>('[data-detail-close]')?.focus({ preventScroll: true });
+  };
 
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null;
@@ -56,12 +67,12 @@ export function DetailView({
         return;
       }
       if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight')
-        && !(event.target as HTMLElement | null)?.closest('input, textarea, select, video, [contenteditable="true"]')) {
+        && !(event.target as HTMLElement | null)?.closest('input, textarea, select, video, .media-gallery, [contenteditable="true"]')) {
         const action = event.key === 'ArrowLeft' ? onPrevious : onNext;
         if (action) {
           event.preventDefault();
           event.stopImmediatePropagation();
-          action();
+          navigate(action);
         }
         return;
       }
@@ -100,23 +111,41 @@ export function DetailView({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      {onPrevious && (
-        <button type="button" onClick={onPrevious} aria-label={previousLabel ?? t('Προηγούμενο', 'Previous')} title={previousLabel ?? t('Προηγούμενο', 'Previous')} className="detail-view-nav detail-view-nav--previous">
-          <ChevronLeft aria-hidden="true" />
-        </button>
-      )}
-      {onNext && (
-        <button type="button" onClick={onNext} aria-label={nextLabel ?? t('Επόμενο', 'Next')} title={nextLabel ?? t('Επόμενο', 'Next')} className="detail-view-nav detail-view-nav--next">
-          <ChevronRight aria-hidden="true" />
-        </button>
-      )}
-      <div className={`detail-view-panel relative my-auto flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden border bg-white text-stone-900 md:flex-row ${className}`} onClick={event => event.stopPropagation()}>
+      <div className={`detail-view-panel relative my-auto flex w-full max-w-4xl flex-col overflow-hidden border bg-white text-stone-900 ${className}`} onClick={event => event.stopPropagation()}>
         <button data-detail-close type="button" onClick={onClose} aria-label={t("Κλείσιμο παραθύρου", "Close dialog")} title={t("Κλείσιμο (Esc)", "Close (Esc)")}
           className="absolute top-3 right-3 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-stone-300 bg-white text-stone-600 shadow-sm transition hover:bg-stone-100 hover:text-stone-900">
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
-        {children}
+        {headerAction}
+        <div ref={bodyRef} className="detail-view-body">{children}</div>
+        {(onPrevious || onNext) && (
+          <nav className="detail-view-navigation" aria-label={t('Περιήγηση στον κατάλογο', 'Browse the catalog')}>
+            {onPrevious && (
+              <button type="button" className="detail-view-nav" onClick={() => navigate(onPrevious)}>
+                <ChevronLeft aria-hidden="true" />
+                {previousLabel ?? t('Προηγούμενο', 'Previous')}
+              </button>
+            )}
+            {onNext && (
+              <button type="button" className="detail-view-nav detail-view-nav--next" onClick={() => navigate(onNext)}>
+                {nextLabel ?? t('Επόμενο', 'Next')}
+                <ChevronRight aria-hidden="true" />
+              </button>
+            )}
+          </nav>
+        )}
+        {footer}
       </div>
     </div>
   );
+}
+
+/** Shop-only language control stays inside the modal focus trap. */
+export function ProductLanguageLink({ locale, productId }: { locale: PublicLocale; productId: string }) {
+  const alternate = locale === 'el' ? 'en' : 'el';
+  return <a href={shopProductDialogPath(alternate, productId)} hrefLang={alternate} lang={alternate}
+    aria-label={locale === 'el' ? 'Προβολή προϊόντος στα αγγλικά' : 'View this product in Greek'}
+    className="absolute top-3 right-16 z-40 flex h-11 min-w-11 items-center justify-center rounded-full border border-stone-300 bg-white px-2 text-sm font-semibold text-stone-900 shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+    {alternate === 'en' ? 'EN' : 'ΕΛ'}
+  </a>;
 }

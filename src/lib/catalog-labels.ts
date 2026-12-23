@@ -13,6 +13,7 @@ export function catalogLabelCounts(labels: Array<string | undefined>, displayedL
 
 export const colorKey = (label: string) => {
   const key = catalogLabelKey(label);
+  if (key === 'τιρκουαζ' || key === 'turquoise') return 'τυρκουαζ';
   return key === 'μοβ' ? 'μωβ' : key;
 };
 
@@ -36,15 +37,15 @@ const colorSwatches: Record<string, string> = {
   'Διάφανο': '#f8fafc', 'Μαύρο': '#171717', 'Λευκό': '#f8fafc', 'Χρυσό': '#c9a35e',
   'Ασημί': '#cbd5e1', 'Κόκκινο': '#b91c1c', 'Μπλε': '#2563eb', 'Πράσινο': '#2f855a',
   'Ροζ': '#ec9fb4', 'Μωβ': '#8b5cf6', 'Κίτρινο': '#eab308', 'Πολύχρωμο': '#d1d5db',
-  'Μέντα': '#98d9bc', 'Λιλά': '#c8a2dc',
+  'Μέντα': '#98d9bc', 'Τυρκουάζ': '#37a9a4', 'Λιλά': '#c8a2dc',
 };
 const defaultSwatches = new Map(Object.entries(colorSwatches).map(([label, hex]) => [colorKey(label), hex]));
 
-export function catalogColorSwatch(label: string, palette: Record<string, string> = {}) {
+export function catalogColorSwatch(label: string, palette: Record<string, string> = {}, fallback = '#d6d3d1') {
   const key = colorKey(label);
   return (Object.hasOwn(palette, label) ? palette[label] : '') ||
     Object.entries(palette).find(([name]) => colorKey(name) === key)?.[1] ||
-    defaultSwatches.get(key) || '#d6d3d1';
+    defaultSwatches.get(key) || fallback;
 }
 
 export function publicProductDescription(item: { description?: string; notes?: string }) {

@@ -20,7 +20,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
   const createInitialFormData = () => ({
     name: '',
     email: '',
-    interest: artItem ? t(`Έργο: ${artItem.title}`, `Artwork: ${localizedArt(artItem, locale).title}`) : t("Γενική Ανάθεση / Συνεργασία", "General enquiry or collaboration"),
+    interest: artItem ? t(`Έργο: ${artItem.title}`, `Artwork: ${localizedArt(artItem, locale).title}`) : t("Γενική ερώτηση", "General enquiry"),
     message: '',
   });
   const [submitted, setSubmitted] = useState(false);

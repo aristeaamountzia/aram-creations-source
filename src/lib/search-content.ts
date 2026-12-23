@@ -76,10 +76,14 @@ function heroShell(portfolio: boolean, locale: PublicLocale) {
   const title = escapeHtml(locale === 'en' ? page.heading : portfolio ? DEFAULT_PORTFOLIO_DESIGN.title : hero.heroTitle.trim() || page.heading);
   const description = escapeHtml(locale === 'en' ? page.description : portfolio ? DEFAULT_PORTFOLIO_DESIGN.subtitle : hero.heroSubtitle);
   const image = `<img src="${escapeHtml(poster)}" alt="" fetchpriority="high" decoding="async" />`;
-  const posterMarkup = !portfolio && shopPoster.mobile
-    ? `<picture><source media="(max-width: 767px)" srcset="${escapeHtml(shopPoster.mobile)}" />${image}</picture>`
-    : image;
-  return `<section class="collection-hero gallery-hero gallery-hero--${collection}"><div class="collection-hero-copy"><h1 class="collection-title">${title}</h1>${description ? `<p class="collection-intro">${description}</p>` : ''}</div><div class="collection-hero-media">${posterMarkup}</div></section>`;
+  const scenePoster = portfolio ? '/aram-hero-scenes/portfolio/media/front.webp' : '/aram-hero-scenes/poster.webp';
+  const desktopSource = !portfolio && shopPoster.mobile
+    ? `<source media="(max-width: 767px)" srcset="${escapeHtml(shopPoster.mobile)}" />` : '';
+  const posterMarkup = `<picture><source media="(max-width: 639px)" srcset="${scenePoster}" />${desktopSource}${image}</picture>`;
+  const target = portfolio ? 'portfolio-catalog' : 'shop-catalog';
+  const label = portfolio ? (locale === 'en' ? 'View the work' : 'Δες τα έργα')
+    : (locale === 'en' ? 'Explore the collection' : 'Δες τη συλλογή');
+  return `<section class="collection-hero gallery-hero gallery-hero--${collection} studio-loading-hero"><div class="collection-hero-copy"><h1 class="collection-title">${title}</h1>${description ? `<p class="collection-intro">${description}</p>` : ''}<a class="studio-primary studio-loading-action" href="#${target}">${label}</a></div><div class="collection-hero-media">${posterMarkup}</div></section>`;
 }
 
 export function initialContent(portfolio = false, locale: PublicLocale = 'el') {

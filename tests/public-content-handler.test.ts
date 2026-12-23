@@ -61,7 +61,10 @@ test('sitemap and localized collection handler agree on normalized catalog label
         assert.equal(response.status, 200);
         const page = await response.text();
         assert.ok(page.includes(`rel="canonical" href="${origin}${path}"`));
-        assert.ok(page.includes(`href="${prefix}/product/qa-necklace"`));
+        assert.ok(page.includes(`href="${prefix}/product/qa-necklace?from=necklaces"`));
+        const product = await request(`${prefix}/product/qa-necklace?from=necklaces`);
+        assert.equal(product.status, 200);
+        assert.ok((await product.text()).includes(`href="${path}">`));
         assert.doesNotMatch(page, /qa-archived/);
     }
 });
@@ -94,6 +97,19 @@ test('archived, missing and malformed routes stay uncacheable and HEAD has no bo
     const response = await offline(new Request(origin + '/sitemap.xml'));
     assert.equal(response.status, 503);
     assert.equal(response.headers.get('cache-control'), 'no-store');
+});
+
+test('missing public pages provide a localized return while retaining 404', async () => {
+    for (const [prefix, label] of [['', 'Επιστροφή στο Shop'], ['/en', 'Return to Shop']] as const) {
+        for (const path of ['/product/missing', '/portfolio/missing', '/collection/bogus']) {
+            const response = await request(prefix + path);
+            const body = await response.text();
+            assert.equal(response.status, 404);
+            assert.ok(body.includes(label));
+            assert.ok(body.includes(`href="${prefix || ''}/"`));
+            assert.match(body, /name="robots" content="noindex"/);
+        }
+    }
 });
 
 test('Portfolio JSON and SEO share the active allowlist and do not cache the gallery response', async () => {

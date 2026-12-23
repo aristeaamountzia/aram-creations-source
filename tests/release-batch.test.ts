@@ -40,6 +40,10 @@ test('legal acknowledgement and related dialog labels use the selected language 
         React.createElement(LegalModal, { type, onClose() {}, onSelectType() {} })),
     );
     const english = render('en'), greek = render('el');
+    for (const markup of [english, greek]) {
+      assert.equal((markup.match(/aria-pressed="true"/g) || []).length, 1);
+      assert.equal((markup.match(/aria-pressed="false"/g) || []).length, 2);
+    }
     assert.match(english, /OK, got it/);
     assert.match(english, /Close dialog/);
     assert.match(english, /Terms of Use/);

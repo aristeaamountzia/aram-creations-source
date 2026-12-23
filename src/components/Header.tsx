@@ -22,16 +22,18 @@ export const Header: React.FC<HeaderProps> = ({ currentMode, onSelectMode, cartC
   const section = isPortfolio ? 'portfolio' : 'shop';
   const alternate = locale === 'en' ? 'el' : 'en';
   const [, setLocation] = useState(() => window.location.href);
-  const { search, hash } = window.location;
-  const languageHref = languageSwitchPath(alternate, section, search, hash);
+  const { pathname, search, hash } = window.location;
+  const languageHref = languageSwitchPath(alternate, section, search, hash, pathname);
 
   useEffect(() => {
     const syncLocation = () => setLocation(window.location.href);
     window.addEventListener('hashchange', syncLocation);
     window.addEventListener('popstate', syncLocation);
+    window.addEventListener('aram:locationchange', syncLocation);
     return () => {
       window.removeEventListener('hashchange', syncLocation);
       window.removeEventListener('popstate', syncLocation);
+      window.removeEventListener('aram:locationchange', syncLocation);
     };
   }, []);
 

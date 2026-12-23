@@ -40,13 +40,16 @@ export function portfolioItemId(hash: string) {
 export const portfolioItemPath = (locale: PublicLocale, id: string) =>
   publicPath(locale, 'portfolio') + portfolioItemPrefix + encodeURIComponent(id);
 
+export const shopProductDialogPath = (locale: PublicLocale, id: string) =>
+  `${publicPath(locale)}?${new URLSearchParams({ product: id })}`;
+
 export function modeFromLocation(path: string, hash: string): PublicSection | 'admin' {
   if (hash === '#admin') return 'admin';
   if (hash === '#shop') return 'shop';
   return hash === '#portfolio' || hash.startsWith(portfolioItemPrefix) ? 'portfolio' : sectionFromPath(path);
 }
 
-export function languageSwitchPath(locale: PublicLocale, section: PublicSection, search: string, hash: string) {
+export function languageSwitchPath(locale: PublicLocale, section: PublicSection, search: string, hash: string, pathname = '') {
   const path = publicPath(locale, section);
   if (section === 'portfolio') {
     const id = portfolioItemId(hash);
@@ -54,6 +57,13 @@ export function languageSwitchPath(locale: PublicLocale, section: PublicSection,
   }
   const params = new URLSearchParams(search);
   if (params.has('session_id') || params.has('order_cancelled')) return path + search + hash;
+  const product = pathname.match(/^\/(?:en\/)?product\/([^/]+)\/?$/);
+  if (product) {
+    try {
+      const id = decodeURIComponent(product[1]);
+      if (id && !id.includes('/')) return shopProductDialogPath(locale, id);
+    } catch { /* Invalid routes keep the normal Shop destination. */ }
+  }
   return hash === '#customer-reviews' ? path + hash : path;
 }
 

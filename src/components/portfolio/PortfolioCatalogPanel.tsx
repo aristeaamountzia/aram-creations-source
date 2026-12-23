@@ -1,6 +1,7 @@
 import { useTouchReorder } from '../../lib/use-touch-reorder';
 import { SlidersHorizontal } from 'lucide-react';
 import { portfolioStatusLabel } from '../../lib/portfolio-settings';
+import { localizedCategoryTitle } from '../../lib/portfolio-copy';
 import { portfolioMedia } from '../../lib/video-links';
 import { VideoPlayer } from '../VideoPlayer';
 import { CatalogControls } from '../CatalogControls';
@@ -43,6 +44,10 @@ export function PortfolioCatalogPanel(props: Props) {
     lassoRect, loading, summaryReady, portfolioGridRef, remove, reorder, reordering, restore, selectItem, setDraggedId,
     setImageEditorTarget, setInspectItem
   } = props;
+  const categoryLabel = (id: string) => {
+    const category = design.categories.find(entry => entry.id === id);
+    return category ? localizedCategoryTitle(category, 'el') : id;
+  };
   const touchReorder = useTouchReorder((from, to) => { void reorder(from, to); }, reordering || statsFilter !== 'active');
   return (
     <>{showHistory && <section aria-label="Ιστορικό Portfolio" className="p-4 mb-4 border rounded-xl max-h-64 overflow-auto">
@@ -150,7 +155,7 @@ export function PortfolioCatalogPanel(props: Props) {
                 { id: 'all', label: 'Όλες οι Κατηγορίες' },
                 ...design.categories.map(category => ({
                   id: category.id,
-                  label: category.title
+                  label: localizedCategoryTitle(category, 'el')
                 }))
               ]}
               selectedCategory={categoryFilter}
@@ -411,8 +416,7 @@ export function PortfolioCatalogPanel(props: Props) {
                       <div>
                         <div className="flex justify-between items-start mb-1">
                           <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">
-                            {design.categories.find(c => c.id === item.category)?.title ||
-                              item.category}
+                            {categoryLabel(item.category)}
                           </span>
                           <span
                             className={`text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider border ${getStatusColor(
@@ -567,8 +571,7 @@ export function PortfolioCatalogPanel(props: Props) {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
                         <span className="text-[10px] font-bold text-stone-400 uppercase">
-                          {design.categories.find(c => c.id === item.category)?.title ||
-                            item.category}
+                          {categoryLabel(item.category)}
                         </span>
                         <span
                           className={`text-[9px] font-black px-2 py-0.5 rounded-full uppercase border ${getStatusColor(

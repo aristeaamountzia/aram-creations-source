@@ -1,6 +1,5 @@
 import { colorKey, materialKey, uniqueCatalogLabels } from '../lib/catalog-labels';
-import { resolveVintedApiBase } from '../lib/vinted-local-server';
-import { englishProductName } from '../lib/public-copy';
+import { englishProductName, localizedTerm } from '../lib/public-copy';
 import {
     IconPlus, IconSettings, IconTrash, IconEdit, IconEye, IconX, IconImage, IconGrid, IconList, IconBox,
     IconDownload, IconClone, IconBolt, IconUndo
@@ -126,8 +125,8 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
         handleCloneItem, handleDeleteItem, handleOpenAdd, handleOpenEdit, handleQuickSold, handleViewDetails
     } = productActions;
     const {
-        calculateVintedAdjustedPrice, getVintedApis, getVintedSourceUrl, isVintedImportOpen, parseVintedMoney,
-        setIsVintedImportOpen, setVintedPreviewImage, vintedPreviewImage, vintedPricingSettings,
+        getVintedApis, getVintedSourceUrl, isVintedImportOpen,
+        setIsVintedImportOpen, setVintedPreviewImage, vintedPreviewImage,
         vintedRefreshResult
     } = vintedCatalog;
 
@@ -431,7 +430,7 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
             <div className="mb-6">
               <CatalogControls label="Φίλτρα Back Office Shop" search={searchQuery} onSearch={setSearchQuery}
                 placeholder="Αναζήτηση (όνομα, συλλογή, υλικό, χρώμα)..."
-                categories={[{ id: 'Όλα', label: 'Όλες οι Κατηγορίες' }, ...allFilterCategories.map(category => ({ id: category, label: category }))]}
+                categories={[{ id: 'Όλα', label: 'Όλες οι Κατηγορίες' }, ...allFilterCategories.map(category => ({ id: category, label: localizedTerm(category, 'el') }))]}
                 selectedCategory={selectedCategory} onCategory={setSelectedCategory}
                 actions={<>
                 <select aria-label="Φίλτρο χρώματος" className="px-4 py-2 border border-stone-200 rounded-lg bg-stone-50 focus:outline-none focus:border-stone-400 text-sm" value={selectedColor} onChange={(e) => setSelectedColor(e.target.value)}>
@@ -469,16 +468,7 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
                             {isArchiving ? 'Ενημέρωση…' : archiveView === 'active' ? 'Αρχειοθέτηση' : 'Επαναφορά στο Shop'}
                         </button>
                         {archiveView === 'active' && <>
-                        <VintedRefresh statuses={allFormStatuses} items={selectedItems} sourceUrl={getVintedSourceUrl} endpoint={async () => `${await resolveVintedApiBase()}/api/vinted-link`} pricing={(basePrice) => ({
-                            vintedBasePrice: basePrice,
-                            buyerFixed: parseVintedMoney(vintedPricingSettings.buyerFixed),
-                            buyerPercent: parseVintedMoney(vintedPricingSettings.buyerPercent),
-                            shippingMin: parseVintedMoney(vintedPricingSettings.shippingMin),
-                            estimatedTotal: basePrice + parseVintedMoney(vintedPricingSettings.buyerFixed) + basePrice * parseVintedMoney(vintedPricingSettings.buyerPercent) / 100 + parseVintedMoney(vintedPricingSettings.shippingMin),
-                            sitePrice: calculateVintedAdjustedPrice(basePrice),
-                            rounding: vintedPricingSettings.rounding,
-                            parcelProfile: 'small_parcel_gr'
-                        })} />
+                        <VintedRefresh statuses={allFormStatuses} items={selectedItems} sourceUrl={getVintedSourceUrl} endpoint={getVintedApis().link} />
                         <button onClick={() => setIsBulkOpen(true)} className="px-4 py-2 bg-stone-900 text-white rounded-lg text-xs font-bold hover:bg-stone-800 transition">Μαζική επεξεργασία</button>
                         <button onClick={handleBulkDuplicate} className="px-4 py-2 bg-stone-100 text-stone-700 rounded-lg text-xs font-bold hover:bg-stone-200 transition">Αντιγραφή</button>
                         </>}
@@ -561,7 +551,7 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
                                     </div>
                                     <div className="p-4 flex-1 flex flex-col">
                                         <div className="flex justify-between items-start mb-1">
-                                            <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">{item.category}</span>
+                                            <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">{localizedTerm(item.category || '', 'el')}</span>
                                             <span className={`text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider ${getStatusColor(inventoryLabel(item))}`}>
                                                 {inventoryLabel(item)}
                                             </span>
@@ -634,7 +624,7 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
                                         <p className="text-xs text-stone-600 mt-1">Shop: ♥ {Math.max(0, Number(item.shopFavorites ?? item.likes ?? item.favorites ?? item.vintedFavorites ?? 0) || 0)} · προβολές {Math.max(0, Number(item.views) || 0, Number(item.viewCount) || 0, Number(item.vintedViews) || 0)}{item.vintedFavorites != null || item.vintedViews != null ? ` | Vinted: ♥ ${item.vintedFavorites ?? '—'} · προβολές ${item.vintedViews ?? '—'}` : ''}</p>
                                         <div className="flex items-center gap-2 mt-1">
                                             <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-wider ${getStatusColor(inventoryLabel(item))}`}>{inventoryLabel(item)}</span>
-                                            <span className="text-xs font-bold text-stone-500 uppercase">{item.category}</span>
+                                            <span className="text-xs font-bold text-stone-500 uppercase">{localizedTerm(item.category || '', 'el')}</span>
                                         </div>
                                     </div>
                                     <div className="hidden lg:flex flex-wrap gap-1 flex-1">

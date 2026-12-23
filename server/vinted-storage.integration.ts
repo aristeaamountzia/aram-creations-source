@@ -18,10 +18,10 @@ try {
   await signInWithCustomToken(auth, await getAdminAuth(admin).createCustomToken(user.uid));
   const baseline = { price: 10, status: 'Διαθέσιμο', stock: 1, purchaseLinks: [{ site: 'Vinted', url: 'https://www.vinted.gr/items/123-fixture' }] };
   await setDoc(ref, baseline);
-  const { patch } = vintedRefreshPatch(baseline, { priceKnown: true, price: 20, currency: 'EUR', isReserved: true, availabilityKnown: true }, { sitePrice: 25 });
+  const { patch } = vintedRefreshPatch(baseline, { priceKnown: true, price: 20, currency: 'EUR', isReserved: true, availabilityKnown: true });
   await applyVintedRefresh(db, 'fixture', baseline, patch, collection);
   const saved = (await getDoc(ref)).data()!;
-  assert.equal(saved.price, 25); assert.equal(saved.vintedBasePrice, 20); assert.equal(saved.status, 'Κρατημένο');
+  assert.equal(saved.price, 20); assert.equal(saved.vintedBasePrice, 20); assert.equal(saved.status, 'Κρατημένο');
   assert.equal(saved.vintedRefreshBackup.data.price, 10);
   await assert.rejects(applyVintedRefresh(db, 'fixture', baseline, patch, collection));
   await setDoc(ref, { ...baseline, checkoutReservations: { order: 1 } });
