@@ -36,7 +36,7 @@ function PublicCollectionScene({ collection, title, description, posterUrl, appe
   const sceneId = useId();
   const phoneQuery = '(max-width: 639px)';
   const [isPhone, setIsPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia(phoneQuery).matches);
-  const [sceneRequested, setSceneRequested] = useState(false);
+  const [sceneRequested, setSceneRequested] = useState(true);
   const [scene, setScene] = useState('');
   const [ready, setReady] = useState(false);
   const isShop = collection === 'shop';
@@ -44,7 +44,7 @@ function PublicCollectionScene({ collection, title, description, posterUrl, appe
   const target = isShop ? 'shop-catalog' : 'portfolio-catalog';
   const scenePoster = isShop ? `${base}poster.webp` : `${base}media/front.webp`;
   const desktopPoster = isShop ? shopHeroPoster(posterUrl).src : scenePoster;
-  const showScene = isPhone ? sceneRequested : !reducedMotion;
+  const showScene = sceneRequested && !reducedMotion;
 
   useEffect(() => {
     const query = window.matchMedia(phoneQuery);
@@ -102,7 +102,7 @@ function PublicCollectionScene({ collection, title, description, posterUrl, appe
       <button type="button" className="public-scene-toggle" aria-controls={sceneId} aria-expanded={sceneRequested}
         onClick={() => setSceneRequested(value => !value)}>
         {sceneRequested ? <X size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
-        {sceneRequested ? t('Κλείσιμο σκηνής', 'Close scene') : t('Δες τη σκηνή', 'Play scene')}
+        {sceneRequested ? t('Κλείσιμο 3D σκηνής', 'Close 3D scene') : t('Δες την 3D διαδικασία', 'Play the 3D process')}
       </button>
       <div id={sceneId} className="public-scene-stage" data-still={!showScene}>
         <picture className="public-scene-still" hidden={ready && showScene}>

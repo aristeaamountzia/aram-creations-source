@@ -91,3 +91,12 @@ export function vintedSourceUrl(item: any) {
   for (const raw of candidates) { try { const url = new URL(String(raw || '').trim()); if (url.protocol === 'https:' && !url.username && !url.password && !url.port && isVintedHost(url.hostname) && /^\/items\/\d+(?:-|\/|$)/.test(url.pathname)) return url.href; } catch {} }
   return '';
 }
+
+/** Pause before retrying a rate-limited Vinted check: honour Retry-After, else back off. */
+export function vintedRetryDelayMs(attempt: number, retryAfterSeconds?: unknown): number {
+  const retryAfter = Number(retryAfterSeconds);
+  if (Number.isFinite(retryAfter) && retryAfter > 0) return Math.min(Math.max(retryAfter, 15), 300) * 1000;
+  return [30_000, 60_000, 120_000][Math.min(Math.max(attempt, 0), 2)];
+}
+export const VINTED_REFRESH_DELAY_MS = 3500;
+export const VINTED_REFRESH_MAX_RETRIES = 3;

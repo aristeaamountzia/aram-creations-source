@@ -33,11 +33,11 @@ export function createShopMetricsHandler(connect = adminDatabase) {
         if (!fresh && rate.count >= 240) throw new MetricsRateLimit(Math.max(1, Math.ceil((rate.startedAt + rateWindowMs - now) / 1000)));
         const patch: Record<string, any> = {}, state: Record<string, any> = {};
         if (action === 'view' && (!seen.viewedAt || now - seen.viewedAt > 86_400_000)) {
-          const views = Math.max(count(data.views), count(data.viewCount), count(data.vintedViews)) + 1;
-          Object.assign(patch, { views, viewCount: views }); state.viewedAt = now;
+          const views = Math.max(count(data.shopViews), count(data.views), count(data.viewCount)) + 1;
+          Object.assign(patch, { views, viewCount: views, shopViews: views }); state.viewedAt = now;
         }
         if (action === 'favorite' && Boolean(seen.liked) !== liked) {
-          const likes = Math.max(0, count(data.shopFavorites ?? data.likes ?? data.favorites ?? data.vintedFavorites) + (liked ? 1 : -1));
+          const likes = Math.max(0, count(data.shopFavorites ?? data.likes ?? data.favorites) + (liked ? 1 : -1));
           Object.assign(patch, { likes, favorites: likes, shopFavorites: likes }); state.liked = liked;
         }
         tx.set(limitRef, { count: fresh ? 1 : rate.count + 1, startedAt: fresh ? now : rate.startedAt });

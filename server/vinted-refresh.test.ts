@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chooseRefreshPatch, refreshBaseline, vintedRefreshPatch, vintedSourceUrl } from '../src/lib/vinted-refresh';
+import { chooseRefreshPatch, refreshBaseline, vintedRefreshPatch, vintedSourceUrl, vintedRetryDelayMs } from '../src/lib/vinted-refresh';
 const current = { price: 12, status: 'Διαθέσιμο', stock: 2, shopFavorites: 8, name: 'Local title' };
 test('missing metrics, invalid price and unknown availability do not erase local data', () => {
   const result = vintedRefreshPatch(current, { price: null, vintedFavorites: null, availabilityKnown: false });
@@ -56,3 +56,12 @@ test('verified seller base excludes estimated protection/shipping and preserves 
   assert.equal(vintedRefreshPatch({ ...current, vintedPricing: { mode: 'manual' } }, quote).patch.price, undefined);
 });
 
+
+test('rate-limit retry honours Retry-After within bounds and otherwise backs off', () => {
+  assert.equal(vintedRetryDelayMs(0, 45), 45_000);
+  assert.equal(vintedRetryDelayMs(0, 2), 15_000);
+  assert.equal(vintedRetryDelayMs(0, 9999), 300_000);
+  assert.equal(vintedRetryDelayMs(0, null), 30_000);
+  assert.equal(vintedRetryDelayMs(1, undefined), 60_000);
+  assert.equal(vintedRetryDelayMs(5, undefined), 120_000);
+});

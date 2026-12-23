@@ -2,7 +2,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { applyVintedRefresh } from '../lib/vinted-storage';
 import { db } from '../firebase';
-import { vintedRefreshPatch, chooseRefreshPatch, RefreshChoice } from '../lib/vinted-refresh';
+import { vintedRefreshPatch, chooseRefreshPatch, RefreshChoice, vintedRetryDelayMs, VINTED_REFRESH_DELAY_MS, VINTED_REFRESH_MAX_RETRIES } from '../lib/vinted-refresh';
 import { moneyFromCents, moneyToCents } from '../lib/money';
 
 type Row = {
@@ -85,15 +85,30 @@ export function VintedRefresh({
         setProgress(`Έλεγχος ${i + 1} από ${selected.length} προϊόντα...`);
         const item = selected[i];
         try {
-          const response = await fetch(`${resolvedEndpoint}?refresh=1&url=${encodeURIComponent(sourceUrl(item))}`, {
-            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(35000)]),
-            cache: 'no-store'
-          });
-          const payload = await response.json().catch(() => {
-            throw new Error('Ο server δεν επέστρεψε έγκυρη απάντηση JSON.');
-          });
-          if (!response.ok || !payload.ok || !payload.item) {
-            throw new Error(payload.error || `Σφάλμα απόκρισης διακομιστή (${response.status})`);
+          let payload: any = null;
+          for (let attempt = 0; ; attempt++) {
+            const response = await fetch(`${resolvedEndpoint}?refresh=1&url=${encodeURIComponent(sourceUrl(item))}`, {
+              signal: AbortSignal.any([controller.signal, AbortSignal.timeout(35000)]),
+              cache: 'no-store'
+            });
+            payload = await response.json().catch(() => {
+              throw new Error('Ο server δεν επέστρεψε έγκυρη απάντηση JSON.');
+            });
+            if (response.ok && payload.ok && payload.item) break;
+            const rateLimited = response.status === 429 || /HTTP 429/.test(String(payload.error || ''));
+            if (!rateLimited || attempt >= VINTED_REFRESH_MAX_RETRIES) {
+              throw new Error(payload.error || `Σφάλμα απόκρισης διακομιστή (${response.status})`);
+            }
+            // Vinted asked for a pause: wait, then retry the same product so a
+            // batch of up to 50 finishes without restarting from scratch.
+            const waitMs = vintedRetryDelayMs(attempt, payload.retryAfterSeconds);
+            const waitUntil = Date.now() + waitMs;
+            while (Date.now() < waitUntil && !controller.signal.aborted) {
+              setProgress(`Το Vinted έβαλε προσωρινό όριο. Συνεχίζω αυτόματα σε ${Math.ceil((waitUntil - Date.now()) / 1000)} δευτερόλεπτα… (${i + 1} από ${selected.length})`);
+              await new Promise(resolve => setTimeout(resolve, 1000));
+            }
+            if (controller.signal.aborted) throw new Error('Ο έλεγχος διακόπηκε.');
+            setProgress(`Έλεγχος ${i + 1} από ${selected.length} προϊόντα...`);
           }
           const expectedId = new URL(sourceUrl(item)).pathname.match(/\/items\/(\d+)/)?.[1];
           if (!expectedId || String(payload.item.id) !== expectedId) {
@@ -137,7 +152,7 @@ export function VintedRefresh({
           setRows(prev => [...prev.filter(existing => existing.item.id !== item.id), { item, patch: {}, notes: [], error: error.message, errorStage: 'check', selected: false }]);
         }
         if (i < selected.length - 1 && !controller.signal.aborted) {
-          await new Promise(resolve => setTimeout(resolve, 1500));
+          await new Promise(resolve => setTimeout(resolve, VINTED_REFRESH_DELAY_MS));
         }
       }
       const complete = controller.signal.aborted

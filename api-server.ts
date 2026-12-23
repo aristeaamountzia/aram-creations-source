@@ -172,6 +172,7 @@ async function handleVintedLink(req: Request, res: Response) {
 
     let html = "";
     let upstreamStatus = 0;
+    let upstreamRetryAfterSeconds: number | null = null;
     const candidateUrls = [...new Set([decodedUrl, `${listingUrl.origin}/items/${vintedId}`])];
     for (const candidateUrl of candidateUrls) {
       try {
@@ -184,6 +185,14 @@ async function handleVintedLink(req: Request, res: Response) {
           },
         });
         upstreamStatus = response.status;
+        const retryAfterHeader = response.headers.get('retry-after');
+        if (retryAfterHeader) {
+          const seconds = Number(retryAfterHeader);
+          const dateMs = Date.parse(retryAfterHeader);
+          upstreamRetryAfterSeconds = Number.isFinite(seconds) && seconds > 0
+            ? Math.ceil(seconds)
+            : Number.isFinite(dateMs) ? Math.max(1, Math.ceil((dateMs - Date.now()) / 1000)) : null;
+        }
         // A refusal or rate limit is not evidence that a listing is unavailable.
         // Do not retry a different URL after the upstream has denied access.
         if (response.status === 403 || response.status === 429) break;
@@ -205,9 +214,10 @@ async function handleVintedLink(req: Request, res: Response) {
           : upstreamStatus === 404
             ? 'Το Vinted επέστρεψε HTTP 404. Η αγγελία μπορεί να έχει αφαιρεθεί ή να μην είναι προσβάσιμη από τον server.'
             : `Δεν ήταν δυνατός ο έλεγχος του Vinted (${upstreamStatus ? `HTTP ${upstreamStatus}` : 'σφάλμα δικτύου'}).`;
-      return res.status(502).json({
+      return res.status(upstreamStatus === 429 ? 429 : 502).json({
         ok: false,
         error,
+        ...(upstreamStatus === 429 ? { retryAfterSeconds: upstreamRetryAfterSeconds } : {}),
       });
     }
 
@@ -367,8 +377,8 @@ async function handleVintedLink(req: Request, res: Response) {
           if (itemData.title && !title) title = itemData.title;
             if (itemData.description && !description) description = itemData.description;
             if (String(itemData.id) === vintedId) setSellerPrice(itemData.price?.amount, itemData.price?.currency_code, 3);
-            if (itemData.favourite_count !== undefined && favoritesCount === null) favoritesCount = parseNum(itemData.favourite_count);
-            if (itemData.view_count !== undefined && viewsCount === null) viewsCount = parseNum(itemData.view_count);
+            if (favoritesCount === null) favoritesCount = parseNum(itemData.favourite_count ?? itemData.favorite_count ?? itemData.favourites_count ?? itemData.favorites_count);
+            if (viewsCount === null) viewsCount = parseNum(itemData.view_count ?? itemData.views_count ?? itemData.viewCount ?? itemData.views);
             if (itemData.is_sold || itemData.status === "sold") isSold = true;
             if (itemData.is_reserved || itemData.status === "reserved") isReserved = true;
             if (itemData.is_sold === true || itemData.is_closed === true || itemData.is_reserved === true || ['sold', 'reserved', 'available'].includes(itemData.status) || (itemData.is_sold === false && itemData.is_closed === false && itemData.is_reserved === false)) {
@@ -402,8 +412,8 @@ async function handleVintedLink(req: Request, res: Response) {
           if (itemData.title && !title) title = itemData.title;
           if (itemData.description && !description) description = itemData.description;
           if (String(itemData.id) === vintedId) setSellerPrice(itemData.price?.amount ?? itemData.price?.numeric, itemData.price?.currency_code, 2);
-          if (itemData.favourite_count !== undefined && favoritesCount === null) favoritesCount = parseNum(itemData.favourite_count);
-          if (itemData.view_count !== undefined && viewsCount === null) viewsCount = parseNum(itemData.view_count);
+          if (favoritesCount === null) favoritesCount = parseNum(itemData.favourite_count ?? itemData.favorite_count ?? itemData.favourites_count ?? itemData.favorites_count);
+          if (viewsCount === null) viewsCount = parseNum(itemData.view_count ?? itemData.views_count ?? itemData.viewCount ?? itemData.views);
           if (itemData.is_sold) isSold = true;
           if (itemData.is_reserved) isReserved = true;
           if (String(itemData.id) === vintedId && (itemData.is_sold === true || itemData.is_closed === true || itemData.is_reserved === true || (itemData.is_sold === false && itemData.is_closed === false && itemData.is_reserved === false))) {
