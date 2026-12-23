@@ -1068,3 +1068,12 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
     pointer-events: none;
   }
 }
+@media (max-width: 899px) {
+  .public-scene-intro { padding: 1.1rem 1rem .7rem; gap: .55rem; }
+  .public-scene-intro h1 { font-size: clamp(1.55rem, 7vw, 2.1rem); line-height: 1.12; }
+  .public-scene-intro p { font-size: .9rem; line-height: 1.45; }
+  .public-scene-note, .public-scene-scroll-cue { display: none; }
+  .public-scene-actions .studio-primary { padding: .55rem 1.05rem; font-size: .9rem; }
+  .public-scene-stage { height: min(46svh, 24rem); min-height: 17rem; }
+  .public-scene-toggle { min-height: 36px; font-size: .72rem; margin-bottom: .35rem; }
+}
