@@ -43,7 +43,9 @@ function PublicCollectionScene({ collection, title, description, posterUrl, appe
   const base = isShop ? '/aram-hero-scenes/' : '/aram-hero-scenes/portfolio/';
   const target = isShop ? 'shop-catalog' : 'portfolio-catalog';
   const scenePoster = isShop ? `${base}poster.webp` : `${base}media/front.webp`;
-  const desktopPoster = isShop ? shopHeroPoster(posterUrl).src : scenePoster;
+  // The still shown while the scene loads must be the scene's own poster.
+  // A catalog photo here reads as a broken hero on first load.
+  const desktopPoster = scenePoster;
   const showScene = sceneRequested && !reducedMotion;
 
   useEffect(() => {
