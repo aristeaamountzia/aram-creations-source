@@ -913,3 +913,43 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
 }
 
 /* deploy trigger 2026-12-23 visual pass */
+
+/* Hero layout: text and scene side by side on desktop, stacked on phone.
+   Same structure for Shop and Portfolio. */
+.public-scene {
+  display: grid;
+  grid-template-columns: minmax(20rem, 38%) minmax(0, 1fr);
+  align-items: stretch;
+  min-height: min(82svh, 56rem);
+}
+.public-scene-intro {
+  width: auto;
+  margin: 0;
+  padding: clamp(2rem, 5vw, 4.5rem);
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1.4rem;
+}
+.public-scene-intro h1 { font-size: clamp(2.4rem, 4.6vw, 4.4rem); line-height: 1.05; }
+.public-scene-intro p { font-size: 1.05rem; line-height: 1.6; max-width: 30rem; }
+.public-scene-stage { height: auto; min-height: 100%; }
+.public-scene-stage[data-still="true"] { height: auto; }
+.public-scene-still img { object-fit: cover; }
+@media (max-width: 899px) {
+  .public-scene {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+  }
+  .public-scene-intro {
+    grid-area: auto;
+    align-self: auto;
+    padding: 1.6rem 1.15rem 1.2rem;
+    gap: .9rem;
+  }
+  .public-scene-intro h1 { font-size: clamp(2rem, 9vw, 2.9rem); }
+  .public-scene-intro p { font-size: .98rem; }
+  .public-scene-stage { height: min(68svh, 34rem); min-height: 24rem; }
+}
