@@ -65,3 +65,10 @@ test('rate-limit retry honours Retry-After within bounds and otherwise backs off
   assert.equal(vintedRetryDelayMs(1, undefined), 60_000);
   assert.equal(vintedRetryDelayMs(5, undefined), 120_000);
 });
+
+test('a reported zero view count never erases a known Vinted view count', () => {
+  const result = vintedRefreshPatch({ ...current, vintedViews: 42 }, { vintedViews: 0, vintedFavorites: 13 });
+  assert.equal(result.patch.vintedViews, undefined);
+  assert.equal(result.patch.vintedFavorites, 13);
+  assert.ok(result.notes.some(note => note.includes('προηγούμενος αριθμός διατηρείται')));
+});
