@@ -1033,3 +1033,13 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
   .public-scene-scroll-cue { grid-column: 3; align-self: center; }
   .public-scene-toggle { display: none; }
 }
+@media (min-width: 900px) {
+  .public-scene { grid-template-rows: minmax(0, 1fr); }
+  .public-scene-intro > div:first-child,
+  .public-scene-stage,
+  .public-scene-actions,
+  .public-scene-scroll-cue { grid-row: 1; }
+  .public-scene-intro > div:first-child { padding-left: clamp(1rem, 13vw, 16rem); }
+  .public-scene-actions { justify-self: end; align-items: flex-end; }
+  .public-scene-scroll-cue { justify-self: end; align-self: end; padding: 0 clamp(1rem, 4vw, 4rem) 1.2rem 0; }
+}
