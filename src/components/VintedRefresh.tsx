@@ -43,7 +43,7 @@ export function VintedRefresh({
   statuses?: string[];
   items: any[];
   sourceUrl: (item: any) => string;
-  endpoint: string;
+  endpoint: string | (() => Promise<string>);
 }) {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
@@ -79,12 +79,13 @@ export function VintedRefresh({
     let failedChecks = 0;
     let completedChecks = 0;
     try {
+      const resolvedEndpoint = typeof endpoint === 'function' ? await endpoint() : endpoint;
       for (let i = 0; i < selected.length && !controller.signal.aborted; i++) {
         setCurrentProgress({ current: i + 1, total: selected.length });
         setProgress(`Έλεγχος ${i + 1} από ${selected.length} προϊόντα...`);
         const item = selected[i];
         try {
-          const response = await fetch(`${endpoint}?refresh=1&url=${encodeURIComponent(sourceUrl(item))}`, {
+          const response = await fetch(`${resolvedEndpoint}?refresh=1&url=${encodeURIComponent(sourceUrl(item))}`, {
             signal: AbortSignal.any([controller.signal, AbortSignal.timeout(35000)]),
             cache: 'no-store'
           });

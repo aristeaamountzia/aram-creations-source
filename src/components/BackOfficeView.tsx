@@ -1,4 +1,5 @@
 import { colorKey, materialKey, uniqueCatalogLabels } from '../lib/catalog-labels';
+import { resolveVintedApiBase } from '../lib/vinted-local-server';
 import { englishProductName, localizedTerm } from '../lib/public-copy';
 import {
     IconPlus, IconSettings, IconTrash, IconEdit, IconEye, IconX, IconImage, IconGrid, IconList, IconBox,
@@ -468,7 +469,7 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
                             {isArchiving ? 'Ενημέρωση…' : archiveView === 'active' ? 'Αρχειοθέτηση' : 'Επαναφορά στο Shop'}
                         </button>
                         {archiveView === 'active' && <>
-                        <VintedRefresh statuses={allFormStatuses} items={selectedItems} sourceUrl={getVintedSourceUrl} endpoint={getVintedApis().link} />
+                        <VintedRefresh statuses={allFormStatuses} items={selectedItems} sourceUrl={getVintedSourceUrl} endpoint={async () => `${await resolveVintedApiBase()}/api/vinted-link`} />
                         <button onClick={() => setIsBulkOpen(true)} className="px-4 py-2 bg-stone-900 text-white rounded-lg text-xs font-bold hover:bg-stone-800 transition">Μαζική επεξεργασία</button>
                         <button onClick={handleBulkDuplicate} className="px-4 py-2 bg-stone-100 text-stone-700 rounded-lg text-xs font-bold hover:bg-stone-200 transition">Αντιγραφή</button>
                         </>}

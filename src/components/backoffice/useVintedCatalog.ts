@@ -6,6 +6,7 @@ import { validateMediaFile, verifyStoredMedia } from '../../lib/media-validation
 import { vintedSourceUrl } from '../../lib/vinted-refresh';
 import { parseVintedMoney, verifiedVintedSellerPrice, vintedSellerPricing } from '../../lib/vinted-pricing';
 import { findVintedImportDuplicate, vintedImportMetrics } from '../../lib/vinted-import';
+import { resolveVintedApiBase } from '../../lib/vinted-local-server';
 import { db } from '../../firebase';
 import { storage } from '../../firebase-storage';
 import { ref as firebaseRef, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
@@ -150,6 +151,7 @@ export function useVintedCatalog(dependencies: VintedCatalogDependencies) {
         const skippedDuplicates = [];
 
         try {
+            const vintedApiBase = await resolveVintedApiBase();
             for (let index = 0; index < links.length; index += 1) {
                 const link = links[index];
                 const knownBeforeFetch = findVintedImportDuplicate(
@@ -163,7 +165,7 @@ export function useVintedCatalog(dependencies: VintedCatalogDependencies) {
                 if (index > 0) await waitForVintedRequestWindow();
                 setVintedImportStatus(`Τραβάω στοιχεία από Vinted link ${index + 1}/${links.length}...`);
                 try {
-                    const response = await fetch(`${getVintedApis().link}?url=${encodeURIComponent(link)}`);
+                    const response = await fetch(`${vintedApiBase}/api/vinted-link?url=${encodeURIComponent(link)}`);
                     const responseText = await response.text();
                     let data;
                     try { data = JSON.parse(responseText); }
@@ -200,6 +202,9 @@ export function useVintedCatalog(dependencies: VintedCatalogDependencies) {
                 : '';
             setVintedImportStatus(`Βρέθηκαν ${fetchedItems.length} νέα προϊόντα. Σύνολο preview: ${vintedImportItems.length + fetchedItems.length}.${duplicateSummary}${suffix}`);
             if (errors.length) setVintedImportError(errors.join(' | '));
+        } catch (err) {
+            setVintedImportError(err.message || 'Αποτυχία εισαγωγής από Vinted.');
+            setVintedImportStatus('');
         } finally {
             setIsVintedImportWorking(false);
         }
@@ -215,7 +220,8 @@ export function useVintedCatalog(dependencies: VintedCatalogDependencies) {
     };
 
     const uploadVintedExternalImage = async (imageUrl, item, mediaIndex) => {
-        const response = await fetch(`${getVintedApis().image}?url=${encodeURIComponent(imageUrl)}`);
+        const vintedApiBase = await resolveVintedApiBase();
+        const response = await fetch(`${vintedApiBase}/api/image-proxy?url=${encodeURIComponent(imageUrl)}`);
         if (!response.ok) {
             throw new Error(`Δεν μπόρεσα να αντιγράψω εικόνα από Vinted (${response.status}).`);
         }
