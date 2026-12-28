@@ -42,7 +42,14 @@ test('search landing pages include readable content and distinct portfolio metad
   plugin.generateBundle.call({ emitFile: (asset: any) => emitted.push(asset) }, {}, {
     'index.html': { type: 'asset', source: html },
   });
-  assert.deepEqual(emitted.map(asset => asset.fileName).sort(), ['en/index.html', 'en/portfolio/index.html', 'portfolio/index.html']);
+  const expectedFiles = process.env.CONTEXT === 'deploy-preview'
+    ? ['_headers', 'en/index.html', 'en/portfolio/index.html', 'portfolio/index.html']
+    : ['en/index.html', 'en/portfolio/index.html', 'portfolio/index.html'];
+  assert.deepEqual(emitted.map(asset => asset.fileName).sort(), expectedFiles);
+  if (process.env.CONTEXT === 'deploy-preview') {
+    const headersAsset = emitted.find(asset => asset.fileName === '_headers');
+    assert.match(String(headersAsset.source), /Content-Security-Policy-Report-Only:/);
+  }
   const portfolio = emitted.find(asset => asset.fileName === 'portfolio/index.html').source;
   const englishShop = emitted.find(asset => asset.fileName === 'en/index.html').source;
   const englishPortfolio = emitted.find(asset => asset.fileName === 'en/portfolio/index.html').source;
