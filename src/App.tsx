@@ -33,7 +33,7 @@ import { designStudioCss } from './lib/design-studio';
 import { DEFAULT_DESIGN_STUDIO, DesignStudio, normalizeDesignStudio, normalizeVisualTheme, type VisualTheme } from './lib/design-studio';
 import { GlobalNotificationToast } from './components/GlobalNotificationToast';
 import { notifyOperationSuccess } from './lib/sound-notifications';
-import { confirmStripePayment } from './lib/stripe-confirmation';
+import { confirmStripePayment, pendingCheckoutItems } from './lib/stripe-confirmation';
 
 // Synchronous theme cache resolver to eliminate FOUC (Flash of Unstyled/Old Theme)
 const getInitialThemeState = () => {
@@ -199,7 +199,7 @@ const Site: React.FC = () => {
     if (!sessionId) return null;
     let checkoutRequest: string | null = null;
     try { checkoutRequest = localStorage.getItem('aram_checkout_request'); } catch { /* optional */ }
-    return { sessionId, orderId: params.get('order_id'), cartIds: new Set(cartItems.map(entry => entry.item.id)), checkoutRequest };
+    return { sessionId, orderId: params.get('order_id'), checkoutRequest };
   });
   const [paymentConfirmation, setPaymentConfirmation] = useState<{ status: 'idle' | 'checking' | 'error'; error?: string }>({ status: 'idle' });
   const [confirmationAttempt, setConfirmationAttempt] = useState(0);
@@ -215,9 +215,10 @@ const Site: React.FC = () => {
       .then((payment) => {
         if (!active) return;
         // Keep any new items or checkout request created while confirmation was pending.
-        setCartItems(items => items.filter(entry => !stripeReturn.cartIds.has(entry.item.id)));
         try {
-          if (localStorage.getItem('aram_checkout_request') === stripeReturn.checkoutRequest) {
+          const paidItems = pendingCheckoutItems(stripeReturn.checkoutRequest, stripeReturn.orderId);
+          if (paidItems && localStorage.getItem('aram_checkout_request') === stripeReturn.checkoutRequest) {
+            setCartItems(items => items.filter(entry => !paidItems.has(entry.item.id)));
             localStorage.removeItem('aram_checkout_request');
           }
         } catch { /* optional */ }

@@ -1,3 +1,4 @@
+import { hasAdminAccess } from './admin-claims';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
@@ -15,6 +16,6 @@ export async function requireAdmin(request: Request) {
   const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1];
   const user = token ? await services.auth.verifyIdToken(token).catch(() => null) : null;
   const adminEmail = (process.env.ADMIN_EMAIL || 'aristeaamnta@gmail.com').toLowerCase();
-  if (!user || !(user.admin === true || user.email?.toLowerCase() === adminEmail)) throw new Error('ADMIN_REQUIRED');
+  if (!hasAdminAccess(user, adminEmail)) throw new Error('ADMIN_REQUIRED');
   return services;
 }

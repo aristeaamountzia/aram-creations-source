@@ -36,9 +36,11 @@ export const config = {
   path: ['/sitemap.xml', '/product/:id', '/en/product/:id', '/portfolio/:id', '/en/portfolio/:id', '/collection/:id', '/en/collection/:id', '/api/public-portfolio', '/api/public-catalog'],
 };
 
+const errorHeaders = { ...headers, 'Cache-Control': 'no-store', 'Netlify-CDN-Cache-Control': 'no-store' };
+
 function html(body: string, status = 200) {
   return new Response(body, { status, headers: {
-    ...headers, ...(status >= 400 ? { 'Cache-Control': 'no-store' } : {}), 'Content-Type': 'text/html; charset=utf-8'
+    ...(status >= 400 ? errorHeaders : headers), 'Content-Type': 'text/html; charset=utf-8'
   } });
 }
 
@@ -126,7 +128,7 @@ export function createPublicContentHandler(connect: () => { db: PublicContentDat
       // Never return an incomplete sitemap: a data read failure is an explicit 503.
       return new Response('Public content is temporarily unavailable.', {
         status: 503,
-        headers: { ...headers, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+        headers: { ...errorHeaders, 'Content-Type': 'text/plain; charset=utf-8' },
       });
     }
   }

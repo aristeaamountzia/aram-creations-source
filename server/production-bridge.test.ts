@@ -78,3 +78,30 @@ test('configured local requests execute only the supplied local handler', async 
     else process.env[key] = previous;
   }
 });
+
+test('local bridge preserves multipart CV bytes and webhook JSON formatting', async () => {
+  const form = new FormData();
+  const pdf = Uint8Array.of(37, 80, 68, 70, 45, 255, 0, 128);
+  form.append('biography', 'Παρουσίαση');
+  form.append('cv', new Blob([pdf], { type: 'application/pdf' }), 'artist.pdf');
+  const multipart = new Request('http://localhost/api/artist-profile', { method: 'POST', body: form });
+  const rawJson = '{ "type" : "fixture" }\n';
+  for (const [type, bytes] of [
+    [multipart.headers.get('content-type')!, Buffer.from(await multipart.arrayBuffer())],
+    ['application/json', Buffer.from(rawJson)],
+  ] as const) {
+    const handler = wrapLocalWebHandler(async request => {
+      if (type === 'application/json') {
+        assert.equal(await request.text(), rawJson);
+      } else {
+        const received = await request.formData();
+        assert.equal(received.get('biography'), 'Παρουσίαση');
+        assert.deepEqual(new Uint8Array(await (received.get('cv') as File).arrayBuffer()), pdf);
+      }
+      return Response.json({ ok: true });
+    }, []);
+    const res = responseRecorder();
+    await handler({ ...requestFixture(), headers: { 'content-type': type }, body: bytes } as any, res as any);
+    assert.equal(res.statusCode, 200);
+  }
+});

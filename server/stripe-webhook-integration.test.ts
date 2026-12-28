@@ -11,13 +11,14 @@ if (!/^127\.0\.0\.1:\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST || '')) {
 const app = initializeApp({ projectId: 'demo-aram-qa' }, 'stripe-webhook-qa');
 const db = getFirestore(app);
 const secret = 'local-qa-webhook-fixture';
-const completed = randomUUID();
-const expired = randomUUID();
+const completed: string = randomUUID();
+const expired: string = randomUUID();
 const sessions = new Map([
   [completed, { id: completed, client_reference_id: completed, status: 'open', payment_status: 'unpaid' }],
   [expired, { id: expired, client_reference_id: expired, status: 'expired', payment_status: 'unpaid' }]
 ]);
 let notifications = 0;
+let customerReceipts = 0;
 const handler = createStripeWebhookHandler({
   connect: () => ({ db }),
   retrieve: async id => {
@@ -29,7 +30,7 @@ const handler = createStripeWebhookHandler({
     assert.equal(Object.hasOwn(payload, 'subtotal'), false);
     notifications++;
     return 'local-mail-fixture';
-  }),
+  }, async () => { customerReceipts++; return 'qa-receipt'; }),
   secret: () => secret
 });
 const send = (type: string, id: string) => {
@@ -48,11 +49,11 @@ try {
   const batch = db.batch();
   for (const id of [completed, expired]) {
     batch.set(order(id), {
-      number: `CODEX QA ${id.slice(0, 8)}`, total: 18, paymentMethod: 'stripe', status: 'waiting_payment',
+      number: `CODEX QA ${id.slice(0, 8)}`, total: 18, paymentMethod: 'stripe', status: 'waiting_payment', customerEmailNotification: 'awaiting_payment',
       stripeSessionId: id, items: [{ id: item(id).id, quantity: 1 }], history: [{ status: 'waiting_payment' }]
     });
     batch.set(item(id), { name: 'CODEX QA — Webhook stock', price: 18, stock: 0, status: 'Κρατημένο', checkoutReservations: { [id]: 1 } });
-    batch.set(notification(id), { state: 'awaiting_payment', payload: {} });
+    batch.set(notification(id), { state: 'awaiting_payment', customerReceipt: { state: 'awaiting_payment' }, payload: {} });
   }
   await batch.commit();
 
@@ -61,6 +62,7 @@ try {
   assert.equal((await unpaid.json()).ignored, true);
   assert.equal((await order(completed).get()).data()?.status, 'waiting_payment');
   assert.equal(notifications, 0);
+  assert.equal(customerReceipts, 0);
 
   Object.assign(sessions.get(completed)!, { payment_status: 'paid', status: 'complete' });
   assert.equal((await send('checkout.session.completed', completed)).status, 200);
@@ -77,6 +79,7 @@ try {
   assert.deepEqual((await order(expired).get()).data()?.history.map(entry => entry.status), ['waiting_payment', 'cancelled']);
   assert.equal((await item(expired).get()).data()?.stock, 1);
   assert.equal((await notification(expired).get()).exists, false);
+  assert.equal(customerReceipts, 1);
   assert.equal(notifications, 1);
   console.log(JSON.stringify({ result: 'PASS', completedOrder: completed, expiredOrder: expired }));
 } finally {

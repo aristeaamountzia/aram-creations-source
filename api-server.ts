@@ -1,14 +1,18 @@
+import { hasAdminAccess } from './server/admin-claims';
 import { extractListingState, classifyVintedCategory } from './server/vinted-listing';
 import { createStripeCheckoutSession, retrieveStripeCheckoutSession } from './server/stripe-service';
 import { sendContactEmail } from './server/contact-service';
 import catalogBackupsHandler from "./netlify/functions/catalog-backups";
+import artistProfileHandler from "./netlify/functions/artist-profile";
+import { MAX_CV_BYTES } from "./server/artist-profile";
 import mediaHandler from "./netlify/functions/media";
 import wixProjectHandler from "./netlify/functions/wix-project";
 import vintedReviewsHandler from "./netlify/functions/vinted-reviews";
 import shopMetricsHandler from "./netlify/functions/shop-metrics";
-import publicContentHandler from "./netlify/functions/public-content";
+import publicContentHandler, { config as publicContentRoutes } from "./netlify/functions/public-content";
 import { authorizeVideoTranscode, handleVideoTranscode } from "./server/video-transcode";
 import {
+  wrapLocalWebHandler,
   bridgedOrdersHandler,
   bridgedStripeConfirmHandler,
   bridgedStripeWebhookHandler,
@@ -40,6 +44,8 @@ import {
 
 const app = express();
 
+const stripeWebhookPaths = ["/api/stripe-webhook", "/.netlify/functions/stripe-webhook"];
+app.post(stripeWebhookPaths, express.raw({ type: "application/json", limit: "25mb" }));
 app.use(express.json({ limit: "25mb" }));
 app.use(express.urlencoded({ limit: "25mb", extended: true }));
 
@@ -81,7 +87,7 @@ async function handleBackofficeAi(req: Request, res: Response) {
       try {
         const app = getApps().find(app => app.name === 'backoffice-ai') || initializeApp({ projectId: 'aramcreations-e1529' }, 'backoffice-ai');
         const decoded = await getAdminAuth(app).verifyIdToken(bearer);
-        verifiedAdmin = decoded.admin === true || decoded.email?.toLowerCase() === 'aristeaamnta@gmail.com';
+        verifiedAdmin = hasAdminAccess(decoded);
       } catch (error) {
         console.warn('Invalid Firebase admin token for AI request');
       }
@@ -673,12 +679,12 @@ app.get("/api/image-proxy", handleImageProxy);
 // Share authorization and sync behavior with the production Netlify handler.
 app.all(["/api/vinted-reviews", "/.netlify/functions/vinted-reviews", "/api/vinted-reviews/sync", "/.netlify/functions/vinted-reviews/sync"], wrapWebHandler(vintedReviewsHandler));
 app.all(["/api/shop-metrics", "/.netlify/functions/shop-metrics"], wrapWebHandler(shopMetricsHandler));
-app.all(["/api/public-portfolio", "/api/public-catalog"], wrapWebHandler(publicContentHandler));
+app.all(publicContentRoutes.path, wrapWebHandler(publicContentHandler));
 
 // 5. Orders, Stripe Checkout, Stripe Confirm & Webhook, Contact, and Backups (Live Firestore + Stripe)
 app.all(["/api/orders", "/.netlify/functions/orders"], bridgedOrdersHandler);
 app.all(["/api/stripe-confirm", "/.netlify/functions/stripe-confirm"], bridgedStripeConfirmHandler);
-app.all(["/api/stripe-webhook", "/.netlify/functions/stripe-webhook"], bridgedStripeWebhookHandler);
+app.all(stripeWebhookPaths, bridgedStripeWebhookHandler);
 app.all(["/api/contact", "/.netlify/functions/contact"], bridgedContactHandler);
 
 // 6b. Bridge additional Netlify Function handlers into Express for local dev & Cloud Run parity
@@ -717,6 +723,9 @@ function wrapWebHandler(webHandler: (request: globalThis.Request) => Promise<glo
 }
 
 app.all(["/api/catalog-backups", "/.netlify/functions/catalog-backups"], bridgedCatalogBackupsHandler);
+app.all(["/api/artist-profile", "/.netlify/functions/artist-profile"],
+  express.raw({ type: "multipart/form-data", limit: MAX_CV_BYTES + 100000 }),
+  wrapLocalWebHandler(artistProfileHandler, []));
 app.all("/api/media", wrapWebHandler(mediaHandler));
 app.all("/.netlify/functions/media", wrapWebHandler(mediaHandler));
 app.all("/api/wix-project", wrapWebHandler(wixProjectHandler));

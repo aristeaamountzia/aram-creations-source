@@ -1,3 +1,5 @@
+import { hasAdminAccess } from '../../server/admin-claims';
+import { firebaseCredentials } from '../../server/firebase-credentials';
 import { createHash, randomBytes } from 'node:crypto';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -51,10 +53,9 @@ const reply = (data: unknown, status = 200, origin: string | null = null) =>
 function database() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
   if (!raw) throw new OrderError('Η καταχώρηση παραγγελιών δεν είναι ακόμη διαθέσιμη.', 503);
-  const credentials = JSON.parse(raw);
-  if (credentials.project_id !== 'aramcreations-e1529') throw new Error('Incorrect Firebase project');
+  const credentials = firebaseCredentials(raw);
   let app = getApps().find(app => app.name === 'orders');
-  if (!app) app = initializeApp({ credential: cert(credentials), projectId: credentials.project_id }, 'orders');
+  if (!app) app = initializeApp({ credential: cert(credentials), projectId: credentials.projectId }, 'orders');
   return { db: getFirestore(app), auth: getAuth(app) };
 }
 
@@ -74,7 +75,7 @@ export function createOrdersHandler(connect: typeof database = database, notify:
         if (!token) return reply({ error: 'Απαιτείται σύνδεση διαχειριστή.' }, 401, origin);
         const user = await auth.verifyIdToken(token).catch(() => null);
         const adminEmail = (process.env.ADMIN_EMAIL || 'aristeaamnta@gmail.com').toLowerCase();
-        if (!user || !(user.admin === true || user.email?.toLowerCase() === adminEmail)) {
+        if (!hasAdminAccess(user, adminEmail)) {
           return reply({ error: 'Δεν επιτρέπεται η πρόσβαση.' }, 403, origin);
         }
 
@@ -239,11 +240,13 @@ export function createOrdersHandler(connect: typeof database = database, notify:
           ...priced,
           ...(cancelToken ? { checkoutCancelTokenHash: hashCancelToken(cancelToken), checkoutCancelToken: cancelToken } : {}),
           customer: input.customer,
+          ...(input.locker ? { locker: input.locker } : {}),
           checkoutLocale,
           shippingMethod: input.shippingMethod,
           paymentMethod: input.paymentMethod,
           number,
           status: initialOrderStatus(input.paymentMethod),
+          customerEmailNotification: input.paymentMethod === 'stripe' ? 'awaiting_payment' : 'pending',
           emailNotification: input.paymentMethod === 'stripe' ? 'awaiting_payment' : 'pending',
           createdAt: now.toISOString(),
           updatedAt: now.toISOString(),
@@ -260,6 +263,7 @@ export function createOrdersHandler(connect: typeof database = database, notify:
         transaction.create(ref, orderData);
         transaction.create(db.doc(`orderNotifications/${ref.id}`), {
           state: input.paymentMethod === 'stripe' ? 'awaiting_payment' : 'pending',
+          customerReceipt: input.paymentMethod === 'stripe' ? { state: 'awaiting_payment' } : { state: 'pending', nextAttemptAt: now.getTime() },
           payload: {
             ...orderData,
             id: ref.id

@@ -5,6 +5,21 @@ import handleRequest from '../netlify/functions/api';
 const context = { requestId: 'api-regression', ip: '127.0.0.1' } as Parameters<typeof handleRequest>[1];
 const request = (path: string, init?: RequestInit) => handleRequest(new Request(`https://aramcreationsofficial.netlify.app${path}`, init), context);
 
+test('artist profile paths reach the profile handler with no external service', async () => {
+  for (const path of ['/api/artist-profile', '/.netlify/functions/artist-profile']) {
+    const response = await request(path, { method: 'PUT' });
+    assert.equal(response.status, 405);
+    assert.ok((await response.json()).error);
+  }
+});
+
+test('public detail routes also reach the localized handler through Express', async () => {
+  const response = await request('/en/collection/unknown-qa-category');
+  assert.equal(response.status, 404);
+  assert.match(await response.text(), /<html lang="en">/);
+  assert.equal(response.headers.get('netlify-cdn-cache-control'), 'no-store');
+});
+
 test('modern API handler preserves the health route and HEAD semantics', async () => {
   const response = await request('/api/health');
   assert.equal(response.status, 200);

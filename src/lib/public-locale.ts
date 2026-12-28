@@ -64,6 +64,8 @@ export function languageSwitchPath(locale: PublicLocale, section: PublicSection,
       if (id && !id.includes('/')) return shopProductDialogPath(locale, id);
     } catch { /* Invalid routes keep the normal Shop destination. */ }
   }
+  const dialogId = params.get('product');
+  if (dialogId && !dialogId.includes('/')) return shopProductDialogPath(locale, dialogId);
   return hash === '#customer-reviews' ? path + hash : path;
 }
 

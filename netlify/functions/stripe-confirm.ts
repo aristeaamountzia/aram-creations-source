@@ -1,4 +1,5 @@
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { firebaseCredentials } from '../../server/firebase-credentials';
 import { getFirestore } from 'firebase-admin/firestore';
 import { retrieveStripeCheckoutSession } from '../../server/stripe-service';
 import { notifyOrder } from '../../server/order-notifications';
@@ -41,11 +42,9 @@ const reply = (data: unknown, status = 200, origin: string | null = null) =>
   });
 
 function database() {
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-  if (!raw) throw new Error('Firebase configuration missing');
-  const credentials = JSON.parse(raw);
+  const credentials = firebaseCredentials();
   let app = getApps().find(a => a.name === 'orders');
-  if (!app) app = initializeApp({ credential: cert(credentials), projectId: credentials.project_id }, 'orders');
+  if (!app) app = initializeApp({ credential: cert(credentials), projectId: credentials.projectId }, 'orders');
   return getFirestore(app);
 }
 

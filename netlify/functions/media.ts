@@ -1,3 +1,4 @@
+import { hasAdminAccess } from '../../server/admin-claims';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getStorage } from 'firebase-admin/storage';
@@ -12,7 +13,7 @@ export default async function handler(request: Request) {
     const credentials = firebaseCredentials();
     const app = getApps().find(app => app.name === 'media') || initializeApp({ credential: cert(credentials) }, 'media');
     const user = await getAuth(app).verifyIdToken(token).catch(() => null);
-    if (!user || !(user.admin === true || user.email?.toLowerCase() === 'aristeaamnta@gmail.com')) return json({ error: 'Δεν επιτρέπεται η πρόσβαση.' }, 403);
+    if (!hasAdminAccess(user)) return json({ error: 'Δεν επιτρέπεται η πρόσβαση.' }, 403);
     const raw = await request.text();
     if (raw.length > 6000) return json({ error: 'Μη έγκυρο αίτημα.' }, 400);
     const body = JSON.parse(raw);

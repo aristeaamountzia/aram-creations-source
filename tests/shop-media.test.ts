@@ -5,7 +5,8 @@ import { getItemViews, vintedFavoriteCount } from '../src/components/ShopView';
 test('Vinted favorites remain distinct from shop favorites, including zero and unknown', () => {
   const item = { vintedFavorites: 37, shopFavorites: 99 };
   assert.equal(vintedFavoriteCount(item), 37);
-  assert.equal(vintedFavoriteCount({ ...item, shopFavorites: 100 }), 37);
+  const updatedShopStats = { ...item, shopFavorites: 100 };
+  assert.equal(vintedFavoriteCount(updatedShopStats), 37);
   assert.equal(vintedFavoriteCount({ vintedFavorites: 0 }), 0);
   assert.equal(vintedFavoriteCount({}), null);
   assert.equal(vintedFavoriteCount({ vintedFavorites: -1 }), null);
@@ -19,8 +20,8 @@ import { portfolioMediaCaption } from '../src/lib/portfolio-media-copy';
 import { WIX_MIGRATED_ART_ITEMS } from '../src/wix_migrated_items';
 
 test('Shop views include imported Vinted views without losing a higher Shop count', () => {
-  assert.equal(getItemViews({ id: 'item', views: 10, vintedViews: 23 }), 23);
-  assert.equal(getItemViews({ id: 'item', views: 30, vintedViews: 23 }), 30);
+  assert.equal(getItemViews({ id: 'item', price: 18, views: 10, vintedViews: 23 }), 23);
+  assert.equal(getItemViews({ id: 'item', price: 18, views: 30, vintedViews: 23 }), 30);
 });
 
 test('a product without public media uses the brand placeholder', () => {
@@ -31,7 +32,7 @@ test('a product without public media uses the brand placeholder', () => {
 
 test('a video-first Shop listing preserves its photos as images', () => {
   const result = getItemMediaList({
-    id: 'mixed-media',
+    id: 'mixed-media', price: 18,
     fileType: 'video',
     src: '/primary-video',
     mediaList: [{ url: '/primary-video', type: 'video' }, { url: '/typed-photo', type: 'image' }],
@@ -115,7 +116,7 @@ test('explicitly hidden photos stay out of public Shop media even when repeated 
   const hidden = '/hidden.jpg';
   const visible = '/visible.jpg';
   assert.deepEqual(getItemMediaList({
-    id: 'public-photo',
+    id: 'public-photo', price: 18,
     imageUrl: hidden,
     images: [hidden, visible],
     mediaList: [{ url: hidden, type: 'image', showInShop: false }, { url: visible, type: 'image' }],

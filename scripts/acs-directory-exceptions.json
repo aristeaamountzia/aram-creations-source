@@ -1,0 +1,788 @@
+[
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smarpoint-locker-chalandri-odos-kifisias/",
+    "name": "ACS Smarpoint Locker Χαλάνδρι (Οδός Κηφισίας)",
+    "id": "ΑΧ-402",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smarpoint-locker-sindos-kapetan-agra-1/",
+    "name": "ACS Smarpoint Locker Σίνδος (Καπετάν Άγρα 1)",
+    "id": "ΘΓ-501",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smarpoint-locker-spata/",
+    "name": "ACS Smarpoint Locker Σπάτα",
+    "id": "ΑΠ-502",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smart-point-locker-nea-smyrni/",
+    "name": "ACS Smart Point Locker Νέα Σμύρνη",
+    "id": "ΒΒ-503",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-ilioupoli-sobrado-cafe/",
+    "name": "ACS Smartpoint Ηλιούπολη (Sobrado Cafe)",
+    "id": "ΒΕ-504",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-acharnai-adiscente/",
+    "name": "ΑCS Smartpoint Locker Αχαρναί (Adiscente)",
+    "id": "ΒΑ520",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-acharnon/",
+    "name": "ACS Smartpoint Locker Αχαρνών",
+    "id": "ΒΞ-402",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-ag-dimitrios-apenadi/",
+    "name": "ΑCS Smartpoint Locker  Αγ. Δημήτριος (Apenadi)",
+    "id": "ΒΕ-515",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-ag-ioannis-rentis/",
+    "name": "ACS Smartpoint Locker Αγ. Ιωάννης Ρέντης",
+    "id": "ΑΘ-509",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-ag-paraskeyi-kommotirio-georgia/",
+    "name": "ACS Smartpoint Locker Αγ. Παρασκευή (Κομμωτήριο Georgia)",
+    "id": "ΑΗ-516",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-ag-paraskeyi-pantopoleio-i-geitonia/",
+    "name": "ΑCS Smartpoint Locker Αγ. Παρασκευή (Παντοπωλείο Η Γειτονιά)",
+    "id": "ΑΗ-521",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-ag-paraskeyis/",
+    "name": "ACS Smartpoint Locker Αγ. Παρασκευής",
+    "id": "ΑΗ-514",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-ag-stefanos-chrystalla-kosmimata/",
+    "name": "ΑCS Smartpoint Locker Αγ. Στέφανος (Χρυστάλλα Κοσμήματα)",
+    "id": "ΒΨ-507",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-agios-dimitrios-mini-market-center-4/",
+    "name": "ΑCS Smartpoint Locker Άγιος Δημήτριος (Mini Market Center 4)",
+    "id": "ΒΕ-551",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-agiou-dimitriou/",
+    "name": "ACS Smartpoint Locker Αγίου Δημητρίου",
+    "id": "ΒΕ-407",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-aigaleo-express-market/",
+    "name": "ΑCS Smartpoint Locker Αιγάλεω (Express market)",
+    "id": "ΑΒ-515",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-aigio-market-in/",
+    "name": "ACS Smartpoint Locker Αίγιο (Market In)",
+    "id": "ΑΙ-502",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-alimos-decomagia/",
+    "name": "ΑCS Smartpoint Locker Άλιμος (Decomagia)",
+    "id": "ΑΑ-510",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-alimos-katastima-sklabenitis/",
+    "name": "ACS Smartpoint Locker Άλιμος (κατάστημα Σκλαβενίτης)",
+    "id": "ΑΑ-502",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-alimos-nails-4-you/",
+    "name": "ACS Smartpoint Locker Άλιμος (Nails 4 You)",
+    "id": "ΑΑ-527",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-ano-kalamaki-kythirion/",
+    "name": "ACS Smartpoint Locker Άνω Καλαμάκι (Κυθηρίων)",
+    "id": "ΑΑ-402",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-anoixi-bibliopoleio-gonia/",
+    "name": "ACS Smartpoint Locker Άνοιξη (Βιβλιοπωλείο Γωνιά)",
+    "id": "ΒΨ-512",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-argyroupoli-mobile-therapy/",
+    "name": "ACS Smartpoint Locker Αργυρούπολη (Mobile Therapy)",
+    "id": "ΑΑ-526",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-argyroupoli-secret-herbs/",
+    "name": "ΑCS Smartpoint Locker Αργυρούπολη (Secret Herbs)",
+    "id": "ΑΑ-506",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-argyroupoli/",
+    "name": "ACS Smartpoint Locker Αργυρούπολη",
+    "id": "ΑΑ-404",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-artemida-revoil/",
+    "name": "ΑCS Smartpoint Locker Αρτέμιδα (Revoil)",
+    "id": "ΑΩ-517",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-artemida-switch-stores/",
+    "name": "ACS Smartpoint Locker Αρτέμιδα (Switch Stores)",
+    "id": "ΑΩ-516",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-asbestochori-farmakeio/",
+    "name": "ACS Smartpoint Locker Ασβεστοχώρι (Φαρμακείο)",
+    "id": "ΘΛ-507",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-aspropyrgos-farmakeio-massos/",
+    "name": "ACS Smartpoint Locker Ασπρόπυργος (Φαρμακείο Μάσσος)",
+    "id": "ΠΓ-504",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-athina-katastima-sklabenitis/",
+    "name": "ΑCS Smartpoint Locker Αθήνα (κατάστημα Σκλαβενίτης)",
+    "id": "ΑΘ-508",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-athina-mc-kafe/",
+    "name": "ACS Smartpoint Locker Αθήνα (ΜC KAFE)",
+    "id": "ΒΞ-542",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-athina-petsupplies/",
+    "name": "ACS Smartpoint Lοcker Αθήνα (PetSupplies)",
+    "id": "ΒΞ-512",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-boula/",
+    "name": "ACS Smartpoint Locker Βούλα",
+    "id": "ΑΣ-509",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-brilissia-farmakeio-tsagkaris/",
+    "name": "ΑCS Smartpoint Locker Βριλήσσια (Φαρμακείο Τσάγκαρης)",
+    "id": "ΑΧ-510",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-brilissia-katastima-4-paws/",
+    "name": "ACS Smartpoint Locker Βριλήσσια (Κατάστημα 4 Paws)",
+    "id": "ΑΧ-525",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-chalandri-e-paideiashop/",
+    "name": "ACS Smartpoint Locker Χαλάνδρι (e-paideiashop)",
+    "id": "ΑΧ-515",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-chalandri-farmakeio-papapetrou/",
+    "name": "ACS Smartpoint Locker Χαλάνδρι (Φαρμακείο Παπαπέτρου)",
+    "id": "ΑΧ-532",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-chalandri-patrikon-bakery/",
+    "name": "ΑCS Smartpoint Locker Χαλάνδρι (Patrikon Bakery)",
+    "id": "ΑΧ-507",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-chania-koumpes/",
+    "name": "ACS Smartpoint Locker Χανιά Κουμπές",
+    "id": "ΧΝ-514",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-cholargos-yperagora-mpatarion/",
+    "name": "ΑCS Smartpoint Locker Χολαργός (Υπεραγορά μπαταριών)",
+    "id": "ΑΗ-512",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-diethnis-ekthesis-thessalonikis/",
+    "name": "ACS Smartpoint Locker Διεθνής Έκθεσης Θεσσαλονίκης",
+    "id": "ΘΦ-501",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-drosia-leoforos-drosias-stamatas/",
+    "name": "ACS Smartpoint Locker Δροσιά (Λεωφόρος Δροσιάς - Σταμάτας)",
+    "id": "ΒΨ-501",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-eyosmos-odos-melpomenis/",
+    "name": "ACS Smartpoint Locker Εύοσμος (Οδός Μελπομένης)",
+    "id": "ΘΜ-504",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-galatsi-psilika-plousis/",
+    "name": "ACS Smartpoint Locker Γαλάτσι (Ψιλικά Πλούσης)",
+    "id": "ΒΞ-525",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-galatsi-shell/",
+    "name": "ACS Smartpoint Locker Γαλάτσι (Shell)",
+    "id": "ΒΞ-401",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-georgiki-scholi/",
+    "name": "ACS Smartpoint Locker Γεωργική Σχολή",
+    "id": "ΘΩ-401",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-gerakas-ags-periklis/",
+    "name": "ΑCS Smartpoint Locker Γέρακας (Α.Γ.Σ Περικλής)",
+    "id": "ΑΠ-507",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-gerakas-sklabenitis/",
+    "name": "ACS Smartpoint Locker Γέρακας (Σκλαβενίτης)",
+    "id": "ΑΠ-505",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-gkyzi-my-pare-pare/",
+    "name": "ΑCS Smartpoint Locker Γκύζη (My Pare Pare)",
+    "id": "ΑΤ-512",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-glyfada-easy-pet-bath/",
+    "name": "ΑCS Smartpoint Locker Γλυφάδα (Easy Pet Bath)",
+    "id": "ΑΣ-507",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-glyfada-my-market/",
+    "name": "ACS Smartpoint Locker Γλυφάδα (My Market)",
+    "id": "ΑΣ-503",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-ilion-sklabenitis/",
+    "name": "ACS Smartpoint Locker Ίλιον (Σκλαβενίτης)",
+    "id": "ΒΘ-512",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-ilioupoli-mplace/",
+    "name": "ACS Smartpoint Locker Ηλιούπολη (MPLACE)",
+    "id": "ΒΕ-501",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-ioannina-polis-estate/",
+    "name": "ACS Smartpoint Locker Ιωάννινα (Polis Estate)",
+    "id": "ΙΒ-510",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-ioannina-wakeup-coffee/",
+    "name": "ACS Smartpoint Locker Ιωάννινα (WakeUp Coffee)",
+    "id": "ΙΒ-509",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-irakleio-easy-drop-and-go/",
+    "name": "ACS Smartpoint Locker Ηράκλειο (Easy Drop And Go)",
+    "id": "ΗΒ-513",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-kabala-mini-market/",
+    "name": "ACS Smartpoint Locker Καβάλα (Mini market)",
+    "id": "ΚΓ-506",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-kabouri-shell/",
+    "name": "ΑCS Smartpoint Locker Καβούρι (Shell)",
+    "id": "ΑΣ-403",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-kaisariani-easy-pet-bath/",
+    "name": "ΑCS Smartpoint Locker Καισαριανή (Easy Pet Bath)",
+    "id": "ΒΣ-507",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-kaisariani/",
+    "name": "ACS Smartpoint Locker Καισαριανή",
+    "id": "ΒΣ-517",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-kalamaria-24oro/",
+    "name": "ACS Smartpoint Locker Καλαμαριά (24ωρο)",
+    "id": "ΘΩ-505",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-kalamaria-mini-market-daily-hub/",
+    "name": "ACS Smartpoint Locker Καλαμαριά (Μίνι Μάρκετ Daily Hub)",
+    "id": "ΘΝ-507",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-kalamaria-new-think/",
+    "name": "ACS Smartpoint Locker Καλαμαριά (New Think)",
+    "id": "ΘΩ-516",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-kalamaria-plastira-67/",
+    "name": "ACS Smartpoint Locker Καλαμαριά (Πλαστήρα 67)",
+    "id": "ΘΩ-502",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-kallithea-coffee-family/",
+    "name": "ACS Smartpoint Locker Καλλιθέα (Coffee Family)",
+    "id": "ΒΚ-510",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-kallithea-mini-market/",
+    "name": "ΑCS Smartpoint Locker Καλλιθέα (Μίνι Μάρκετ)",
+    "id": "ΒΚ-505",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-kalymnos-sklabenitis/",
+    "name": "ACS Smartpoint Locker Κάλυμνος (Σκλαβενίτης)",
+    "id": "ΚΝ-503",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-kerameikos-persefonis-53/",
+    "name": "ACS Smartpoint Locker Κεραμεικός (Περσεφόνης 53)",
+    "id": "ΑΘ-524",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-keratsini-hsm/",
+    "name": "ΑCS Smartpoint Locker Κερατσίνι (HSM)",
+    "id": "ΑΖ-534",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-keratsini-katastima-watermart/",
+    "name": "ΑCS Smartpoint Locker Κερατσίνι (κατάστημα Watermart)",
+    "id": "ΑΖ-507",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-keratsini-oporopantopoleio/",
+    "name": "ACS Smartpoint Locker Κερατσίνι (Οπωροπαντοπωλείο)",
+    "id": "ΑΖ-525",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-kifisou/",
+    "name": "ACS Smartpoint Locker Κηφισού",
+    "id": "ΒΧ-502",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-korinthos-mini-market-kliris/",
+    "name": "ACS Smartpoint Locker Κόρινθος (Mini Market Κλιρής)",
+    "id": "ΚΟ-503",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-koropi-pixie/",
+    "name": "ACS Smartpoint Locker Κορωπί (PiXie)",
+    "id": "ΠΝ-507",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-kozani-teostores/",
+    "name": "ACS Smartpoint Locker Κοζάνη (Teostores)",
+    "id": "ΚΖ-502",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-kypseli-mymarket/",
+    "name": "ACS Smartpoint Locker Κυψέλη (MyMarket)",
+    "id": "ΓΛ-504",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-lagkada/",
+    "name": "ACS Smartpoint Locker Λαγκαδά",
+    "id": "ΘΕ-401",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-larisa/",
+    "name": "ACS Smartpoint Locker Λάρισα",
+    "id": "ΛΤ-580",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-linopetras/",
+    "name": "ACS Smartpoint Locker Λινόπετρας",
+    "id": "LI-501",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-marousi-o-kipos-tis-edem/",
+    "name": "ACS Smartpoint Locker Μαρούσι (O Κήπος της Εδέμ)",
+    "id": "ΑΚ-514",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-mastampas-armaos/",
+    "name": "ΑCS Smartpoint Locker Μασταμπάς (ΑΡΜΑΟΣ)",
+    "id": "ΗΡ-505",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-melission/",
+    "name": "ACS Smartpoint Locker Μελισσίων",
+    "id": "ΑΚ-581",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-monastiriou/",
+    "name": "ACS Smartpoint Locker Μοναστηρίου",
+    "id": "ΘΟ-401",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-n-erythraia-tatoiou-92/",
+    "name": "ACS Smartpoint Locker Ν. Ερυθραία (Τατοϊού 92)",
+    "id": "ΒΗ-402",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-n-irakleio/",
+    "name": "ACS Smartpoint Locker Ν. Ηράκλειο",
+    "id": "ΒΝ-401",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-n-kosmos-opap/",
+    "name": "ΑCS Smartpoint Locker Ν. Κόσμος (ΟΠΑΠ)",
+    "id": "ΒΣ-508",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-n-psychiko-etien-pizza-bar/",
+    "name": "ΑCS Smartpoint Locker Ν. Ψυχικό (ΕΤΙΕΝ PIZZA BAR)",
+    "id": "ΑΗ-524",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-naxos-katastima-acs/",
+    "name": "ACS Smartpoint Locker Νάξος (Κατάστημα ACS)",
+    "id": "ΝΞ-580",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-nea-eykarpia-sklabenitis/",
+    "name": "ACS Smartpoint Locker Νέα Ευκαρπία (Σκλαβενίτης)",
+    "id": "ΘΕ-504",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-nea-ionia-pratirio-shell/",
+    "name": "ACS Smartpoint Locker Νέα Ιωνία (Πρατήριο Shell)",
+    "id": "ΑΧ-411",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-nea-ionia-sklabenitis/",
+    "name": "ACS Smartpoint Locker Νέα Ιωνία (Σκλαβενίτης)",
+    "id": "ΒΞ-505",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-nikaia-my-market/",
+    "name": "ACS Smartpoint Locker Νίκαια (My Market)",
+    "id": "ΑΘ-529",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-ntepo-katastima-acs/",
+    "name": "ΑCS Smartpoint Locker Ντεπώ (Κατάστημα ACS)",
+    "id": "ΘΝ-580",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-palaio-faliro-bibliotopia/",
+    "name": "ACS Smartpoint Locker Παλαιό Φάληρο (Βιβλιοτοπία)",
+    "id": "ΒΒ-514",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-palaio-faliro-to-fournaki-mas/",
+    "name": "ΑCS Smartpoint Locker Παλαιό Φάληρο (Το Φουρνάκι μας)",
+    "id": "ΒΒ-510",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-palaio-faliro-ygeia-kai-diaplasi/",
+    "name": "ACS Smartpoint Locker Παλαιό Φάληρο (Υγεία και Διάπλαση)",
+    "id": "ΒΒ-506",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-parou-market-in/",
+    "name": "ACS Smartpoint Locker Πάρου (Market IN)",
+    "id": "ΠΑ-503",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-patra-farmakeio/",
+    "name": "ΑCS Smartpoint Locker Πάτρα (Φαρμακείο)",
+    "id": "ΠΠ-501",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-peiraia-stathmos-isap/",
+    "name": "ACS Smartpoint Locker Πειραιά (Σταθμός ΗΣΑΠ)",
+    "id": "ΑΔ-504",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-peiraias-alexandrou-papanastasiou-kastella/",
+    "name": "ACS Smartpoint Locker Πειραιάς (Αλεξάνδρου Παπαναστασίου - Καστέλλα)",
+    "id": "ΑΔ-525",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-peristeri-farmakeio/",
+    "name": "ACS Smartpoint Locker Περιστέρι (Φαρμακείο)",
+    "id": "ΑΕ-523",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-peristeri-hado-academy/",
+    "name": "ΑCS Smartpoint Locker Περιστέρι (Hado Academy)",
+    "id": "ΑΕ-509",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-peristeri-intuition-fashion/",
+    "name": "ACS Smartpoint Locker Περιστέρι (Intuition Fashion)",
+    "id": "ΑΕ-528",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-peristeri-systimata-asfaleias/",
+    "name": "ACS Smartpoint Locker Περιστέρη (Συστήματα Ασφαλείας)",
+    "id": "ΑΕ-536",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-petrou-ralli/",
+    "name": "ACS Smartpoint Locker Πέτρου Ράλλη",
+    "id": "ΑΘ-504",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-petroupoli-esquivo/",
+    "name": "ACS Smartpoint Locker Πετρούπολη (Esquivo)",
+    "id": "ΒΘ-542",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-petroupoli/",
+    "name": "ACS Smartpoint Locker Πετρούπολη",
+    "id": "ΒΘ-504",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-peyka/",
+    "name": "ACS Smartpoint Locker Πεύκα",
+    "id": "ΘΛ-501",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-peyki-katastima-acs/",
+    "name": "ΑCS Smartpoint Locker Πεύκη (Κατάστημα ACS)",
+    "id": "ΑΚ-582",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-polichni/",
+    "name": "ACS Smartpoint Locker Πολίχνη",
+    "id": "ΘΕ-501",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-pratirio-esso/",
+    "name": "ACS Smartpoint Locker (Πρατήριο ESSO)",
+    "id": "NI-508",
+    "reason": "outside-greece"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-prebeza-leoforos-eirinis/",
+    "name": "ACS Smartpoint Locker Πρέβεζα (Λεωφόρος Ειρήνης)",
+    "id": "ΠΡ-501",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-pylaia-chortiatis/",
+    "name": "ACS Smartpoint Locker Πυλαία - Χορτιάτης",
+    "id": "ΘΩ-503",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-pylaia-egnatia-31-1-1/",
+    "name": "ACS Smartpoint Locker Πυλαία (Εγνατία 31) (1) (1)",
+    "id": "ΘΘ-581",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-pylaia-gennimata/",
+    "name": "ACS Smartpoint Locker Πυλαία (Γεννηματά)",
+    "id": "ΘΘ-509",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-pylaia-pets-hug/",
+    "name": "ACS Smartpoint Locker Πυλαία (Pets Hug)",
+    "id": "ΘΤ-505",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-pylaia-sklabenitis/",
+    "name": "ACS Smartpoint Locker Πυλαία (Σκλαβενίτης)",
+    "id": "ΘΩ-504",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-sindos-center-electric/",
+    "name": "ΑCS Smartpoint Locker Σίνδος (Center Electric)",
+    "id": "ΘΓ-503",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-sofades/",
+    "name": "ACS Smartpoint Locker Σοφάδες",
+    "id": "ΚΑ-502",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-thessaloniki-katastima-somon/",
+    "name": "ΑCS Smartpoint Locker Thessaloniki (κατάστημα Somon)",
+    "id": "ΘΥ-506",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-thessalonikis-dimotikos-choros/",
+    "name": "ACS Smartpoint Locker Θεσσαλονίκης (Δημοτικός Χώρος)",
+    "id": "ΘΔ-512",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-thessalonikis-katastima-germanos/",
+    "name": "ACS Smartpoint Locker Θεσσαλονίκης (Κατάστημα Γερμανός)",
+    "id": "ΘΥ-516",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-thessalonikis-yellow-post/",
+    "name": "ΑCS Smartpoint Locker Θεσσαλονίκης (Yellow Post)",
+    "id": "ΘΔ-513",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-thessalonikis/",
+    "name": "ACS Smartpoint Locker Θεσσαλονίκης",
+    "id": "ΘΥ-515",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-toumpa-mymarket/",
+    "name": "ACS Smartpoint Locker Τούμπα (MyMarket)",
+    "id": "ΘΤ-507",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-toumpa-toho-gr-lampraki/",
+    "name": "ACS Smartpoint Locker Τούμπα (Toho Γρ. Λαμπράκη)",
+    "id": "ΘΤ-524",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-xanthi-protypo-athlitiko-kentro/",
+    "name": "ΑCS Smartpoint Locker Ξάνθη (Πρότυπο Αθλητικό Κέντρο)",
+    "id": "ΞΝ-505",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-xanthi-rhino-estate/",
+    "name": "ΑCS Smartpoint Locker Ξάνθη (Rhino Estate)",
+    "id": "ΞΝ-504",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-zofrias/",
+    "name": "ACS Smartpoint Locker (Ζοφριάς)",
+    "id": "ΒΨ-401",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-locker-zografou-stratigou-makrygianni/",
+    "name": "ΑCS Smartpoint Locker Ζωγράφου (Στρατηγού Μακρυγιάννη)",
+    "id": "ΒΙ-505",
+    "reason": "absent-from-locator"
+  },
+  {
+    "url": "https://www.acscourier.net/el/acs-lockers/acs-smartpoint-zografou-bibliopoleio-kypros/",
+    "name": "ACS Smartpoint Ζωγράφου (Βιβλιοπωλείο Κύπρος)",
+    "id": "ΒΙ-509",
+    "reason": "absent-from-locator"
+  }
+]

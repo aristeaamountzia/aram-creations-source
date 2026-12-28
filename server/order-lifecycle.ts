@@ -102,7 +102,13 @@ export async function markStripeOrderPaid(db: any, orderId: string, session: Str
     }
 
     const now = new Date().toISOString();
+    if (order.customerEmailNotification === 'awaiting_payment') {
+      tx.update(db.doc(`orderNotifications/${orderId}`), {
+        state: 'pending', 'customerReceipt.state': 'pending', 'customerReceipt.nextAttemptAt': Date.now()
+      });
+    }
     tx.update(orderRef, {
+      ...(order.customerEmailNotification === 'awaiting_payment' ? { customerEmailNotification: 'pending' } : {}),
       status: 'paid',
       paidAt: now,
       updatedAt: now,
@@ -140,6 +146,7 @@ export async function cancelOrder(db: any, orderId: string, reason: string, allo
     tx.update(orderRef, {
       status: 'cancelled',
       ...(order.status === 'paid' || order.paidAt || order.stripePaymentIntent ? { refundState: 'review_manually' } : {}),
+      ...(order.customerEmailNotification ? { customerEmailNotification: order.customerEmailNotification === 'sent' ? 'sent' : 'cancelled' } : {}),
       emailNotification: order.emailNotification === 'sent' ? 'sent' : 'cancelled',
       updatedAt: now,
       history: [...(order.history || []), { status: 'cancelled', at: now, reason, stockMutation: 'release_reservation', orderId, restored }]

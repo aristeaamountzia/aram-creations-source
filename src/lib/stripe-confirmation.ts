@@ -3,6 +3,18 @@ export interface ConfirmedStripePayment {
   total?: number;
 }
 
+/** A return URL can be reopened after the shopper has started another cart. */
+export function pendingCheckoutItems(saved: string | null, orderId: string | null): Set<string> | null {
+  if (!saved || !orderId) return null;
+  try {
+    const request = JSON.parse(saved);
+    if (request?.requestId !== orderId) return null;
+    return new Set(Array.isArray(request.itemIds) ? request.itemIds.filter((id: unknown) => typeof id === 'string') : []);
+  } catch {
+    return null;
+  }
+}
+
 export async function confirmStripePayment(
   sessionId: string,
   orderId: string | null,

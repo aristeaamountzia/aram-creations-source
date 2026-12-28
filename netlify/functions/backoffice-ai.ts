@@ -1,3 +1,4 @@
+import { hasAdminAccess } from '../../server/admin-claims';
 import { timingSafeEqual } from "node:crypto";
 import { getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
@@ -27,7 +28,7 @@ async function isAuthorized(request: Request): Promise<boolean> {
     try {
       const app = getApps().find(app => app.name === 'backoffice-ai') || initializeApp({ projectId: "aramcreations-e1529" }, 'backoffice-ai');
       const user = await getAuth(app).verifyIdToken(bearer);
-      if (user.admin === true || user.email?.toLowerCase() === "aristeaamnta@gmail.com") return true;
+      if (hasAdminAccess(user)) return true;
     } catch {
       console.warn("Invalid Firebase admin token for AI request");
     }

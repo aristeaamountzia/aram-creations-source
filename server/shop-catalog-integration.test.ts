@@ -25,8 +25,8 @@ const noOp = () => {};
 const state: Partial<Dependencies> = {
     isEditMode: true, isSaving: false, mediaPreparing: false,
     customStatuses: [], customCategories: [],
-    rememberCustomValues: noOp, ensureShopCategoryOrder: async () => {},
-    closeItemEditor: noOp, pushUndoAction: noOp, refreshSmartSuggestionsFromMain: noOp,
+    rememberCustomValues: noOp, ensureShopCategoryOrder: async () => [],
+    closeItemEditor: noOp, pushUndoAction: noOp, refreshSmartSuggestionsFromMain: async () => ({ description: '', colors: [], category: '', source: 'fixture' }),
 };
 const dependencies = new Proxy(state, {
     get(target, key) {
@@ -49,7 +49,7 @@ try {
             { url: privateImage, type: 'image', showInShop: false }
         ]
     });
-    const reopened = async () => ({ id: product.id, ...(await getDocFromServer(product)).data() });
+    const reopened = async (): Promise<import('firebase/firestore').DocumentData> => ({ id: product.id, ...(await getDocFromServer(product)).data() });
     const original = await reopened();
     state.currentItem = original;
     createProductActions(dependencies).handleOpenEdit(original);

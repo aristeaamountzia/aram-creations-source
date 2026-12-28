@@ -1,15 +1,20 @@
+import { lockerLabel, type Locker } from '../lib/locker';
 import { CatalogControls } from './CatalogControls';
 import React, { useEffect, useState } from 'react';
 import { auth } from '../firebase-auth';
 import { notifyOperationSuccess, notifyOperationError } from '../lib/sound-notifications';
-import { allowedOrderTransitions, ORDER_STATUSES } from '../../server/orders-core';
+import { allowedOrderTransitions, ORDER_STATUSES } from '../lib/order-status';
 import { ExternalLink, CreditCard, RefreshCw, Send, ArrowLeft } from 'lucide-react';
 
 type Status = keyof typeof ORDER_STATUSES;
+const mailStatus: Record<string, string> = {
+  sent: 'Έγινε δεκτό από τον πάροχο', pending: 'Αναμονή / αυτόματη επανάληψη',
+  awaiting_payment: 'Αναμονή πληρωμής', cancelled: 'Ακυρώθηκε', review_required: 'Χρειάζεται έλεγχος αποστολής'
+};
 type Order = {
   id: string; number: string; status: Status; createdAt: string; total: number; shippingCost: number;
-  shippingMethod: string; paymentMethod: string; tracking?: string; emailNotification?: string;
-  stripeSessionId?: string; stripeCheckoutUrl?: string; paidAt?: string; stripePaymentIntent?: string; refundState?: string;
+  shippingMethod: string; paymentMethod: string; tracking?: string; emailNotification?: string; customerEmailNotification?: string;
+  locker?: Locker; stripeSessionId?: string; stripeCheckoutUrl?: string; paidAt?: string; stripePaymentIntent?: string; refundState?: string;
   history?: Array<{ status?: string; stockMutation?: string; restored?: number }>;
   customer: { name: string; phone: string; email: string; address: string; city: string; postalCode: string; notes?: string };
   items: Array<{ id: string; name: string; price: number; quantity: number; customInscription?: string }>;
@@ -75,7 +80,8 @@ export function OrdersManager({ onBack }: { onBack: () => void }) {
         if (entry.id !== order.id) return entry;
         if (status !== 'cancelled') return { ...entry, status: result.status, tracking: result.tracking };
         const history = [...(entry.history || []), { stockMutation: 'release_reservation', restored: result.restored }];
-        return { ...entry, status, history, ...(entry.status === 'paid' ? { refundState: 'review_manually' } : {}), emailNotification: entry.emailNotification === 'sent' || result.alreadyCancelled && !result.restored ? entry.emailNotification : 'cancelled' };
+        return { ...entry, status, history, ...(entry.status === 'paid' ? { refundState: 'review_manually' } : {}), emailNotification: entry.emailNotification === 'sent' || result.alreadyCancelled && !result.restored ? entry.emailNotification : 'cancelled',
+          customerEmailNotification: entry.customerEmailNotification && entry.customerEmailNotification !== 'sent' ? 'cancelled' : entry.customerEmailNotification };
       }));
       notifyOperationSuccess('Ενημέρωση παραγγελίας', status === 'cancelled' || result.statusChanged
         ? `Κατάσταση παραγγελίας #${order.number}: ${ORDER_STATUSES[status ?? (result.status as Status)]}.`
@@ -159,17 +165,17 @@ export function OrdersManager({ onBack }: { onBack: () => void }) {
             </div>
             <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-bold text-stone-700">{ORDER_STATUSES[order.status] || 'Άγνωστη κατάσταση'}</span>
           </div>
-          <p className="text-xs text-stone-500">Ειδοποίηση email: {{ sent: 'Στάλθηκε', pending: 'Αναμονή / αυτόματη επανάληψη', awaiting_payment: 'Αναμονή πληρωμής', cancelled: 'Ακυρώθηκε' }[order.emailNotification || ''] || 'Παλαιότερη παραγγελία'}</p>
+          <p className="text-xs text-stone-500">Ειδοποίηση καταστήματος: {mailStatus[order.emailNotification || ''] || 'Παλαιότερη παραγγελία'}</p>
+          {order.customerEmailNotification && <p className="text-xs text-stone-500">Επιβεβαίωση πελάτη: {mailStatus[order.customerEmailNotification]}</p>}
           <p className="text-xs text-stone-500">{new Date(order.createdAt).toLocaleString('el-GR')}</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="min-w-0 space-y-1 text-sm">
               <p className="font-bold text-stone-900">{order.customer.name}</p>
               <p className="break-words text-stone-600"><a href={`mailto:${order.customer.email}`} className="hover:underline">{order.customer.email}</a> · <a href={`tel:${order.customer.phone}`} className="font-semibold text-stone-900 hover:underline">{order.customer.phone}</a></p>
               <p className="text-stone-600">
-                {order.shippingMethod === 'boxnow' && <span className="font-semibold">Θυρίδα BOX NOW · </span>}
-                {order.customer.address}, {order.customer.city} {order.customer.postalCode}
+                {order.locker ? lockerLabel(order.locker) : [order.customer.address, order.customer.city, order.customer.postalCode].filter(Boolean).join(', ')}
               </p>
-              <p className="text-stone-700">Αποστολή: {({ boxnow: 'BoxNow', courier: 'Courier', pickup: 'Παραλαβή' } as Record<string, string>)[order.shippingMethod]}</p>
+              <p className="text-stone-700">Αποστολή: {({ boxnow: 'BoxNow', 'acs-locker': 'ACS Smartpoint Locker', courier: 'Courier', pickup: 'Παραλαβή' } as Record<string, string>)[order.shippingMethod]}</p>
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="text-stone-700">Πληρωμή: {({ iris: 'IRIS Payments', bank: 'Τραπεζική Κατάθεση', stripe: 'Stripe (Κάρτα / Apple Pay / Revolut)', cod: 'Αντικαταβολή' } as Record<string, string>)[order.paymentMethod] || order.paymentMethod}</span>
                 {order.paymentMethod === 'stripe' && order.stripeSessionId && (

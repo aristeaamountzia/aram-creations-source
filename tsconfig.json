@@ -27,13 +27,16 @@
     "server/**/*.ts",
     "netlify/functions/**/*.ts",
     "scripts/**/*.ts",
+    "api-server.ts",
+    "db/**/*.ts",
+    "drizzle.config.ts",
+    "tests/**/*.ts",
     "server.ts",
     "vite.config.ts"
   ],
   "exclude": [
     "node_modules",
     "dist",
-    "*_*",
-    "**/*.test.ts"
+    "*_*"
   ]
 }

@@ -6,7 +6,7 @@ import {
   getAiProviderPlan,
   getBackofficeAiAccessCode,
   generateBackofficeAiJson,
-} from './backoffice-ai.ts';
+} from './backoffice-ai';
 
 test('auto mode tries configured providers in order and skips providers without keys', () => {
   assert.deepEqual(getAiProviderPlan({

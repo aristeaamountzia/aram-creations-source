@@ -10,11 +10,11 @@ const mockDb = {
 const mockAuth = {
   verifyIdToken: async (token: string) =>
     token === 'valid-admin' ? { uid: 'admin-1', admin: true } :
-    token === 'email-admin' ? { uid: 'admin-2', email: 'customadmin@example.com' } : null
+    token === 'email-admin' ? { uid: 'admin-2', email_verified: true, email: 'customadmin@example.com' } : null
 };
 
 test('OPTIONS request returns 204 with CORS headers for allowed origin', async () => {
-  const handler = createOrdersHandler(() => ({ db: mockDb as any, auth: mockAuth as any }), async () => 'test');
+  const handler = createOrdersHandler(() => ({ db: mockDb as any, auth: mockAuth as any }), async () => {});
   const req = new Request('http://localhost/api/orders', {
     method: 'OPTIONS',
     headers: { 'Origin': 'https://aramcreationsofficial.netlify.app' }
@@ -26,7 +26,7 @@ test('OPTIONS request returns 204 with CORS headers for allowed origin', async (
 });
 
 test('POST with primary production origin passes origin validation and reaches body parser', async () => {
-  const handler = createOrdersHandler(() => ({ db: mockDb as any, auth: mockAuth as any }), async () => 'test');
+  const handler = createOrdersHandler(() => ({ db: mockDb as any, auth: mockAuth as any }), async () => {});
   const req = new Request('http://localhost/api/orders', {
     method: 'POST',
     headers: {
@@ -43,7 +43,7 @@ test('POST with primary production origin passes origin validation and reaches b
 });
 
 test('POST with unauthorized origin is rejected with 403', async () => {
-  const handler = createOrdersHandler(() => ({ db: mockDb as any, auth: mockAuth as any }), async () => 'test');
+  const handler = createOrdersHandler(() => ({ db: mockDb as any, auth: mockAuth as any }), async () => {});
   const req = new Request('http://localhost/api/orders', {
     method: 'POST',
     headers: {
@@ -60,7 +60,7 @@ test('POST with unauthorized origin is rejected with 403', async () => {
 
 test('Admin check accepts ADMIN_EMAIL environment override', async () => {
   process.env.ADMIN_EMAIL = 'customadmin@example.com';
-  const handler = createOrdersHandler(() => ({ db: mockDb as any, auth: mockAuth as any }), async () => 'test');
+  const handler = createOrdersHandler(() => ({ db: mockDb as any, auth: mockAuth as any }), async () => {});
   const req = new Request('http://localhost/api/orders', {
     method: 'GET',
     headers: { 'Authorization': 'Bearer email-admin' }

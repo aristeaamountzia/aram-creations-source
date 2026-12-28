@@ -1,3 +1,5 @@
+import { LockerPicker } from './LockerPicker';
+import type { Locker } from '../lib/locker';
 import { CatalogPhoto } from './content/CatalogPhoto';
 import { getItemMediaList } from '../lib/shop-media';
 import { localizedName, publicTextLanguage } from '../lib/public-copy';
@@ -56,6 +58,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       label: 'Courier (ACS / Speedex)',
       price: settings.courierPrice,
       freeThreshold: settings.courierFreeThreshold
+    },
+    {
+      id: 'acs-locker', label: 'ACS Smartpoint Locker', price: settings.courierPrice, freeThreshold: settings.courierFreeThreshold
     }
     ];
   }, [shippingSettings]);
@@ -69,7 +74,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [savedTotal, setSavedTotal] = useState<number | null>(null);
   const [website, setWebsite] = useState('');
   const [copiedField, setCopiedField] = useState<'number' | 'phone' | null>(null);
-  const [locker, setLocker] = useState({ name: '', area: '' });
+  const [locker, setLocker] = useState<Locker | null>(null);
 
   // Customer form state
   const [customer, setCustomer] = useState<OrderCustomerInfo>({
@@ -82,7 +87,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     notes: ''
   });
   const paymentMethod = 'stripe';
-  const isBoxNow = selectedShipping === 'boxnow';
+  const isLocker = selectedShipping !== 'courier';
 
   const handleClose = () => {
     if (isSubmitting) return;
@@ -137,11 +142,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       setOrderError(t("Αφαίρεσε από το καλάθι κάθε προϊόν χωρίς έγκυρη τιμή πριν συνεχίσεις.", "Remove any item without a valid price from your bag before continuing."));
       return;
     }
-    const deliveryCustomer = isBoxNow
-      ? { ...customer, address: locker.name, city: locker.area, postalCode: '' }
-      : customer;
+    if (isLocker && !locker) {
+      setOrderError(t('Επίλεξε συγκεκριμένη θυρίδα πριν συνεχίσεις στην πληρωμή.', 'Select a locker before continuing to payment.'));
+      return;
+    }
+    const deliveryCustomer = isLocker && locker ? { ...customer, address: locker.address, city: locker.city, postalCode: locker.postalCode } : customer;
     if (!customer.name.trim() || !customer.phone.trim() || !customer.email.trim() || !deliveryCustomer.address.trim() || !deliveryCustomer.city.trim()) {
-      setOrderError(isBoxNow ? t("Συμπληρώστε τα στοιχεία επικοινωνίας, τη θυρίδα BOX NOW και την περιοχή.", "Enter your contact details, the BOX NOW locker, and its area.") : t("Συμπληρώστε τα στοιχεία επικοινωνίας, τη διεύθυνση και την πόλη.", "Enter your contact details, street address, and city."));
+      setOrderError(t('Συμπλήρωσε τα στοιχεία επικοινωνίας και αποστολής.', 'Complete your contact and delivery details.'));
       return;
     }
 
@@ -151,6 +158,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     try {
       const payload = {
         customer: deliveryCustomer,
+        ...(isLocker ? { locker } : {}),
         expectedTotal: total,
         shippingMethod: selectedShipping,
         paymentMethod,
@@ -167,7 +175,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       try {
         const prior = JSON.parse(localStorage.getItem('aram_checkout_request') || 'null');
         if (prior?.hash === hash && prior?.requestId) requestId = prior.requestId;
-        localStorage.setItem('aram_checkout_request', JSON.stringify({ hash, requestId }));
+        localStorage.setItem('aram_checkout_request', JSON.stringify({ hash, requestId, itemIds: payload.items.map(item => item.id) }));
       } catch { /* Browser storage is optional. */ }
 
       setSubmittingStep(t("2/3 Καταχώρηση παραγγελίας…", "2/3 Creating your order…"));
@@ -350,15 +358,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 </div>
               </div>
 
-              {isBoxNow ? (
-                <div className="space-y-3">
-                  <label className="block text-xs font-bold text-stone-600">{t("Προτιμώμενη θυρίδα BOX NOW *", "Preferred BOX NOW locker *")}<input required maxLength={250} value={locker.name} onChange={event => setLocker({ ...locker, name: event.target.value })}
-                      placeholder={t("Κωδικός ή όνομα σημείου", "Locker code or location name")} className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-stone-900" />
-                  </label>
-                  <label className="block text-xs font-bold text-stone-600">{t("Περιοχή θυρίδας *", "Locker area *")}<input required maxLength={100} value={locker.area} onChange={event => setLocker({ ...locker, area: event.target.value })}
-                      placeholder={t("Πόλη ή περιοχή", "City or area")} className="mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-stone-900" />
-                  </label>
-                </div>
+              {isLocker ? (
+                <LockerPicker key={selectedShipping} method={selectedShipping} value={locker} onChange={row=>{setLocker(row);setOrderError('');}} />
               ) : <>
               <div>
                 <label htmlFor="checkout-address" className="block text-xs uppercase tracking-wider text-stone-500 mb-1 font-bold">{t("Διεύθυνση & Αριθμός *", "Street address and number *")}</label>
@@ -403,7 +404,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   maxLength={1000}
                   id="checkout-notes" value={customer.notes}
                   onChange={(e) => setCustomer({ ...customer, notes: e.target.value })}
-                  placeholder={isBoxNow ? t("Προαιρετικές οδηγίες", "Optional instructions") : t("π.χ. Κουδούνι ή όροφος", "e.g. buzzer or floor")}
+                  placeholder={isLocker ? t("Προαιρετικές οδηγίες", "Optional instructions") : t("π.χ. Κουδούνι ή όροφος", "e.g. buzzer or floor")}
                   rows={2}
                   className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 text-xs text-stone-900 outline-none focus:border-stone-900"
                 />
@@ -483,7 +484,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       <button
                         key={opt.id}
                         type="button"
-                        onClick={() => setSelectedShipping(opt.id)}
+                        onClick={() => { if (opt.id !== selectedShipping) { setSelectedShipping(opt.id); setLocker(null); setOrderError(''); } }}
                         className={`w-full p-2.5 rounded-xl border text-xs flex items-center justify-between transition ${
                           selectedShipping === opt.id
                             ? 'border-stone-900 bg-stone-100 text-stone-900 font-bold'

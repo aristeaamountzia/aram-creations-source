@@ -88,6 +88,7 @@ test('archived, missing and malformed routes stay uncacheable and HEAD has no bo
         const response = await request(path);
         assert.equal(response.status, 404, path);
         assert.equal(response.headers.get('cache-control'), 'no-store', path);
+        assert.equal(response.headers.get('netlify-cdn-cache-control'), 'no-store', path);
     }
     const head = await request('/sitemap.xml', 'HEAD');
     assert.equal(head.status, 200);
@@ -97,6 +98,7 @@ test('archived, missing and malformed routes stay uncacheable and HEAD has no bo
     const response = await offline(new Request(origin + '/sitemap.xml'));
     assert.equal(response.status, 503);
     assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.equal(response.headers.get('netlify-cdn-cache-control'), 'no-store');
 });
 
 test('missing public pages provide a localized return while retaining 404', async () => {

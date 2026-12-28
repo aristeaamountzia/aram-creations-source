@@ -26,6 +26,7 @@ const dependencies: Dependencies = {
   setError: message => { if (message) throw new Error(String(message)); },
   discardPendingUpload: async () => {},
   form: {
+    id: '',
     title, titleEn: '', descriptionEn: '', mediumEn: '', category: 'sculpture', year: '', medium: '',
     dimensions: '', origin: '', status: 'Διαθέσιμο', description: '', detailsText: '', featured: false,
     inquiryOnly: true, mediaList: [{ url: '/qa-fixture.png', type: 'image' }]

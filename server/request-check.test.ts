@@ -53,7 +53,7 @@ test('title decides category, including sets, accented Greek and lighter cases',
   assert.equal(classifyVintedCategory('Handmade','Bracelets'), 'Βραχιόλια');
   assert.equal(classifyVintedCategory('Handmade asset','Accessories'), 'Άλλα');
 });
-const choices: RefreshChoice = { price: true, availability: false, favorites: false, views: false, priceValue: '12.34', statusValue: 'Πουλήθηκε', stockValue: '0' };
+const choices: RefreshChoice = { price: true, images: false, availability: false, favorites: false, views: false, priceValue: '12.34', statusValue: 'Πουλήθηκε', stockValue: '0' };
 const current = { price: 10, status: 'Διαθέσιμο', stock: 1, vintedFavorites: 5 };
 const proposed = { price: 20, vintedBasePrice: 15, vintedPricing: { sitePrice: 20 }, status: 'Πουλήθηκε', stock: 0, lastVintedAvailability: 'sold', vintedFavorites: 10 };
 test('manual price and selected fields do not accept declined availability or metrics', () => {

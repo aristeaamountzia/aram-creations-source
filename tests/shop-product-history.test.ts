@@ -26,6 +26,8 @@ test('product language link is inside the dialog and points to the same product 
 test('switching languages from a product dialog reopens the same product in the Shop', () => {
   assert.equal(languageSwitchPath('en', 'shop', '', '', '/product/flower%20one'), '/en/?product=flower+one');
   assert.equal(languageSwitchPath('el', 'shop', '', '', '/en/product/flower%20one'), '/?product=flower+one');
+  assert.equal(languageSwitchPath('el', 'shop', '?product=flower+one', '', '/en/'), '/?product=flower+one');
+  assert.equal(languageSwitchPath('en', 'shop', '?product=one%2Ftwo', '', '/'), '/en/');
   assert.equal(languageSwitchPath('en', 'shop', '', '', '/product/%E0%A4%A'), '/en/');
   assert.equal(languageSwitchPath('en', 'shop', '', '', '/product/one%2Ftwo'), '/en/');
   assert.equal(languageSwitchPath('en', 'shop', '?session_id=abc', '#order-success', '/product/one'), '/en/?session_id=abc#order-success');

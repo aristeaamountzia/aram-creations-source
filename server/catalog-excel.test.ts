@@ -22,6 +22,7 @@ test('Workbook preserves all records, Unicode, typed prices, raw details and emb
   const art = workbook.getWorksheet('Portfolio')!;
   assert.equal(art.getImages().length, 1); assert.equal(art.getCell('P5').value, 'Αρχείο');
   assert.ok(workbook.getWorksheet('Πλήρες κείμενο'));
+  assert.ok('ySplit' in art.views[0]);
   assert.equal(art.views[0].ySplit, 4);
   assert.equal(thumbnailUrl(shop[0]), 'https://example.com/image.png');
 });

@@ -24,6 +24,7 @@ const sessions = new Map<string, { id: string; status: string; payment_status: s
 const cancelTokens = new Map<string, string>();
 let expiredCount = 0;
 let notifications = 0;
+let customerReceipts = 0;
 // Every provider call is simulated. Unknown URLs fail closed.
 globalThis.fetch = async (input, init) => {
     const url = new URL(String(input));
@@ -58,9 +59,10 @@ globalThis.fetch = async (input, init) => {
 };
 
 const handler = createOrdersHandler(() => ({ db, auth: getAuth(app) }),
-    (database, id) => notifyOrder(database, id, async () => { notifications++; return 'qa-email-fixture'; }));
+    (database, id) => notifyOrder(database, id, async () => { notifications++; return 'qa-email-fixture'; },
+      async () => { customerReceipts++; return 'qa-customer-receipt'; }));
 const payload = (id: string) => ({
-    requestId: id, locale: 'en', expectedTotal: 22.5, shippingMethod: 'boxnow', paymentMethod: 'stripe',
+    requestId: id, locale: 'en', expectedTotal: 22.5, locker: { id: '4' }, shippingMethod: 'boxnow', paymentMethod: 'stripe',
     items: [{ id: productId, quantity: 1 }],
     customer: { name: 'CODEX QA — Stripe checkout', email: 'test@example.invalid', phone: '6900000000',
         address: 'QA locker', city: 'QA', postalCode: '', notes: 'Local fixture only' }
@@ -114,6 +116,7 @@ try {
     assert.equal((await product.get()).data()?.stock, 0);
     assert.equal((await product.get()).data()?.status, 'Πουλήθηκε');
     assert.equal(notifications, 1);
+    assert.equal(customerReceipts, 1);
     assert.equal(sessions.size, 2);
     console.log(JSON.stringify({ result: 'PASS', productId, cancelledId, paidId }));
 } finally {

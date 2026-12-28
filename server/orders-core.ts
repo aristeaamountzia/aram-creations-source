@@ -1,9 +1,15 @@
+import { ORDER_STATUSES, allowedOrderTransitions, type OrderStatus } from '../src/lib/order-status';
+export { ORDER_STATUSES, allowedOrderTransitions, type OrderStatus } from '../src/lib/order-status';
+import acsLocations from '../src/data/acs-lockers.json';
+import boxLocations from '../src/data/boxnow-lockers.json';
+import type { Locker } from '../src/lib/locker';
 import { inventoryStock, isAvailableForSale, isArchivedJewelry } from '../src/lib/stock-edit';
 import { moneyFromCents, moneyToCents } from '../src/lib/money';
 export class OrderError extends Error {
   constructor(message: string, public status = 400, public code?: string) { super(message); }
 }
-const shipping = { boxnow: { cents: 250, free: 4500 }, courier: { cents: 400, free: 5000 } };
+const locations = { 'acs-locker': new Map(acsLocations.map(row => [row.id, row])), boxnow: new Map(boxLocations.map(row => [row.id, row])) };
+const shipping = { 'acs-locker': { cents: 400, free: 5000 }, boxnow: { cents: 250, free: 4500 }, courier: { cents: 400, free: 5000 } };
 const field = (value: unknown, max: number, required = false) => {
   if (typeof value !== 'string' || value.trim().length > max || (required && !value.trim())) throw new OrderError('Έλεγξε τα στοιχεία επικοινωνίας και αποστολής.');
   return value.trim();
@@ -21,10 +27,15 @@ export function normalizeOrder(raw: any) {
     ids.add(item.id);
     return { id: item.id as string, quantity: item.quantity as number, customInscription: field(item.customInscription ?? '', 300) };
   });
-  const c = raw.customer || {};
+  let locker: Locker | undefined;
+  if (raw.shippingMethod === 'boxnow' || raw.shippingMethod === 'acs-locker') {
+    locker = locations[raw.shippingMethod as keyof typeof locations].get(raw.locker?.id);
+    if (!locker) throw new OrderError('Επίλεξε έγκυρη θυρίδα αποστολής.', 400, 'LOCKER_REQUIRED');
+  }
+  const c = { ...raw.customer, ...(locker ? { address: locker.address, city: locker.city, postalCode: locker.postalCode } : {}) };
   const customer = { name: field(c.name, 100, true), email: field(c.email, 254, true), phone: field(c.phone, 30, true), address: field(c.address ?? '', 250, true), city: field(c.city ?? '', 100, true), postalCode: field(c.postalCode ?? '', 20), notes: field(c.notes ?? '', 1000) };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email) || customer.phone.replace(/\D/g, '').length < 8) throw new OrderError('Συμπλήρωσε έγκυρο email και τηλέφωνο.');
-  return { requestId: raw.requestId as string, expectedTotalCents, items, customer, shippingMethod: raw.shippingMethod as keyof typeof shipping, paymentMethod: raw.paymentMethod as string };
+  return { requestId: raw.requestId as string, expectedTotalCents, items, customer, ...(locker ? { locker } : {}), shippingMethod: raw.shippingMethod as keyof typeof shipping, paymentMethod: raw.paymentMethod as string };
 }
 export function priceOrder(input: ReturnType<typeof normalizeOrder>, catalog: Array<any | null>, customShipping?: { boxnow?: { cents: number; free: number }; courier?: { cents: number; free: number } }) {
   let subtotalCents = 0;
@@ -45,31 +56,12 @@ export function priceOrder(input: ReturnType<typeof normalizeOrder>, catalog: Ar
     boxnow: customShipping?.boxnow || shipping.boxnow,
     courier: customShipping?.courier || shipping.courier,
   };
-  const option = activeShipping[input.shippingMethod];
+  const option = activeShipping[input.shippingMethod === 'acs-locker' ? 'courier' : input.shippingMethod];
   const shippingCents = option.free > 0 && subtotalCents >= option.free ? 0 : option.cents;
   const totalCents = subtotalCents + shippingCents;
   if (!Number.isSafeInteger(totalCents)) throw new OrderError('Το σύνολο παραγγελίας δεν μπορεί να υπολογιστεί με ασφάλεια.', 409);
   return { items, subtotal: moneyFromCents(subtotalCents), shippingCost: moneyFromCents(shippingCents), total: moneyFromCents(totalCents) };
 }
-export const ORDER_STATUSES = { pending: 'Νέα', waiting_payment: 'Αναμονή πληρωμής', paid: 'Πληρωμένη', shipped: 'Απεστάλη', delivered: 'Παραδόθηκε', cancelled: 'Ακυρωμένη' };
-export type OrderStatus = keyof typeof ORDER_STATUSES;
-
-const orderTransitions: Record<OrderStatus, OrderStatus[]> = {
-  pending: ['waiting_payment', 'paid', 'cancelled'],
-  waiting_payment: ['paid', 'cancelled'],
-  paid: ['shipped', 'cancelled'],
-  shipped: ['delivered'],
-  delivered: [],
-  cancelled: [],
-};
-
-export function allowedOrderTransitions(status: string, paymentMethod = ''): OrderStatus[] {
-  const targets = Object.hasOwn(orderTransitions, status) ? orderTransitions[status as OrderStatus] : [];
-  if (paymentMethod === 'stripe') return targets.filter(target => target !== 'paid');
-  if (paymentMethod === 'cod' && (status === 'pending' || status === 'waiting_payment')) return [...targets, 'shipped'];
-  return targets;
-}
-
 export function nextStatus(previous: string, next: string, paymentMethod = '') {
   if (!Object.hasOwn(ORDER_STATUSES, next) ||
       (previous !== next && !allowedOrderTransitions(previous, paymentMethod).includes(next as OrderStatus))) {

@@ -25,7 +25,7 @@ export function wrapLocalWebHandler(webHandler: WebHandler, requiredEnvVars: str
       const bodyText =
         hasBody && req.body !== undefined
           ? Buffer.isBuffer(req.body)
-            ? req.body.toString("utf8")
+            ? new Uint8Array(req.body)
             : typeof req.body === "string"
               ? req.body
               : JSON.stringify(req.body)
