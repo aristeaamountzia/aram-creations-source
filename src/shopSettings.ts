@@ -21,6 +21,7 @@ export interface ShopSettings {
   heroTitle: string;
   heroSubtitle: string;
   heroImageUrl: string;
+  portfolioHeroImageUrl: string;
   heroVideoUrl: string;
   portfolioHeroVideoUrl: string;
   portfolioDesign: PortfolioDesign;
@@ -49,6 +50,7 @@ export const DEFAULT_SHOP_SETTINGS: ShopSettings = {
   borderRadius: '0.625rem',
   ...shopHeroCopy(),
   heroImageUrl: '',
+  portfolioHeroImageUrl: '',
   heroVideoUrl: '',
   portfolioHeroVideoUrl: '',
   portfolioDesign: DEFAULT_PORTFOLIO_DESIGN,
@@ -87,6 +89,7 @@ export function normalizeShopSettings(value?: ShopSettingsInput): ShopSettings {
     ...shopHeroCopy(data.heroTitle, data.heroSubtitle),
     visualTheme: normalizeVisualTheme(data.visualTheme),
     categoryOrder: Array.isArray(data.categoryOrder) ? data.categoryOrder : DEFAULT_SHOP_SETTINGS.categoryOrder,
+    portfolioHeroImageUrl: typeof data.portfolioHeroImageUrl === 'string' ? data.portfolioHeroImageUrl : '',
     heroImageUrl: typeof data.heroImageUrl === 'string' ? data.heroImageUrl : '',
     fallbackLinks: { ...DEFAULT_SHOP_SETTINGS.fallbackLinks, ...(data.fallbackLinks || {}) },
     colorPalette: { ...DEFAULT_SHOP_SETTINGS.colorPalette, ...(data.colorPalette || {}) },

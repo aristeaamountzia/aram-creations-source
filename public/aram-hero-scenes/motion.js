@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const root=document.getElementById('orchid'),q=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)];
-  const canvas=q('canvas'),screen=q('.stage'),zoom=q('#zoom'),reset=q('#reset'),play=q('#play'),slider=q('#time'),phaseEl=q('#caption'),subEl=q('#line'),tabs=all('[data-step]'),hint=q('#hint'),movie=q('#film');
+  const canvas=q('canvas'),screen=q('.stage'),zoom=q('#zoom'),reset=q('#reset'),play=q('#play'),slider=q('#time'),phaseEl=q('#caption'),subEl=q('#line'),tabs=all('[data-step]'),hint=q('#hint');
   const stages=[
     ['Το φυσικό άνθος','Άγγιξε ένα πέταλο για να το δεις να λυγίζει.'],
     ['Η αποξήρανση','Οι κόκκοι του silica gel στηρίζουν τα εύθραυστα πέταλα.'],
@@ -15,88 +15,9 @@
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n)),mix=(a,b,t)=>a+(b-a)*t,smooth=x=>(x=clamp(x),x*x*(3-2*x)),pi=Math.PI;
   let time=0,playing=!reduce,last=null,phase=-1,ready=false,needsDraw=true,W=1,H=1,dpr=1;
   let yaw=.05,pitch=-.04,goalYaw=.05,goalPitch=-.04,drag=false,px=0,py=0;
-  let touchX=0,touchY=0,tap=0,speed=0,pressed=false,pressGoal=0,startX=0,startY=0,closeup=false,fb=false;
+  let touchX=0,touchY=0,tap=0,speed=0,pressed=false,pressGoal=0,startX=0,startY=0,closeup=false;
   let renderScene=()=>{},previous=-1,frameTime=0;
   const modes=['Συνέχεια','Παύση','Επανάληψη'];
-  // Discrete views from the identical 3D model keep rotation available without WebGL.
-  const turn=q('#turn'),frames=new Map();
-  let viewIndex=0,spinPhase=0,spinDrag=false,spinStart=0,spinX=0,initialIndex=0;
-  let turning=false,held=false,holdSide=0,restartOnRelease=false,rotationVersion=0,spinFrame=-1;
-  function getImage(n){
-    const cached=frames.get(n);
-    if(cached){
-      frames.delete(n);
-      frames.set(n,cached);
-      return cached;
-    }
-    // Keep the current angle and its neighbours decoded. Older angles can be
-    // reused from the browser's HTTP cache without retaining every Image.
-    if(frames.size>=12)frames.delete(frames.keys().next().value);
-    const im=new Image();
-    frames.set(n,im);
-    im.onerror=()=>{if(frames.get(n)===im)frames.delete(n);};
-    im.src='views/'+n+'.webp';
-    return im;
-  }
-  function showView(n){
-    if(spinFrame===n)return;
-    const im=getImage(n),ver=++rotationVersion;spinFrame=n;
-    const reveal=()=>{if(ver!==rotationVersion)return;turn.src=im.src;turn.hidden=false;movie.style.visibility='hidden';};
-    if(im.complete&&im.naturalWidth)reveal();else im.onload=reveal;
-  }
-  function clearView(){
-    rotationVersion++;spinFrame=-1;turn.hidden=true;movie.style.visibility='visible';turning=held=spinDrag=false;viewIndex=0;
-    restartOnRelease=false;
-  }
-  function discrete(idx){
-    viewIndex=(idx%36+36)%36;
-    const stageID=(closeup?6:spinPhase)*100;
-    showView(stageID+viewIndex);
-    for(let n of [-2,-1,1,2])getImage(stageID+(viewIndex+n+36)%36);
-    reset.hidden=viewIndex===0;hint.hidden=!reset.hidden;
-  }
-  function spinDown(e){
-    if(!fb||!e.isPrimary)return;
-    spinDrag=true;restartOnRelease=playing;playing=false;movie.pause();
-    spinX=spinStart=e.clientX;initialIndex=viewIndex;spinPhase=getPhase()[0];
-    try{screen.setPointerCapture(e.pointerId)}catch{}
-    if(!turning&&spinPhase===0){
-      const xy=screen.getBoundingClientRect();
-      holdSide=e.clientX<xy.left+xy.width/2?700:800;
-      for(let j=1;j<=6;j++)getImage(holdSide+j);
-      held=true;tap=0;speed=7.6;pressGoal=1;pressed=true;
-    }
-    repaint();
-  }
-  function spinMove(e){
-    if(!fb||!spinDrag||!e.isPrimary)return;
-    if(Math.abs(e.clientX-spinStart)>5){
-      turning=true;held=false;pressed=false;pressGoal=speed=tap=0;
-      const idx=initialIndex+Math.round((e.clientX-spinStart)/Math.max(9,Math.min(W,780)*.036));
-      time=stops[spinPhase];discrete(idx);labels(spinPhase);
-    }
-  }
-  function spinUp(e){
-    if(!fb||!spinDrag)return;
-    spinDrag=false;pressed=false;pressGoal=0;
-    try{screen.releasePointerCapture(e.pointerId)}catch{}
-    if(!turning&&!held&&restartOnRelease){playing=true;forward();}
-    needsDraw=true;
-  }
-  screen.addEventListener('pointerdown',spinDown);screen.addEventListener('pointermove',spinMove);
-  screen.addEventListener('pointerup',spinUp);screen.addEventListener('pointercancel',spinUp);
-  function movieView(){
-    if(!held)return;
-    let j=clamp(Math.round(tap*5),0,6);
-    if(!pressed&&Math.abs(speed)<.45&&Math.abs(tap)<.04){
-      const resume=restartOnRelease;clearView();
-      if(resume){playing=true;forward();}
-      else if(time<4.4){time=0;movie.currentTime=0;}
-      return;
-    }
-    showView(j===0?0:holdSide+j);
-  }
-
   function getPhase(){let i=0;while(i<5&&time>=ranges[i+1])i++;return [i,clamp((time-ranges[i])/(ranges[i+1]-ranges[i]))];}
   function labels(i){
     if(i!==phase){
@@ -114,7 +35,7 @@
     slider.value=time;slider.setAttribute('aria-valuetext',globalThis.aramSceneProgress?.(locale,'orchid',i,time,38,greekProgress)||greekProgress);
     q('.scrub').style.setProperty('--pos',(time/38*100)+'%');
     const changed=Math.abs(goalYaw-.05)>.025||Math.abs(goalPitch+.04)>.025;
-    reset.hidden=fb?viewIndex===0:!changed;hint.hidden=!reset.hidden;
+    reset.hidden=!changed;hint.hidden=!reset.hidden;
     zoom.textContent=closeup?'Ολόκληρο':'Κοντινό';zoom.setAttribute('aria-pressed',String(closeup));
   }
   function repaint(){needsDraw=true;if(ready){const [i,p]=getPhase();labels(i);renderScene(i,p);needsDraw=false;root.classList.add('ready');}}
@@ -126,30 +47,23 @@
     repaint();
   }
   let inView=true;
-  function forward(){
-    if(fb){
-      if(playing&&inView&&!document.hidden) movie.play().catch(()=>{playing=false;repaint();});
-      else movie.pause();
-    }
-  }
   function home(){goalYaw=.05+Math.round((yaw-.05)/(pi*2))*pi*2;goalPitch=-.04;if(reduce){yaw=goalYaw;pitch=goalPitch;}if(Math.abs(yaw-.05)<.002)yaw=goalYaw=.05;needsDraw=true;}
   function jump(t,run=false){
-    if(fb)clearView();time=clamp(t,0,38);playing=run;closeup=false;tap=speed=pressGoal=0;pressed=false;
-    if(fb&&movie.readyState>0)movie.currentTime=Math.min(37.96,time);
-    forward();repaint();
+    time=clamp(t,0,38);playing=run;closeup=false;tap=speed=pressGoal=0;pressed=false;
+    repaint();
   }
-  function toggle(){if(fb&&turning){clearView();movie.currentTime=Math.min(37.96,time);closeup=false;}if(time>=37.99){home();jump(0,true);}else{playing=!playing;forward();repaint();}}
+  function toggle(){if(time>=37.99){home();jump(0,true);}else{playing=!playing;repaint();}}
   play.addEventListener('click',toggle);
   slider.addEventListener('input',()=>jump(Number(slider.value)));
-  reset.addEventListener('click',()=>{if(fb){discrete(0);}else home();repaint();});
-  zoom.addEventListener('click',()=>{playing=false;time=38;closeup=!closeup;if(fb){movie.pause();spinPhase=5;turning=true;discrete(viewIndex);}repaint();});
+  reset.addEventListener('click',()=>{home();repaint();});
+  zoom.addEventListener('click',()=>{playing=false;time=38;closeup=!closeup;repaint();});
   tabs.forEach((b,i)=>b.addEventListener('click',()=>{home();if(i===2&&!reduce)jump(11.45,true);else jump(stops[i],false);}));
   function push(x,y){
     touchX=x;touchY=y;
     if(time<7.5){speed=8.1;pressGoal=.85;pressed=true;needsDraw=true;}
   }
   canvas.addEventListener('pointerdown',e=>{
-    if(!e.isPrimary||fb)return;
+    if(!e.isPrimary)return;
     const rect=canvas.getBoundingClientRect();drag=true;startX=px=e.clientX;startY=py=e.clientY;
     const k=4.91/(H*Math.min(1.09,W/H*1.376));
     let x=(px-rect.left-W*.5)*k,y=-(py-rect.top-H*.46)*k;
@@ -178,12 +92,12 @@
     if(ready&&inView&&!document.hidden){
       const moving=Math.abs(goalYaw-yaw)>.0005||Math.abs(goalPitch-pitch)>.0005;
       const active=playing||needsDraw||moving||Math.abs(tap)>.0002||Math.abs(speed)>.0002||pressed;
-      if(playing&&(!fb||movie.readyState>1)){
+      if(playing){
         // Preserve user rotation while inspecting. When automatic playback enters the shot,
         // frame the illuminated face of the petal before the droplet arrives.
-        if(!fb && !drag && time<9.60 && time+elapsed>=9.60)home();
-        time=fb?movie.currentTime:Math.min(38,time+elapsed);
-        if(time>=38||fb&&movie.ended){time=38;playing=false;}
+        if(!drag && time<9.60 && time+elapsed>=9.60)home();
+        time=Math.min(38,time+elapsed);
+        if(time>=38){time=38;playing=false;}
       }
       const a=1-Math.exp(-dt*13);
       yaw+=(goalYaw-yaw)*a;pitch+=(goalPitch-pitch)*a;
@@ -197,23 +111,16 @@
     }
     requestAnimationFrame(tick);
   }
-  document.addEventListener('visibilitychange',()=>{last=null;if(fb){if(document.hidden)movie.pause();else forward();}});
+  document.addEventListener('visibilitychange',()=>{last=null;});
   if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{
-    inView=entry.isIntersecting;last=null;forward();
+    inView=entry.isIntersecting;last=null;
   }).observe(screen);
   new ResizeObserver(resize).observe(screen);
   resize();labels(0);requestAnimationFrame(tick);
   function no3D(){
-    if(fb)return;
-    fb=true;ready=false;phase=-1;canvas.hidden=true;movie.hidden=false;movie.muted=true;
+    ready=false;playing=false;canvas.hidden=true;
     root.classList.remove('ready');
-    movie.preload='auto';
-    movie.onloadeddata=()=>{ready=true;repaint();};
-    movie.onloadedmetadata=()=>{movie.currentTime=Math.min(37.96,time);forward();};
-    movie.addEventListener('error',()=>{playing=false;ready=false;root.classList.remove('ready');root.dataset.sceneError='video';},{once:true});
-    movie.src='studio.mp4';movie.load();root.classList.add('rendered');
-    movie.onended=()=>{time=38;playing=false;repaint();};
-    renderScene=movieView;
+    root.dataset.sceneError='webgl';
   }
   try{
     const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true,preserveDrawingBuffer:false,failIfMajorPerformanceCaveat:true});
@@ -800,7 +707,7 @@
     const textures=textureURLs.map((url,i)=>{
       const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([195,158,180,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-      const im=new Image();im.onload=()=>{if(fb||unloading)return;gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);loaded++;if(loaded===textureURLs.length){ready=true;repaint();}};im.onerror=()=>{if(!unloading)no3D();};im.src=url;return tex;
+      const im=new Image();im.onload=()=>{if(root.dataset.sceneError||unloading)return;gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);loaded++;if(loaded===textureURLs.length){ready=true;repaint();}};im.onerror=()=>{if(!unloading)no3D();};im.src=url;return tex;
     });
     let loaded=0; // Image load handlers run after initialization.
     let vp=identity(),camZ=6.6,dry=0,wet=0,final=0,uvLight=0;

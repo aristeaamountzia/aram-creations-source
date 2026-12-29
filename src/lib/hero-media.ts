@@ -58,6 +58,7 @@ export interface HeroSnapshot {
   heroSubtitle: string;
   heroTitleSize: string;
   heroImageUrl: string;
+  portfolioHeroImageUrl: string;
   heroVideoUrl: string;
   portfolioHeroVideoUrl: string;
 }
@@ -67,6 +68,7 @@ export const FALLBACK_HERO_SNAPSHOT: HeroSnapshot = {
   heroSubtitle: 'Κολιέ, σκουλαρίκια και σετ με αληθινά άνθη διατηρημένα σε διάφανη ρητίνη.',
   heroTitleSize: 'text-3xl md:text-4xl',
   heroImageUrl: '',
+  portfolioHeroImageUrl: '',
   // Keep the Shop hero media owner-selected; the packaged synthetic poster is not brand photography.
   heroVideoUrl: '',
   portfolioHeroVideoUrl: TRANSCODED_HERO_H264_PATH,

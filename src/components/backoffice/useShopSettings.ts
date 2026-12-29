@@ -4,7 +4,6 @@ import { DEFAULT_DESIGN_STUDIO } from '../../lib/design-studio';
 import {
     DEFAULT_PORTFOLIO_DESIGN, normalizePortfolioDesign, validatePortfolioDesign
 } from '../../lib/portfolio-settings';
-import { portfolioHeroVideoUrl } from '../PortfolioHero';
 import { useState, useEffect, useRef } from 'react';
 import { settingsChanges } from '../../lib/settings-changes';
 import { saveShopSettingsChanges } from '../../lib/shop-settings-store';
@@ -19,6 +18,10 @@ import type { CatalogPreferences } from './useCatalogPreferences';
 import type { ShopSettings, BackOfficeSharedState } from './backoffice-types';
 import type { BackOfficeUploads } from './useBackOfficeUploads';
 
+const heroImageFields = ['heroImageUrl', 'portfolioHeroImageUrl'] as const;
+type HeroImageField = typeof heroImageFields[number];
+type HeroImageDraft = { file: File; mime: string; path: string };
+
 type ShopSettingsControllerDependencies = Pick<
     CatalogPreferences,
     'collectionOptionOrder' | 'colorOptionOrder' | 'customCategories' | 'customCollections' | 'customColors' |
@@ -32,7 +35,7 @@ type ShopSettingsControllerDependencies = Pick<
     'setPlatformOptionOrder' | 'setStatusOptionOrder' | 'statusOptionOrder'
 > &
     Pick<BackOfficeSharedState, 'currentUser' | 'firebaseReady'> &
-    Pick<BackOfficeUploads, 'mediaPreparing' | 'prepareLocalVideo' | 'setMediaPreparing' | 'setVideoProgress'>;
+    Pick<BackOfficeUploads, 'mediaPreparing' | 'setMediaPreparing'>;
 
 /** Synchronize shop settings and shared custom preferences; manage hero uploads. */
 export function useShopSettings(dependencies: ShopSettingsControllerDependencies) {
@@ -40,22 +43,20 @@ export function useShopSettings(dependencies: ShopSettingsControllerDependencies
         collectionOptionOrder, colorOptionOrder, currentUser, customCategories, customCollections,
         customColors, customMaterials, customPlatforms, customStatuses, firebaseReady, hiddenCategoryOptions,
         hiddenCollectionOptions, hiddenColorOptions, hiddenMaterialOptions, hiddenPlatformOptions,
-        hiddenStatusOptions, materialOptionOrder, mediaPreparing, platformOptionOrder, prepareLocalVideo,
+        hiddenStatusOptions, materialOptionOrder, mediaPreparing, platformOptionOrder,
         setCollectionOptionOrder, setColorOptionOrder, setCustomCategories,
         setCustomCollections, setCustomColors, setCustomMaterials, setCustomPlatforms, setCustomStatuses,
         setHiddenCategoryOptions, setHiddenCollectionOptions, setHiddenColorOptions, setHiddenMaterialOptions,
         setHiddenPlatformOptions, setHiddenStatusOptions, setMaterialOptionOrder, setMediaPreparing,
-        setPlatformOptionOrder, setStatusOptionOrder, setVideoProgress, statusOptionOrder
+        setPlatformOptionOrder, setStatusOptionOrder, statusOptionOrder
     } = dependencies;
 
     const [settingsLoadError, setSettingsLoadError] = useState('');
     const [settingsLoaded, setSettingsLoaded] = useState(false);
     const [shopSettings, setShopSettings] = useState<ShopSettings>(DEFAULT_SHOP_SETTINGS);
-    const [heroUploadStatus, setHeroUploadStatus] = useState('');
     const [heroImageUploadStatus, setHeroImageUploadStatus] = useState('');
-    const [heroImageDraft, setHeroImageDraft] = useState<{ file: File; mime: string; path: string } | null>(null);
-    const [heroImagePreview, setHeroImagePreview] = useState('');
-    const [portfolioHeroUploadStatus, setPortfolioHeroUploadStatus] = useState('');
+    const [heroImageDrafts, setHeroImageDrafts] = useState<Partial<Record<HeroImageField, HeroImageDraft>>>({});
+    const [heroImagePreviews, setHeroImagePreviews] = useState<Partial<Record<HeroImageField, string>>>({});
     const [isSavingSettings, setIsSavingSettings] = useState(false);
     const [activeSettingsTab, setActiveSettingsTab] = useState('design');
     const [settingsSuccessMessage, setSettingsSuccessMessage] = useState('');
@@ -66,17 +67,17 @@ export function useShopSettings(dependencies: ShopSettingsControllerDependencies
     const editing = useRef(false);
     const baseline = useRef<Record<string, unknown> | null>(null);
     const syncLatest = useRef<(() => void) | null>(null);
-    const uploadedHeroImage = useRef<{ path: string; url: string } | null>(null);
+    const uploadedHeroImages = useRef(new Map<string, string>());
 
     useEffect(() => {
-        if (!heroImageDraft) {
-            setHeroImagePreview('');
-            return;
+        const previews: Partial<Record<HeroImageField, string>> = {};
+        for (const field of heroImageFields) {
+            const draft = heroImageDrafts[field];
+            if (draft) previews[field] = URL.createObjectURL(draft.file);
         }
-        const preview = URL.createObjectURL(heroImageDraft.file);
-        setHeroImagePreview(preview);
-        return () => URL.revokeObjectURL(preview);
-    }, [heroImageDraft]);
+        setHeroImagePreviews(previews);
+        return () => { for (const url of Object.values(previews)) URL.revokeObjectURL(url); };
+    }, [heroImageDrafts]);
 
     const collectSettings = () => ({
         ...shopSettings,
@@ -90,8 +91,8 @@ export function useShopSettings(dependencies: ShopSettingsControllerDependencies
             setSettingsSaveError('');
         }
         if (!open && editing.current) {
-            uploadedHeroImage.current = null;
-            setHeroImageDraft(null);
+            uploadedHeroImages.current.clear();
+            setHeroImageDrafts({});
             setHeroImageUploadStatus('');
             syncLatest.current?.();
         }
@@ -152,18 +153,12 @@ export function useShopSettings(dependencies: ShopSettingsControllerDependencies
         setSettingsSuccessMessage('');
         setSettingsSaveError('');
         try {
-            if (shopSettings.portfolioHeroVideoUrl && shopSettings.portfolioHeroVideoUrl.trim() && !portfolioHeroVideoUrl(shopSettings.portfolioHeroVideoUrl)) {
-                throw new Error('Εισάγετε έγκυρο σύνδεσμο http ή https για το βίντεο Hero του Portfolio.');
-            }
-            if (shopSettings.heroVideoUrl && shopSettings.heroVideoUrl.trim() && !portfolioHeroVideoUrl(shopSettings.heroVideoUrl)) {
-                throw new Error('Εισάγετε έγκυρο σύνδεσμο http ή https για το βίντεο Hero του Shop.');
-            }
-            if (!heroImageDraft && shopSettings.heroImageUrl && !/^https:\/\//i.test(shopSettings.heroImageUrl.trim())) {
-                throw new Error('Η εικόνα Hero του Shop πρέπει να είναι αποθηκευμένη με ασφαλή σύνδεσμο HTTPS.');
-            }
             validatePortfolioDesign(normalizePortfolioDesign(shopSettings.portfolioDesign));
             const current = collectSettings();
-            if (heroImageDraft) current.heroImageUrl = await uploadHeroImage(heroImageDraft);
+            for (const field of heroImageFields) {
+                const draft = heroImageDrafts[field];
+                if (draft) current[field] = await uploadHeroImage(draft);
+            }
             const savedSettings = settingsChanges(baseline.current, current);
             if (!Object.keys(savedSettings).length) {
                 setHeroImageUploadStatus('');
@@ -172,11 +167,9 @@ export function useShopSettings(dependencies: ShopSettingsControllerDependencies
             }
             await saveShopSettingsChanges(db, savedSettings);
             baseline.current = current;
-            if (heroImageDraft) {
-                uploadedHeroImage.current = null;
-                setShopSettings(prev => ({ ...prev, heroImageUrl: current.heroImageUrl }));
-                setHeroImageDraft(null);
-            }
+            uploadedHeroImages.current.clear();
+            setShopSettings(prev => ({ ...prev, heroImageUrl: current.heroImageUrl, portfolioHeroImageUrl: current.portfolioHeroImageUrl }));
+            setHeroImageDrafts({});
             setHeroImageUploadStatus('');
             setSettingsSuccessMessage('Οι αλλαγές αποθηκεύτηκαν στις κοινές ρυθμίσεις του καταστήματος.');
             notifyOperationSuccess('Αποθήκευση Ρυθμίσεων', 'Οι ρυθμίσεις του καταστήματος αποθηκεύτηκαν επιτυχώς.');
@@ -184,59 +177,14 @@ export function useShopSettings(dependencies: ShopSettingsControllerDependencies
         } catch (err) {
             const message = err instanceof Error ? err.message : String(err);
             setSettingsSaveError(message);
-            if (heroImageDraft) setHeroImageUploadStatus('Η φωτογραφία παραμένει επιλεγμένη. Δοκίμασε ξανά την αποθήκευση.');
+            if (Object.keys(heroImageDrafts).length) setHeroImageUploadStatus('Η φωτογραφία παραμένει επιλεγμένη. Δοκίμασε ξανά την αποθήκευση.');
             notifyOperationError('Σφάλμα Ρυθμίσεων', message);
         } finally {
             setIsSavingSettings(false);
         }
     };
 
-    const handleHeroVideoUpload = async (file, section = 'shop') => {
-        if (!file || mediaPreparing) return;
-        const isPortfolioHero = section === 'portfolio';
-        const setStatus = isPortfolioHero ? setPortfolioHeroUploadStatus : setHeroUploadStatus;
-        setMediaPreparing(true);
-        setStatus('');
-        setVideoProgress(null);
-        try {
-            const prepared = await prepareLocalVideo(file, { stripAudio: true });
-            const validated = await validatePreparedMedia(prepared, 'video');
-            setStatus('Ανέβασμα συμπιεσμένου βίντεο...');
-            const safeName = prepared.name.replace(/[^a-zA-Z0-9._-]/g, '') || 'hero-video.mp4';
-            const fileRef = firebaseRef(storage, `jewelry/hero/${section}/${Date.now()}-${safeName}`);
-            const task = uploadBytesResumable(fileRef, prepared, {
-                contentType: validated.mime,
-                cacheControl: 'public, max-age=31536000, immutable'
-            });
-            await new Promise<void>((resolve, reject) => task.on(
-                'state_changed',
-                (snapshot) => {
-                    const pct = snapshot.totalBytes > 0 ? Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100) : 0;
-                    setStatus(`Ανέβασμα συμπιεσμένου βίντεο: ${pct}%`);
-                    setVideoProgress({ text: `Ανέβασμα Hero στο Cloud... ${pct}%`, percent: pct });
-                },
-                reject,
-                resolve
-            ));
-            let url;
-            try {
-                url = await getDownloadURL(task.snapshot.ref);
-                await verifyStoredMedia(url, 'video');
-            } catch (verificationError) {
-                await deleteObject(task.snapshot.ref).catch(() => undefined);
-                throw verificationError;
-            }
-            setVideoProgress({ text: 'Το βίντεο ανέβηκε επιτυχώς (100%).', percent: 100 });
-            setShopSettings(prev => ({ ...prev, [isPortfolioHero ? 'portfolioHeroVideoUrl' : 'heroVideoUrl']: url }));
-            setStatus(`Το βίντεο ανέβηκε. Πάτησε Αποθήκευση ρυθμίσεων για να εμφανιστεί στο ${isPortfolioHero ? 'Portfolio' : 'Shop'}.`);
-            notifyOperationSuccess('Βίντεο Hero', `Το βίντεο ανέβηκε επιτυχώς για το ${isPortfolioHero ? 'Portfolio' : 'Shop'}.`);
-        } catch (error) {
-            setStatus(`Αποτυχία ανεβάσματος: ${error.message}`);
-            notifyOperationError('Σφάλμα Ανεβάσματος Βίντεο', error.message);
-        } finally { setMediaPreparing(false); }
-    };
-
-    const selectHeroImage = async (file: File) => {
+    const selectHeroImage = async (file: File, field: HeroImageField) => {
         if (!file || mediaPreparing) return;
         setMediaPreparing(true);
         setHeroImageUploadStatus('');
@@ -244,8 +192,9 @@ export function useShopSettings(dependencies: ShopSettingsControllerDependencies
             const prepared = await prepareImageUpload(file, 1600, 0.82, true);
             const validated = await validatePreparedMedia(prepared, 'image');
             const safeName = prepared.name.replace(/[^a-zA-Z0-9._-]/g, '') || 'hero-image.jpg';
-            uploadedHeroImage.current = null;
-            setHeroImageDraft({ file: prepared, mime: validated.mime, path: `jewelry/hero/shop/${crypto.randomUUID()}-${safeName}` });
+            const section = field === 'heroImageUrl' ? 'shop' : 'portfolio';
+            setHeroImageDrafts(prev => ({ ...prev, [field]: { file: prepared, mime: validated.mime,
+                path: `jewelry/hero/${section}/${crypto.randomUUID()}-${safeName}` } }));
             setHeroImageUploadStatus('Η φωτογραφία επιλέχθηκε. Θα ανέβει όταν αποθηκεύσεις τις ρυθμίσεις.');
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
@@ -256,22 +205,22 @@ export function useShopSettings(dependencies: ShopSettingsControllerDependencies
         }
     };
 
-    const removeHeroImage = () => {
-        uploadedHeroImage.current = null;
-        setHeroImageDraft(null);
-        setShopSettings(prev => ({ ...prev, heroImageUrl: '' }));
-        setHeroImageUploadStatus('Η εικόνα αφαιρέθηκε από την προεπισκόπηση. Αποθήκευσε για να εφαρμοστεί στο Shop.');
+    const removeHeroImage = (field: HeroImageField) => {
+        setHeroImageDrafts(prev => ({ ...prev, [field]: undefined }));
+        setShopSettings(prev => ({ ...prev, [field]: '' }));
+        setHeroImageUploadStatus('Η εικόνα αφαιρέθηκε από το προσχέδιο. Αποθήκευσε για να εφαρμοστεί.');
     };
 
-    const uploadHeroImage = async ({ file, mime, path }: NonNullable<typeof heroImageDraft>) => {
-        if (uploadedHeroImage.current?.path === path) return uploadedHeroImage.current.url;
+    const uploadHeroImage = async ({ file, mime, path }: HeroImageDraft) => {
+        const savedUrl = uploadedHeroImages.current.get(path);
+        if (savedUrl) return savedUrl;
         setHeroImageUploadStatus('Ανέβασμα εικόνας βιτρίνας...');
         const fileRef = firebaseRef(storage, path);
         await uploadBytesResumable(fileRef, file, { contentType: mime, cacheControl: 'public, max-age=31536000, immutable' });
         try {
             const url = await getDownloadURL(fileRef);
             await verifyStoredMedia(url, 'image');
-            uploadedHeroImage.current = { path, url };
+            uploadedHeroImages.current.set(path, url);
             return url;
         } catch (error) {
             await deleteObject(fileRef).catch(() => undefined);
@@ -304,12 +253,13 @@ export function useShopSettings(dependencies: ShopSettingsControllerDependencies
     };
 
     return {
-        settingsLoaded, settingsLoadError, settingsSaveError, shopSettings, setShopSettings, heroUploadStatus, setHeroUploadStatus,
-        heroImageUploadStatus, heroImagePreviewUrl: heroImageDraft ? heroImagePreview : shopSettings.heroImageUrl,
-        portfolioHeroUploadStatus, setPortfolioHeroUploadStatus, isSavingSettings, activeSettingsTab,
+        settingsLoaded, settingsLoadError, settingsSaveError, shopSettings, setShopSettings,
+        heroImageUploadStatus, heroImagePreviewUrl: heroImagePreviews.heroImageUrl ?? shopSettings.heroImageUrl,
+        portfolioHeroImagePreviewUrl: heroImagePreviews.portfolioHeroImageUrl ?? shopSettings.portfolioHeroImageUrl,
+        isSavingSettings, activeSettingsTab,
         setActiveSettingsTab, settingsSuccessMessage, setSettingsSuccessMessage, activeFieldFilter,
         setActiveFieldFilter, draggedCategoryIdx, setDraggedCategoryIdx, isSettingsOpen, setIsSettingsOpen,
-        handleSaveSettings, handleHeroVideoUpload, selectHeroImage, removeHeroImage, updateAssistantSetting
+        handleSaveSettings, selectHeroImage, removeHeroImage, updateAssistantSetting
     };
 }
 

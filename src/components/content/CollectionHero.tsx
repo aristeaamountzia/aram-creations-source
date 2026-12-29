@@ -8,14 +8,13 @@ interface CollectionHeroProps {
   collection: 'shop' | 'portfolio';
   title: string;
   description: string;
-  videoUrl: string;
   posterUrl?: string;
   appearance?: HeroAppearance;
   preview?: boolean;
   children?: ReactNode;
 }
 
-export function CollectionHero({ collection, title, description, appearance, preview = false, children }: CollectionHeroProps) {
+export function CollectionHero({ collection, title, description, posterUrl, appearance, preview = false, children }: CollectionHeroProps) {
   const { locale, t } = usePublicLanguage();
   const reducedMotion = useReducedMotion();
   const titleId = useId();
@@ -34,7 +33,10 @@ export function CollectionHero({ collection, title, description, appearance, pre
   const scenePoster = isShop ? `${base}poster.webp` : `${base}media/front.webp`;
   // The still shown while the scene loads must be the scene's own poster.
   // A catalog photo here reads as a broken hero on first load.
-  const desktopPoster = scenePoster;
+  const [unavailablePoster, setUnavailablePoster] = useState('');
+  const chosenPoster = posterUrl?.trim();
+  const stillPoster = chosenPoster && chosenPoster !== unavailablePoster ? chosenPoster : scenePoster;
+  const poster = ready || !sceneRequested ? stillPoster : scenePoster;
   const showScene = sceneRequested;
 
   useEffect(() => {
@@ -75,6 +77,15 @@ export function CollectionHero({ collection, title, description, appearance, pre
     };
   }, [base, locale, showScene]);
 
+  useEffect(() => {
+    if (!showScene || ready) return;
+    const timeout = window.setTimeout(() => {
+      setSceneFailed(true);
+      setUserChoice(false);
+    }, 30_000);
+    return () => window.clearTimeout(timeout);
+  }, [showScene, ready, base, locale]);
+
   return (
     <section className="public-scene" data-collection={collection} data-preview={preview} data-expanded={isPhone && sceneRequested}
       aria-labelledby={titleId} style={galleryHeroCss(appearance) as CSSProperties}>
@@ -108,8 +119,8 @@ export function CollectionHero({ collection, title, description, appearance, pre
       </button>
       <div id={sceneId} className="public-scene-stage" data-still={!showScene}>
         <picture className="public-scene-still" hidden={ready && showScene}>
-          <source media={phoneQuery} srcSet={scenePoster} />
-          <img src={desktopPoster} alt={isShop ? t('Λεπτομέρεια ορχιδέας', 'Orchid detail') : t('Ζωγραφιστή κιθάρα', 'Painted guitar')} fetchPriority="high" />
+          <source media={phoneQuery} srcSet={poster} />
+          <img src={poster} onError={() => { if (poster !== scenePoster) setUnavailablePoster(poster); }} alt={isShop ? t('Λεπτομέρεια ορχιδέας', 'Orchid detail') : t('Ζωγραφιστή κιθάρα', 'Painted guitar')} fetchPriority="high" />
         </picture>
         {scene && showScene && <iframe
           srcDoc={scene}

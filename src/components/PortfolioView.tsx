@@ -41,10 +41,11 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
     const [selectedCatId, setSelectedCatId] = useState<CategoryId | 'all'>('all');
     const [searchTerm, setSearchTerm] = useState('');
     const [filterMode, setFilterMode] = useState<'all' | 'favorites'>('all');
-    const [heroVideoUrl, setHeroVideoUrl] = useState(() => initialHeroSnapshot().portfolioHeroVideoUrl);
-    useEffect(() => onSnapshot(doc(db, 'settings', 'shop'), snapshot => {
+    const [heroImageUrl, setHeroImageUrl] = useState(() => initialHeroSnapshot().portfolioHeroImageUrl);
+    useEffect(() => onSnapshot(doc(db, 'settings', 'shop'), { includeMetadataChanges: true }, snapshot => {
+        if (snapshot.metadata.fromCache && !snapshot.exists()) return;
         const data = snapshot.data();
-        setHeroVideoUrl(pickHeroSnapshot(data).portfolioHeroVideoUrl);
+        setHeroImageUrl(pickHeroSnapshot(data).portfolioHeroImageUrl);
         if (data) cacheHeroSnapshot(data);
     }, error => console.warn('Portfolio hero settings could not be loaded:', error)), []);
     const [sortBy, setSortBy] = useState<'default' | 'newest' | 'title' | 'category'>('default');
@@ -240,7 +241,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
           {shareError}
         </div>)}
 
-      <CollectionHero collection="portfolio" videoUrl={heroVideoUrl}
+      <CollectionHero collection="portfolio" posterUrl={heroImageUrl}
         title={t(design.title, 'Portfolio')} description={t(design.subtitle, 'Sculpture, drawing, photography and digital work.')} appearance={design.heroAppearance}>
         <button type="button" className="studio-link" onClick={() => onContactArtist()}>
           <Mail size={16} aria-hidden="true" /> {t(design.contactLabel, 'Contact')}

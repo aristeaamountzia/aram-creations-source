@@ -24,7 +24,7 @@ import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 're
 import { JewelryItem } from '../types';
 import { db } from '../firebase';
 import { DEFAULT_SHOP_SETTINGS, normalizeShopSettings, ShopSettings } from '../shopSettings';
-import { portfolioHeroVideoUrl, initialHeroSnapshot, cacheHeroSnapshot, pickHeroSnapshot } from '../lib/hero-media';
+import { initialHeroSnapshot, cacheHeroSnapshot, pickHeroSnapshot } from '../lib/hero-media';
 import { trackShopMetric } from '../lib/shop-metrics';
 import {
   doc,
@@ -162,7 +162,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
   const [showFavoritesOnly, setShowFavoritesOnly] = useState<boolean>(false);
 
   useEffect(() => {
-    return onSnapshot(doc(db, 'settings', 'shop'), (snapshot) => {
+    return onSnapshot(doc(db, 'settings', 'shop'), { includeMetadataChanges: true }, (snapshot) => {
+      if (snapshot.metadata.fromCache && !snapshot.exists()) return;
       const data = snapshot.exists() ? snapshot.data() : undefined;
       setShopSettings(normalizeShopSettings({ ...data, ...pickHeroSnapshot(data) }));
       if (data) cacheHeroSnapshot(data);
@@ -447,7 +448,6 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
 
   const activeMedia = selectedMediaList[activeMediaIndex] || selectedMediaList[0];
   const zoomImages = selectedMediaList.map((media, index) => ({ ...media, mediaIndex: index })).filter(media => media.type !== 'video');
-  const resolvedHeroVideoUrl = portfolioHeroVideoUrl(shopSettings.heroVideoUrl);
 
   useLayoutEffect(() => {
     if (isCatalogLoading || !reviewsJumpDuringLoad.current) return;
@@ -538,7 +538,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
 
   return (
     <SectionShell section="shop" className="catalog-view">
-      <CollectionHero collection="shop" videoUrl={resolvedHeroVideoUrl} posterUrl={shopSettings.heroImageUrl}
+      <CollectionHero collection="shop" posterUrl={shopSettings.heroImageUrl}
         title={t(shopSettings.heroTitle.trim() || "Χειροποίητα κοσμήματα", "Handmade jewelry")}
         description={t(shopSettings.heroSubtitle.trim(), "Necklaces, earrings and sets with real flowers preserved in clear resin.")} appearance={shopSettings.heroAppearance} />
 

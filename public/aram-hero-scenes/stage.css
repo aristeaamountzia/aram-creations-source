@@ -82,11 +82,8 @@ h2{font-size:clamp(1.7rem,4vh,2.4rem)}
  h1{font-size:1.7rem}#line{font-size:.875rem}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-.rendered .stage{background:radial-gradient(ellipse at 50% 45%,#38243d 2%,#211628 39%,#0a060e 78%);touch-action:none;cursor:grab}
-.rendered .stage:active{cursor:grabbing}
-.rendered .stage video,.rendered #turn,.poster{position:absolute;width:auto;height:100%;max-width:none;aspect-ratio:1;left:50%;top:0;transform:translateX(-50%);display:block;object-fit:contain;mask-image:linear-gradient(90deg,transparent 0%,black 14%,black 86%,transparent 100%);pointer-events:none;user-select:none}
-#turn{z-index:1}
-@media (max-aspect-ratio: 74/100){.rendered .stage video,.rendered #turn,.poster{width:128vw;height:auto;top:46%;transform:translate(-50%,-46%);mask-image:radial-gradient(ellipse 52% 54% at 50% 48%,black 70%,transparent 98%)}}
+.poster{position:absolute;width:auto;height:100%;max-width:none;aspect-ratio:1;left:50%;top:0;transform:translateX(-50%);display:block;object-fit:contain;mask-image:linear-gradient(90deg,transparent 0%,black 14%,black 86%,transparent 100%);pointer-events:none;user-select:none}
+@media (max-aspect-ratio: 74/100){.poster{width:128vw;height:auto;top:46%;transform:translate(-50%,-46%);mask-image:radial-gradient(ellipse 52% 54% at 50% 48%,black 70%,transparent 98%)}}
 @media (max-width:375px){nav button{font-size:.75rem;min-height:40px}}
 
 /* Keep the falling drop below the wordmark and the lower controls clear of the macro shot. */
@@ -94,11 +91,6 @@ h2{font-size:clamp(1.7rem,4vh,2.4rem)}
   background:linear-gradient(to bottom,#0a060e 0%,#0a060ee0 11%,#0a060e00 26%,#0a060e00 62%,#0a060ed9 84%,var(--base) 97%);
 }
 #orchid[data-stage="2"] .tools{color:#f3e8f4;text-shadow:0 1px 5px #100512}
-@media (max-aspect-ratio:74/100){
- #orchid.rendered[data-stage="2"] .stage video,#orchid.rendered[data-stage="2"] #turn{
-  mask-image:linear-gradient(180deg,transparent 0%,black 13%,black 70%,transparent 99%);
- }
-}
 @media (min-width:691px) and (max-height:550px){
  #orchid[data-stage="2"] .stage:after{background:linear-gradient(transparent 77%,var(--base))}
 }

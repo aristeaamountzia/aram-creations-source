@@ -6,14 +6,7 @@ import { VintedReviewsSettings } from './VintedReviewsSettings';
 import { PortfolioDesignSettings } from '../PortfolioDesignSettings';
 import { DesignStudioSettings } from '../DesignStudioSettings';
 import { CollectionHero } from '../content/CollectionHero';
-import {
-    portfolioHeroVideoUrl, isKnownUnplayableHevcHeroUrl, TRANSCODED_HERO_H264_PATH
-} from '../PortfolioHero';
 import { Check, X } from 'lucide-react';
-import { MediaDownload } from '../MediaDownload';
-import { VideoUploadStatus } from '../VideoUploadStatus';
-import { VIDEO_UPLOAD_HELP } from '../../lib/video-policy';
-import { VIDEO_FILE_ACCEPT } from '../../lib/media-validation';
 import type { ShopSettingsController } from './useShopSettings';
 import type { ProductAi } from './useProductAi';
 import type { CatalogOptions } from './useCatalogOptions';
@@ -23,10 +16,10 @@ import type { BackOfficeSharedState } from './backoffice-types';
 
 type ShopSettingsDialogProps = Pick<
     ShopSettingsController,
-    'activeFieldFilter' | 'activeSettingsTab' | 'draggedCategoryIdx' | 'selectHeroImage' | 'removeHeroImage' | 'handleHeroVideoUpload' |
-    'handleSaveSettings' | 'heroImagePreviewUrl' | 'heroImageUploadStatus' | 'heroUploadStatus' | 'isSavingSettings' | 'isSettingsOpen' |
-    'portfolioHeroUploadStatus' | 'setActiveFieldFilter' | 'setActiveSettingsTab' | 'setDraggedCategoryIdx' |
-    'setHeroUploadStatus' | 'setIsSettingsOpen' | 'setPortfolioHeroUploadStatus' | 'setSettingsSuccessMessage' |
+    'activeFieldFilter' | 'activeSettingsTab' | 'draggedCategoryIdx' | 'selectHeroImage' | 'removeHeroImage' |
+    'handleSaveSettings' | 'heroImagePreviewUrl' | 'portfolioHeroImagePreviewUrl' | 'heroImageUploadStatus' | 'isSavingSettings' | 'isSettingsOpen' |
+    'setActiveFieldFilter' | 'setActiveSettingsTab' | 'setDraggedCategoryIdx' |
+    'setIsSettingsOpen' | 'setSettingsSuccessMessage' |
     'setShopSettings' | 'settingsLoaded' | 'settingsLoadError' | 'settingsSaveError' | 'settingsSuccessMessage' | 'shopSettings' |
     'updateAssistantSetting'
 > &
@@ -43,27 +36,51 @@ type ShopSettingsDialogProps = Pick<
     'hiddenCategoryOptions' | 'hiddenCollectionOptions' | 'hiddenColorOptions' | 'hiddenMaterialOptions' |
     'hiddenPlatformOptions' | 'hiddenStatusOptions'
 > &
-    Pick<BackOfficeUploads, 'mediaPreparing' | 'videoAbort' | 'videoCompressing' | 'videoProgress'> &
+    Pick<BackOfficeUploads, 'mediaPreparing'> &
     Pick<BackOfficeSharedState, 'vintedReviews' | 'vintedReviewsData'>;
 
 export function ShopSettingsDialog(props: ShopSettingsDialogProps) {
     const {
         activeFieldFilter, activeSettingsTab, assistantSettings, categoryUsageCounts, collectionUsageCounts,
-        colorUsageCounts, draggedCategoryIdx, selectHeroImage, removeHeroImage, handleHeroVideoUpload, handleSaveSettings, heroImagePreviewUrl, heroImageUploadStatus, heroUploadStatus,
+        colorUsageCounts, draggedCategoryIdx, selectHeroImage, removeHeroImage, handleSaveSettings, heroImagePreviewUrl, portfolioHeroImagePreviewUrl, heroImageUploadStatus,
         hiddenCategoryOptions, hiddenCollectionOptions, hiddenColorOptions, hiddenMaterialOptions,
         hiddenPlatformOptions, hiddenStatusOptions, isSavingSettings, isSettingsOpen, materialUsageCounts,
-        mediaPreparing, platformUsageCounts, portfolioHeroUploadStatus, renderFieldOptionManager,
-        setActiveFieldFilter, setActiveSettingsTab, setDraggedCategoryIdx, setHeroUploadStatus,
-        setIsSettingsOpen, setPortfolioHeroUploadStatus, setSettingsSuccessMessage, setShopSettings,
+        mediaPreparing, platformUsageCounts, renderFieldOptionManager,
+        setActiveFieldFilter, setActiveSettingsTab, setDraggedCategoryIdx,
+        setIsSettingsOpen, setSettingsSuccessMessage, setShopSettings,
         settingsCategoryOptions, settingsCollectionOptions, settingsColorOptions, settingsLoaded, settingsLoadError,
         settingsMaterialOptions, settingsPlatformOptions, settingsStatusOptions, settingsSaveError, settingsSuccessMessage,
-        shopSettings, statusUsageCounts, updateAssistantSetting, videoAbort, videoCompressing, videoProgress,
+        shopSettings, statusUsageCounts, updateAssistantSetting,
         vintedReviews, vintedReviewsData
     } = props;
     const dialog = useDialogKeyboard(isSettingsOpen, () => {
         if (!mediaPreparing && !isSavingSettings) setIsSettingsOpen(false);
     });
     if (!isSettingsOpen) return null;
+    const unavailable = mediaPreparing || isSavingSettings;
+    const fallbackImageEditor = (field: 'heroImageUrl' | 'portfolioHeroImageUrl', image: string, section: 'Shop' | 'Portfolio') => (
+        <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5">
+            <h3 className="text-sm font-bold">Εφεδρική εικόνα 3D · {section}</h3>
+            <p className="text-sm text-stone-600">Η 3D σκηνή ανοίγει κανονικά. Αυτή η εικόνα εμφανίζεται αν η σκηνή δεν φορτώσει ή κλείσει.</p>
+            <label className="block text-sm font-semibold">Επιλογή εφεδρικής εικόνας {section}
+                <input type="file" accept="image/*,.heic,.heif" disabled={unavailable}
+                    className="mt-2 block w-full text-sm"
+                    onChange={event => {
+                        const file = event.currentTarget.files?.[0];
+                        event.currentTarget.value = '';
+                        if (file) void selectHeroImage(file, field);
+                    }} />
+            </label>
+            {heroImageUploadStatus && <p role="status" className="text-sm">{heroImageUploadStatus}</p>}
+            {image ? (
+                <div className="flex flex-wrap items-start gap-3">
+                    <img src={image} alt={`Εφεδρική εικόνα ${section}`} className="max-h-44 max-w-full rounded-lg object-contain" />
+                    <button type="button" disabled={unavailable} className="rounded-lg border border-stone-300 px-3 py-2 text-sm"
+                        onClick={() => removeHeroImage(field)}>Χρήση της αρχικής εικόνας</button>
+                </div>
+            ) : <p className="text-sm text-stone-500">Χρησιμοποιείται η αρχική εικόνα της 3D σκηνής.</p>}
+        </section>
+    );
 
     return (
         <div
@@ -271,130 +288,17 @@ export function ShopSettingsDialog(props: ShopSettingsDialogProps) {
                                 </div>
                             </section>
 
-                            <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs space-y-4">
-                                <div className="border-b border-stone-100 pb-3">
-                                    <h3 className="text-sm font-black text-stone-900 uppercase tracking-wider">2. Εικόνα βιτρίνας Shop</h3>
-                                    <p className="text-xs text-stone-500 mt-1">Επίλεξε δική σου φωτογραφία για το φόντο του Shop. Η εικόνα μένει ορατή μέχρι να πατήσεις αναπαραγωγή στο βίντεο.</p>
-                                </div>
-                                <label className="block text-xs font-bold text-stone-700">
-                                    Ανέβασμα φωτογραφίας από τον υπολογιστή
-                                    <input
-                                        type="file"
-                                        accept="image/*,.heic,.heif,.hif,.tif,.tiff"
-                                        disabled={mediaPreparing || isSavingSettings}
-                                        aria-label="Ανέβασμα εικόνας βιτρίνας Shop"
-                                        onChange={event => {
-                                            const file = event.target.files?.[0];
-                                            event.target.value = '';
-                                            if (file) void selectHeroImage(file);
-                                        }}
-                                        className="mt-2 w-full text-xs text-stone-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-stone-900 file:text-white hover:file:bg-stone-800 cursor-pointer"
-                                    />
-                                </label>
-                                <p className="text-[10px] text-stone-500">Η φωτογραφία ανεβαίνει και εμφανίζεται στο Shop όταν πατήσεις «Αποθήκευση Ρυθμίσεων».</p>
-                                {heroImageUploadStatus && <p role="status" className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl">{heroImageUploadStatus}</p>}
-                                {heroImagePreviewUrl ? (
-                                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 border-t border-stone-100 pt-4">
-                                        <img src={heroImagePreviewUrl} alt="Προεπισκόπηση εικόνας βιτρίνας Shop" className="w-full sm:w-64 aspect-video rounded-xl bg-stone-100 object-cover" />
-                                        <button
-                                            type="button"
-                                            disabled={mediaPreparing || isSavingSettings}
-                                            onClick={removeHeroImage}
-                                            className="rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 px-3 py-2 text-xs font-bold transition"
-                                        >
-                                            Αφαίρεση εικόνας
-                                        </button>
-                                    </div>
-                                ) : <p className="text-xs text-stone-500">Δεν έχει επιλεγεί εικόνα. Η βιτρίνα θα εμφανίζεται χωρίς την προεπιλεγμένη εικόνα μέχρι να ανεβάσεις μία.</p>}
-                            </section>
+                            {fallbackImageEditor('heroImageUrl', heroImagePreviewUrl, 'Shop')}
 
                             <details className="overflow-hidden rounded-xl border border-stone-200">
                                 <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Προεπισκόπηση βιτρίνας Shop</summary>
-                                <CollectionHero preview collection="shop" key={`${shopSettings.heroVideoUrl}-${heroImagePreviewUrl}`}
+                                <CollectionHero preview collection="shop"
                                     title={shopSettings.heroTitle.trim() || 'Χειροποίητα κοσμήματα'}
                                     description={shopSettings.heroSubtitle.trim()} appearance={shopSettings.heroAppearance}
-                                    posterUrl={heroImagePreviewUrl}
-                                    videoUrl={portfolioHeroVideoUrl(shopSettings.heroVideoUrl)} />
+                                    posterUrl={heroImagePreviewUrl} />
                             </details>
 
-                            <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs space-y-4">
-                                <div className="border-b border-stone-100 pb-3 flex items-center justify-between">
-                                    <div>
-                                    <h3 className="text-sm font-black text-stone-900 uppercase tracking-wider">3. Βίντεο Hero Shop</h3>
-                                        <p className="text-xs text-stone-500 mt-0.5">Εμφανίζεται ως ατμοσφαιρικό βίντεο φόντου στην κορυφή του καταστήματος.</p>
-                                    </div>
-                                    <span className="text-[10px] font-bold bg-stone-100 text-stone-600 px-2 py-1 rounded-md">Αυτόματη επανάληψη (Muted)</span>
-                                </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="block text-xs font-bold text-stone-700 mb-1">Σύνδεσμος αρχείου βίντεο (Direct URL)</label>
-                                        <input
-                                            aria-label="Σύνδεσμος αρχείου βίντεο Hero Shop"
-                                            type="url"
-                                            placeholder="https://.../video.mp4"
-                                            value={shopSettings.heroVideoUrl || ''}
-                                            onChange={e => setShopSettings(prev => ({ ...prev, heroVideoUrl: e.target.value }))}
-                                            className="w-full border border-stone-200 rounded-xl px-3 py-2 text-xs bg-stone-50 focus:bg-white outline-none"
-                                        />
-                                        <p className="text-[10px] text-stone-400 mt-1">Απευθείας σύνδεσμος MP4 / WebM ή σύνδεσμος αποθήκευσης Firebase.</p>
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-bold text-stone-700 mb-1">Ανέβασμα νέου βίντεο από υπολογιστή</label>
-                                        <input
-                                            type="file"
-                                            accept={VIDEO_FILE_ACCEPT}
-                                            disabled={mediaPreparing}
-                                            aria-label="Ανέβασμα βίντεο Hero"
-                                            onChange={e => {
-                                                const file = e.target.files?.[0];
-                                                e.target.value = '';
-                                                if (file) handleHeroVideoUpload(file, 'shop');
-                                            }}
-                                            className="w-full text-xs text-stone-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-stone-900 file:text-white hover:file:bg-stone-800 cursor-pointer"
-                                        />
-                                        <p className="text-[10px] text-stone-400 mt-1">{VIDEO_UPLOAD_HELP}</p>
-                                    </div>
-                                </div>
-
-                                <VideoUploadStatus value={videoProgress} busy={videoCompressing} onCancel={() => videoAbort.current?.abort()} />
-                                {heroUploadStatus && <p role="status" className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl">{heroUploadStatus}</p>}
-
-                                {shopSettings.heroVideoUrl && (
-                                    <div className="pt-2 border-t border-stone-100 flex flex-col sm:flex-row items-center gap-4">
-                                        <video src={portfolioHeroVideoUrl(shopSettings.heroVideoUrl)} controls muted preload="metadata" referrerPolicy="no-referrer" className="max-h-36 w-full sm:w-64 rounded-xl bg-black object-cover shadow-xs" />
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <MediaDownload media={{ url: portfolioHeroVideoUrl(shopSettings.heroVideoUrl), type: 'video' }} name="aram-hero-video" />
-                                            {isKnownUnplayableHevcHeroUrl(shopSettings.heroVideoUrl) && (
-                                                <button
-                                                    type="button"
-                                                    disabled={mediaPreparing || isSavingSettings}
-                                                    onClick={async () => {
-                                                        const res = await fetch(TRANSCODED_HERO_H264_PATH);
-                                                        const blob = await res.blob();
-                                                        const h264File = new File([blob], '2026-11-04-145207521-h264.mp4', { type: 'video/mp4' });
-                                                        await handleHeroVideoUpload(h264File, 'shop');
-                                                    }}
-                                                    className="rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 px-3 py-2 text-xs font-bold transition"
-                                                >
-                                                    Αποθήκευση H.264 στο Cloud
-                                                </button>
-                                            )}
-                                            <button
-                                                type="button"
-                                                disabled={mediaPreparing || isSavingSettings}
-                                                onClick={() => {
-                                                    setShopSettings(prev => ({ ...prev, heroVideoUrl: '' }));
-                                                    setHeroUploadStatus('Το βίντεο αφαιρέθηκε. Πατήστε Αποθήκευση Ρυθμίσεων για να εφαρμοστεί.');
-                                                }}
-                                                className="rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 px-3 py-2 text-xs font-bold transition"
-                                            >
-                                                Αφαίρεση βίντεο
-                                            </button>
-                                        </div>
-                                    </div>
-                                )}
-                            </section>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                 <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs space-y-3">
@@ -663,86 +567,7 @@ export function ShopSettingsDialog(props: ShopSettingsDialogProps) {
                                 onChange={value => setShopSettings(prev => ({ ...prev, portfolioDesign: value }))}
                             />
 
-                            <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs space-y-4">
-                                <div className="border-b border-stone-100 pb-3 flex items-center justify-between">
-                                    <div>
-                                        <h3 className="text-sm font-black text-stone-900 uppercase tracking-wider">Βίντεο Hero Portfolio</h3>
-                                        <p className="text-xs text-stone-500 mt-0.5">Εμφανίζεται πίσω από τον τίτλο στο Portfolio, χωρίς ήχο και σε συνεχή επανάληψη.</p>
-                                    </div>
-                                    <span className="text-[10px] font-bold bg-stone-100 text-stone-600 px-2 py-1 rounded-md">Αυτόματη επανάληψη (Muted)</span>
-                                </div>
-
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div>
-                                        <label htmlFor="portfolio-hero-video-url" className="block text-xs font-bold text-stone-700 mb-1">Σύνδεσμος αρχείου βίντεο (Direct URL)</label>
-                                        <input
-                                            id="portfolio-hero-video-url"
-                                            type="url"
-                                            placeholder="https://.../video.mp4"
-                                            disabled={mediaPreparing || isSavingSettings}
-                                            value={shopSettings.portfolioHeroVideoUrl || ''}
-                                            onChange={e => setShopSettings(prev => ({ ...prev, portfolioHeroVideoUrl: e.target.value }))}
-                                            className="w-full border border-stone-200 rounded-xl px-3 py-2 text-xs bg-stone-50 focus:bg-white outline-none"
-                                        />
-                                        <p className="text-[10px] text-stone-400 mt-1">Δέχεται YouTube, Vimeo, απευθείας MP4/WebM ή Firebase Storage URL.</p>
-                                    </div>
-                                    <div>
-                                        <label htmlFor="portfolio-hero-video-file" className="block text-xs font-bold text-stone-700 mb-1">Ανέβασμα από υπολογιστή</label>
-                                        <input
-                                            id="portfolio-hero-video-file"
-                                            type="file"
-                                            accept={VIDEO_FILE_ACCEPT}
-                                            disabled={mediaPreparing || isSavingSettings}
-                                            aria-label="Ανέβασμα βίντεο Hero Portfolio"
-                                            onChange={e => {
-                                                const file = e.target.files?.[0];
-                                                e.target.value = '';
-                                                if (file) handleHeroVideoUpload(file, 'portfolio');
-                                            }}
-                                            className="w-full text-xs text-stone-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-stone-900 file:text-white hover:file:bg-stone-800 cursor-pointer"
-                                        />
-                                        <p className="text-[10px] text-stone-400 mt-1">{VIDEO_UPLOAD_HELP}</p>
-                                    </div>
-                                </div>
-
-                                <VideoUploadStatus value={videoProgress} busy={videoCompressing} onCancel={() => videoAbort.current?.abort()} />
-                                {portfolioHeroUploadStatus && <p role="status" className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 p-2.5 rounded-xl">{portfolioHeroUploadStatus}</p>}
-
-                                {shopSettings.portfolioHeroVideoUrl && (
-                                    <div className="pt-2 border-t border-stone-100 flex flex-col sm:flex-row items-center gap-4">
-                                        <video src={portfolioHeroVideoUrl(shopSettings.portfolioHeroVideoUrl)} controls muted preload="metadata" referrerPolicy="no-referrer" className="max-h-36 w-full sm:w-64 rounded-xl bg-black object-cover shadow-xs" />
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <MediaDownload media={{ url: portfolioHeroVideoUrl(shopSettings.portfolioHeroVideoUrl), type: 'video' }} name="aram-portfolio-hero-video" />
-                                            {isKnownUnplayableHevcHeroUrl(shopSettings.portfolioHeroVideoUrl) && (
-                                                <button
-                                                    type="button"
-                                                    disabled={mediaPreparing || isSavingSettings}
-                                                    onClick={async () => {
-                                                        const res = await fetch(TRANSCODED_HERO_H264_PATH);
-                                                        const blob = await res.blob();
-                                                        const h264File = new File([blob], '2026-11-04-145207521-h264.mp4', { type: 'video/mp4' });
-                                                        await handleHeroVideoUpload(h264File, 'portfolio');
-                                                    }}
-                                                    className="rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 px-3 py-2 text-xs font-bold transition"
-                                                >
-                                                    Αποθήκευση H.264 στο Cloud
-                                                </button>
-                                            )}
-                                            <button
-                                                type="button"
-                                                disabled={mediaPreparing || isSavingSettings}
-                                                onClick={() => {
-                                                    setShopSettings(prev => ({ ...prev, portfolioHeroVideoUrl: '' }));
-                                                    setPortfolioHeroUploadStatus('Το βίντεο αφαιρέθηκε από την προεπισκόπηση. Πάτησε Αποθήκευση Ρυθμίσεων για να εφαρμοστεί.');
-                                                }}
-                                                className="rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 px-3 py-2 text-xs font-bold transition"
-                                            >
-                                                Αφαίρεση βίντεο
-                                            </button>
-                                        </div>
-                                    </div>
-                                )}
-                            </section>
+                            {fallbackImageEditor('portfolioHeroImageUrl', portfolioHeroImagePreviewUrl, 'Portfolio')}
 
                             <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs space-y-3">
                                 <div className="border-b border-stone-100 pb-3">
@@ -750,11 +575,11 @@ export function ShopSettingsDialog(props: ShopSettingsDialogProps) {
                                     <p className="text-xs text-stone-500 mt-0.5">Έτσι εμφανίζεται ο κεντρικός τομέας του Portfolio στους επισκέπτες.</p>
                                 </div>
                                 <div className="overflow-hidden rounded-xl border border-stone-200 shadow-xs">
-                                    <CollectionHero preview collection="portfolio" key={shopSettings.portfolioHeroVideoUrl}
+                                    <CollectionHero preview collection="portfolio"
                                         title={shopSettings.portfolioDesign.title}
                                         description={shopSettings.portfolioDesign.subtitle}
                                         appearance={shopSettings.portfolioDesign.heroAppearance}
-                                        videoUrl={portfolioHeroVideoUrl(shopSettings.portfolioHeroVideoUrl)} />
+                                        posterUrl={portfolioHeroImagePreviewUrl} />
                                 </div>
                             </section>
                         </div>
