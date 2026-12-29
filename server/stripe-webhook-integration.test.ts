@@ -64,7 +64,7 @@ try {
   assert.equal(notifications, 0);
   assert.equal(customerReceipts, 0);
 
-  Object.assign(sessions.get(completed)!, { payment_status: 'paid', status: 'complete' });
+  Object.assign(sessions.get(completed)!, { payment_status: 'paid', status: 'complete', amount_total: 1800, currency: 'eur' });
   assert.equal((await send('checkout.session.completed', completed)).status, 200);
   assert.equal((await send('checkout.session.completed', completed)).status, 200);
   assert.equal((await send('checkout.session.async_payment_failed', completed)).status, 200);

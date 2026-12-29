@@ -66,7 +66,12 @@ test('payment and duplicate webhook mutate the order and product once', async ()
     'orders/order-1': { number: 'ARAM-1', total: 20, status: 'waiting_payment', paymentMethod: 'stripe', stripeSessionId: 'cs_1', items: [{ id: 'product-1', quantity: 1 }], history: [] },
     'jewelry/product-1': { stock: 2, status: 'Διαθέσιμο', checkoutReservations: { 'order-1': 1 } }
   });
-  const session = { id: 'cs_1', payment_intent: 'pi_1' };
+  const session = { id: 'cs_1', payment_intent: 'pi_1', amount_total: 2000, currency: 'eur' };
+  for (const changed of [{amount_total: 1999}, {currency: 'usd'}, {amount_total: null}]) {
+    await assert.rejects(markStripeOrderPaid(db, 'order-1', {...session, ...changed}, 'stripe_webhook'), {status:409});
+    assert.equal(db.docs.get('orders/order-1').status, 'waiting_payment');
+    assert.deepEqual(db.docs.get('orders/order-1').history, []);
+  }
   const first = await markStripeOrderPaid(db, 'order-1', session, 'stripe_webhook');
   const duplicate = await markStripeOrderPaid(db, 'order-1', session, 'stripe_webhook');
   assert.equal(first.alreadyPaid, false);
@@ -132,11 +137,11 @@ test('payment without this order reservation is rejected', () => {
 
 test('multi-product payment and cancellation read all products before writes and restore each quantity once', async () => {
   const db = fakeDb({
-    'orders/o': { status: 'waiting_payment', paymentMethod: 'stripe', items: [{ id: 'a' }, { id: 'b' }], history: [] },
+    'orders/o': { status: 'waiting_payment', paymentMethod: 'stripe', total: 20, items: [{ id: 'a' }, { id: 'b' }], history: [] },
     'jewelry/a': { stock: 2, checkoutReservations: { o: 1 } },
     'jewelry/b': { stock: 0, checkoutReservations: { o: 2, other: 1 } }
   });
-  await markStripeOrderPaid(db, 'o', { id: 'cs_o' }, 'stripe_webhook');
+  await markStripeOrderPaid(db, 'o', { id: 'cs_o', amount_total: 2000, currency: 'eur' }, 'stripe_webhook');
   assert.equal((await cancelOrder(db, 'o', 'admin_cancelled')).restored, 3);
   assert.equal((await cancelOrder(db, 'o', 'admin_cancelled')).restored, 0);
   assert.equal(db.docs.get('jewelry/a').stock, 3);

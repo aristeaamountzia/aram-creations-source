@@ -41,7 +41,7 @@ globalThis.fetch = async (input, init) => {
         cancelTokens.set(orderId, new URL(fields.get('cancel_url')!).searchParams.get('cancel_token')!);
         const id = `cs_test_qa_${orderId}`;
         assert.ok(!sessions.has(id), 'Checkout retry attempted to create another Stripe session');
-        const session = { id, status: 'open', payment_status: 'unpaid', client_reference_id: orderId, url: `https://checkout.stripe.invalid/${id}` };
+        const session = { id, status: 'open', payment_status: 'unpaid', client_reference_id: orderId, amount_total: 2250, currency: 'eur', url: `https://checkout.stripe.invalid/${id}` };
         sessions.set(id, session);
         return Response.json(session);
     }

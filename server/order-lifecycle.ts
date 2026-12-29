@@ -1,10 +1,13 @@
 import { inventoryStock } from '../src/lib/stock-edit';
+import { moneyToCents } from '../src/lib/money';
 import { FieldValue } from 'firebase-admin/firestore';
 import { OrderError } from './orders-core';
 
 export type StripeSession = {
   id: string;
   payment_intent?: string | null;
+  amount_total?: number | null;
+  currency?: string | null;
   client_reference_id?: string | null;
   metadata?: { orderId?: string } | null;
 };
@@ -93,6 +96,12 @@ export async function markStripeOrderPaid(db: any, orderId: string, session: Str
     }
     if (!['pending', 'waiting_payment'].includes(order.status)) {
       throw new OrderError('Η παραγγελία δεν μπορεί να επιβεβαιωθεί ως πληρωμένη.', 409);
+    }
+
+    const expectedCents = moneyToCents(order.total);
+    if (!Number.isSafeInteger(expectedCents) || expectedCents <= 0 ||
+        session.currency !== 'eur' || session.amount_total !== expectedCents) {
+      throw new OrderError('Το ποσό ή το νόμισμα της πληρωμής Stripe δεν αντιστοιχεί στην παραγγελία.', 409);
     }
 
     const products = await readOrderProducts(db, tx, order.items);
