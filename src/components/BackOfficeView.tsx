@@ -126,7 +126,7 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
         handleCloneItem, handleDeleteItem, handleOpenAdd, handleOpenEdit, handleQuickSold, handleViewDetails
     } = productActions;
     const {
-        getVintedApis, getVintedSourceUrl, isVintedImportOpen,
+        getVintedSourceUrl, isVintedImportOpen,
         setIsVintedImportOpen, setVintedPreviewImage, vintedPreviewImage,
         vintedRefreshResult
     } = vintedCatalog;

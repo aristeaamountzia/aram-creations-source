@@ -5,6 +5,7 @@ import {
   formatGreekDate,
   BUNDLED_VINTED_REVIEWS,
   BUNDLED_VINTED_STATS,
+  fetchLiveVintedReviews,
   getVintedReviews
 } from './vinted-reviews';
 
@@ -75,4 +76,30 @@ test('getVintedReviews returns valid payload with fallback', async () => {
   } finally {
     if (savedServiceAccount !== undefined) process.env.FIREBASE_SERVICE_ACCOUNT = savedServiceAccount;
   }
+});
+
+test('live review sync preserves failure status and rejects a missing review list', async (t) => {
+  const request = t.mock.method(globalThis, 'fetch', async () => new Response('', { status: 403 }));
+  await assert.rejects(fetchLiveVintedReviews(), /HTTP 403/);
+  assert.equal(request.mock.callCount(), 1);
+
+  request.mock.mockImplementation(async (url: string) => {
+    if (url.includes('/member/')) return new Response('profile');
+    return new Response('', { status: 403 });
+  });
+  await assert.rejects(fetchLiveVintedReviews(), /HTTP 403/);
+  assert.equal(request.mock.callCount(), 3);
+
+  request.mock.mockImplementation(async (url: string) => {
+    if (url.includes('/member/')) return new Response('profile');
+    if (url.includes('/users/')) return Response.json({ user: { id: 231329281, feedback_count: 2 } });
+    return Response.json({});
+  });
+  await assert.rejects(fetchLiveVintedReviews(), /μη έγκυρη λίστα/);
+  request.mock.mockImplementation(async (url: string) => {
+    if (url.includes('/member/')) return new Response('profile');
+    if (url.includes('/users/')) return Response.json({ user: { id: 231329281, feedback_count: 0 } });
+    return Response.json({ user_feedbacks: [] });
+  });
+  assert.deepEqual((await fetchLiveVintedReviews()).reviews, []);
 });

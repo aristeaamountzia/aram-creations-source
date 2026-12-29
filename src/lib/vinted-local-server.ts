@@ -10,6 +10,12 @@ export function isHostedAdminLocation(location: Pick<Location, 'protocol' | 'hos
   return location.protocol !== 'file:' && !/^(127\.0\.0\.1|localhost)$/i.test(location.hostname);
 }
 
+export function vintedImagePreviewUrl(url: string, location: Pick<Location, 'protocol' | 'hostname'>): string {
+  if (!/^https:\/\/images\d*\.vinted\.net\//i.test(url)) return url;
+  const base = location.protocol === 'file:' || isHostedAdminLocation(location) ? LOCAL_VINTED_BASE : '';
+  return `${base}/api/image-proxy?url=${encodeURIComponent(url)}`;
+}
+
 let localServerConfirmedAt = 0;
 
 export async function assertLocalVintedServer(fetchImpl: typeof fetch = fetch): Promise<string> {

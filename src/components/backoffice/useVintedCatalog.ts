@@ -6,7 +6,7 @@ import { validateMediaFile, verifyStoredMedia } from '../../lib/media-validation
 import { vintedSourceUrl } from '../../lib/vinted-refresh';
 import { parseVintedMoney, verifiedVintedSellerPrice, vintedSellerPricing } from '../../lib/vinted-pricing';
 import { findVintedImportDuplicate, vintedImportMetrics } from '../../lib/vinted-import';
-import { resolveVintedApiBase } from '../../lib/vinted-local-server';
+import { resolveVintedApiBase, vintedImagePreviewUrl } from '../../lib/vinted-local-server';
 import { db } from '../../firebase';
 import { storage } from '../../firebase-storage';
 import { ref as firebaseRef, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
@@ -50,18 +50,7 @@ export function useVintedCatalog(dependencies: VintedCatalogDependencies) {
     .map(url => String(url || '').trim())
     .filter(Boolean))];
 
-    const getVintedApis = () => {
-        const isHostedAdmin = window.location.protocol !== 'file:' && !/^(127\.0\.0\.1|localhost)$/i.test(window.location.hostname);
-        const localApi = window.location.protocol === 'file:' ? 'http://127.0.0.1:3000' : '';
-        return {
-            link: isHostedAdmin ? '/api/vinted-link' : `${localApi}/api/vinted-link`,
-            image: isHostedAdmin ? '/api/image-proxy' : `${localApi}/api/image-proxy`
-        };
-    };
-
-    const previewVintedImageSrc = (url) => (/images\d*\.vinted\.net/i.test(url)
-    ? `${getVintedApis().image}?url=${encodeURIComponent(url)}`
-    : url);
+    const previewVintedImageSrc = (url: string) => vintedImagePreviewUrl(url, window.location);
 
     const mapVintedRowToAram = (row) => {
         const sourceUrl = String(row.url || '').trim();
@@ -431,7 +420,7 @@ export function useVintedCatalog(dependencies: VintedCatalogDependencies) {
         setVintedImportError, isVintedImportWorking, vintedRefreshResult, copyVintedImages,
         setCopyVintedImages, vintedPreviewImage,
         setVintedPreviewImage, splitVintedList, normalizeVintedPrice, parseVintedMoney,
-        getVintedApis, previewVintedImageSrc, updateVintedPreviewItem,
+        previewVintedImageSrc, updateVintedPreviewItem,
         removeVintedPreviewMedia, handleFetchVintedLinks, getVintedSourceUrl, handleImportVintedItems,
         removeVintedPreviewItem
     };

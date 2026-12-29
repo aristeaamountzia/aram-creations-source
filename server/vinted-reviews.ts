@@ -221,12 +221,14 @@ export async function fetchLiveVintedReviews(memberId = DEFAULT_VINTED_MEMBER_ID
 
   // 1. Fetch user profile stats
   let userStats: VintedReviewsStats | null = null;
+  let profileStatus: number | undefined;
 
   try {
     const userRes = await fetch(`https://www.vinted.gr/api/v2/users/${memberId}`, {
       headers: authHeaders,
       signal: AbortSignal.timeout(10000)
     });
+    profileStatus = userRes.status;
     if (userRes.ok) {
       const userData = await userRes.json();
       if (userData?.user) {
@@ -248,7 +250,10 @@ export async function fetchLiveVintedReviews(memberId = DEFAULT_VINTED_MEMBER_ID
   } catch (userErr: any) {
     console.warn('Vinted user stats call failed:', userErr.message);
   }
-  if (!userStats) throw new Error('Δεν ανακτήθηκαν τα στοιχεία του προφίλ Vinted. Οι αποθηκευμένες αξιολογήσεις διατηρήθηκαν.');
+  if (!userStats) {
+    const status = profileStatus && profileStatus >= 400 ? ` (HTTP ${profileStatus})` : '';
+    throw new Error(`Δεν ανακτήθηκαν τα στοιχεία του προφίλ Vinted${status}. Οι αποθηκευμένες αξιολογήσεις διατηρήθηκαν.`);
+  }
 
   // 2. Fetch feedback list
   const feedbacksRes = await fetch(
@@ -264,7 +269,10 @@ export async function fetchLiveVintedReviews(memberId = DEFAULT_VINTED_MEMBER_ID
   }
 
   const feedbackData = await feedbacksRes.json();
-  const rawFeedbacks = Array.isArray(feedbackData?.user_feedbacks) ? feedbackData.user_feedbacks : [];
+  if (!Array.isArray(feedbackData?.user_feedbacks)) {
+    throw new Error('Το Vinted επέστρεψε μη έγκυρη λίστα αξιολογήσεων. Οι αποθηκευμένες αξιολογήσεις διατηρήθηκαν.');
+  }
+  const rawFeedbacks = feedbackData.user_feedbacks;
 
   const reviews: VintedReview[] = rawFeedbacks.map((item: any) => {
     const isSystem = Boolean(item.system_feedback);

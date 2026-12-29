@@ -5,6 +5,7 @@ import {
   LOCAL_VINTED_START_MESSAGE,
   isHostedAdminLocation,
   resolveVintedApiBase,
+  vintedImagePreviewUrl,
 } from '../src/lib/vinted-local-server';
 
 test('hosted Back Office is detected, local origins are not', () => {
@@ -35,4 +36,15 @@ test('hosted Back Office uses the local server when it answers', async () => {
 test('local Back Office stays same-origin', async () => {
   const base = await resolveVintedApiBase({ protocol: 'http:', hostname: 'localhost' });
   assert.equal(base, '');
+});
+
+test('Vinted previews use the same local proxy as image copying', () => {
+  const url = 'https://images1.vinted.net/photo.jpg?size=large';
+  const path = `/api/image-proxy?url=${encodeURIComponent(url)}`;
+  const hosted = { protocol: 'https:', hostname: 'aramcreationsofficial.netlify.app' };
+  assert.equal(vintedImagePreviewUrl(url, hosted), LOCAL_VINTED_BASE + path);
+  assert.equal(vintedImagePreviewUrl(url, { protocol: 'file:', hostname: '' }), LOCAL_VINTED_BASE + path);
+  assert.equal(vintedImagePreviewUrl(url, { protocol: 'http:', hostname: 'localhost' }), path);
+  const external = 'https://example.com/images1.vinted.net/photo.jpg';
+  assert.equal(vintedImagePreviewUrl(external, hosted), external);
 });
