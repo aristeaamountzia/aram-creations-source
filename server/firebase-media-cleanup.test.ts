@@ -216,20 +216,22 @@ test('cleanup never substitutes same-name, same-size files when a content hash i
   assert.deepEqual(plan.orphanedFiles, []);
 });
 
-test('cleanup protects the Shop hero and historical media even when a Shop deletion shares the settings ID', () => {
+test('cleanup protects Shop and Portfolio hero stills and historical media even when a Shop deletion shares the settings ID', () => {
   const heroPath = 'jewelry/hero/shop/qa-selected.jpg';
   const oldHeroPath = 'jewelry/hero/shop/qa-previous.jpg';
-  const paths = [heroPath, oldHeroPath];
-  const files = paths.map(fullPath => ({ fullPath, name: fullPath, size: 10, md5Hash: 'matching-hash', downloadUrl: `gs://qa-bucket/${fullPath}` }));
+  const portfolioHeroPath = 'jewelry/hero/portfolio/qa-selected.jpg';
+  const paths = [heroPath, oldHeroPath, portfolioHeroPath];
+  const files = paths.map(fullPath => ({ fullPath, name: fullPath, size: 10, md5Hash: fullPath === portfolioHeroPath ? 'portfolio-hash' : 'matching-hash', downloadUrl: `gs://qa-bucket/${fullPath}` }));
   const docs: FirestoreMediaDoc[] = [
     { id: 'shop', collection: 'jewelry', raw: {} },
-    { id: 'shop', collection: 'settings', heroImageUrl: files[0].downloadUrl, raw: {} }
+    { id: 'shop', collection: 'settings', heroImageUrl: files[0].downloadUrl, portfolioHeroImageUrl: files[2].downloadUrl, raw: {} }
   ];
   const plan = buildFirebaseMediaCleanupPlan(files, docs, {
     includeDuplicateVintedDocIdsToDelete: new Set(['shop']),
     protectedHistoryPaths: new Set([oldHeroPath])
   });
   assert.equal(plan.referencedPaths.has(heroPath), true);
+  assert.equal(plan.referencedPaths.has(portfolioHeroPath), true);
   assert.deepEqual(plan.historyProtectedFiles.map(file => file.fullPath), [oldHeroPath]);
   assert.deepEqual(plan.totalFilesToDelete, []);
 });

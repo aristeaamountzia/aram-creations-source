@@ -218,6 +218,7 @@ export function FirebaseMediaCleanup({
           collection: 'settings',
           title: 'Ρυθμίσεις Καταστήματος & Portfolio Hero',
           heroImageUrl: typeof data.heroImageUrl === 'string' ? data.heroImageUrl : undefined,
+          portfolioHeroImageUrl: typeof data.portfolioHeroImageUrl === 'string' ? data.portfolioHeroImageUrl : undefined,
           heroVideoUrl: typeof data.heroVideoUrl === 'string' ? data.heroVideoUrl : undefined,
           portfolioHeroVideoUrl:
             typeof data.portfolioHeroVideoUrl === 'string'
@@ -869,7 +870,7 @@ export function FirebaseMediaCleanup({
                           Διαγραφή ορφανών αρχείων Storage ({plan.orphanedFiles.length} αρχεία • {formatBytes(plan.orphanedBytes)})
                         </span>
                         <p className="text-stone-500 text-[11px]">
-                          Αφαιρεί παλιές εικόνες και βίντεο που είχαν ανεβεί στο Storage αλλά δεν χρησιμοποιούνται πλέον σε κανένα προϊόν, έργο Portfolio, Hero βίντεο ή αρχική εικόνα επαναφοράς.
+                          Αφαιρεί παλιές εικόνες και βίντεο που είχαν ανεβεί στο Storage αλλά δεν χρησιμοποιούνται πλέον σε κανένα προϊόν, έργο Portfolio, εφεδρική εικόνα 3D ή αρχική εικόνα επαναφοράς.
                         </p>
                       </div>
                     </label>

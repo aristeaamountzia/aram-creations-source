@@ -28,6 +28,7 @@ export interface FirestoreMediaDoc {
   videoUrl?: string;
   heroVideoUrl?: string;
   heroImageUrl?: string;
+  portfolioHeroImageUrl?: string;
   portfolioHeroVideoUrl?: string;
   images?: string[];
   mediaList?: MediaListEntry[];
@@ -221,6 +222,7 @@ export function collectDocStoragePaths(doc: FirestoreMediaDoc): Set<string> {
   addUrl(doc.videoUrl);
   addUrl(doc.heroVideoUrl);
   addUrl(doc.heroImageUrl);
+  addUrl(doc.portfolioHeroImageUrl);
   addUrl(doc.portfolioHeroVideoUrl);
 
   if (Array.isArray(doc.images)) {
@@ -282,6 +284,7 @@ export function collectKnownUrlByPath(docs: FirestoreMediaDoc[]): Map<string, st
     recordUrl(doc.videoUrl);
     recordUrl(doc.heroVideoUrl);
     recordUrl(doc.heroImageUrl);
+    recordUrl(doc.portfolioHeroImageUrl);
     recordUrl(doc.portfolioHeroVideoUrl);
     if (Array.isArray(doc.images)) {
       doc.images.forEach(recordUrl);
@@ -500,6 +503,7 @@ export function buildFirebaseMediaCleanupPlan(
       'src',
       'videoUrl',
       'heroImageUrl',
+      'portfolioHeroImageUrl',
       'heroVideoUrl',
       'portfolioHeroVideoUrl'
     ] as const;
