@@ -6,7 +6,7 @@ import catalogBackupsHandler from "../netlify/functions/catalog-backups";
 import orderEmailTestHandler from "../netlify/functions/order-email-test";
 import contactHandler from "../netlify/functions/contact";
 
-type WebHandler = (request: globalThis.Request, context?: { ip?: string }) => Promise<globalThis.Response>;
+type WebHandler = (request: globalThis.Request, context?: { ip?: string; waitUntil?: (work: Promise<unknown>) => void }) => Promise<globalThis.Response>;
 
 export function wrapLocalWebHandler(webHandler: WebHandler, requiredEnvVars: string[]) {
   return async (req: Request, res: Response) => {
@@ -44,7 +44,8 @@ export function wrapLocalWebHandler(webHandler: WebHandler, requiredEnvVars: str
         headers,
         body: bodyText,
       });
-      const webRes = await webHandler(webReq, { ip: req.ip });
+      // Express stays alive after the HTTP response, like Netlify's waitUntil context.
+      const webRes = await webHandler(webReq, { ip: req.ip, waitUntil: work => { void work.catch(() => {}); } });
       res.status(webRes.status);
       webRes.headers.forEach((val, key) => {
         if (!["content-encoding", "transfer-encoding"].includes(key.toLowerCase())) {

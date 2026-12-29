@@ -170,7 +170,7 @@ function htmlPage({ locale, path, title, description, image, imageAlt, schema, b
     <nav class="locale-nav" aria-label="${languageLabel}"><a href="${escapeHtml(alternatePath + alternateQuery)}" hreflang="${alternateLocale}" lang="${alternateLocale}">${alternateLabel}</a></nav>
   </div></header>`;
   const imageUrl = image || `${SITE_URL}/logo.png`;
-  return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow,max-image-preview:large"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}"><link rel="canonical" href="${escapeHtml(SITE_URL + path)}"><link rel="alternate" hreflang="el" href="${escapeHtml(SITE_URL + elPath)}"><link rel="alternate" hreflang="en" href="${escapeHtml(SITE_URL + enPath)}"><link rel="alternate" hreflang="x-default" href="${escapeHtml(SITE_URL + elPath)}"><meta property="og:type" content="${type}"><meta property="og:locale" content="${locale === 'en' ? 'en_GB' : 'el_GR'}"><meta property="og:site_name" content="Aram Creations"><meta property="og:url" content="${escapeHtml(SITE_URL + path)}"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:image" content="${escapeHtml(imageUrl)}"><meta property="og:image:alt" content="${escapeHtml(imageAlt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(title)}"><meta name="twitter:description" content="${escapeHtml(description)}"><meta name="twitter:image" content="${escapeHtml(imageUrl)}"><meta name="twitter:image:alt" content="${escapeHtml(imageAlt)}"><script type="application/ld+json">${jsonForScript(schema)}</script><link rel="stylesheet" href="/assets/public-detail.css"><script defer src="/assets/public-detail-media.js"></script></head><body>${nav}<main class="wrap">${body}</main></body></html>`;
+  return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow,max-image-preview:large"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}"><link rel="canonical" href="${escapeHtml(SITE_URL + path)}"><link rel="alternate" hreflang="el" href="${escapeHtml(SITE_URL + elPath)}"><link rel="alternate" hreflang="en" href="${escapeHtml(SITE_URL + enPath)}"><link rel="alternate" hreflang="x-default" href="${escapeHtml(SITE_URL + elPath)}"><meta property="og:type" content="${type}"><meta property="og:locale" content="${locale === 'en' ? 'en_GB' : 'el_GR'}"><meta property="og:site_name" content="Aram Creations"><meta property="og:url" content="${escapeHtml(SITE_URL + path)}"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:image" content="${escapeHtml(imageUrl)}"><meta property="og:image:alt" content="${escapeHtml(imageAlt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(title)}"><meta name="twitter:description" content="${escapeHtml(description)}"><meta name="twitter:image" content="${escapeHtml(imageUrl)}"><meta name="twitter:image:alt" content="${escapeHtml(imageAlt)}"><script type="application/ld+json">${jsonForScript(schema)}</script><link rel="stylesheet" href="/assets/public-detail.css"><script defer src="/assets/public-detail-media.js"></script></head><body>${nav}<main class="wrap">${body}</main><footer class="wrap public-policy-links"><a href="${publicPath(locale)}#returns">${locale === 'en' ? 'Shipping and returns' : 'Αποστολές και επιστροφές'}</a><a href="${publicPath(locale)}#withdrawal">${locale === 'en' ? 'Withdraw from contract here' : 'Υπαναχώρηση από τη σύμβαση εδώ'}</a><a href="${publicPath(locale)}#privacy">${locale === 'en' ? 'Privacy policy' : 'Πολιτική απορρήτου'}</a></footer></body></html>`;
 }
 
 function noPhoto(locale: PublicLocale, hidden = false) {
@@ -181,11 +181,22 @@ function publicPhoto(markup: string, locale: PublicLocale) {
   return markup ? `<div class="public-photo">${markup}${noPhoto(locale, true)}</div>` : noPhoto(locale);
 }
 
+function purchaseStatus(item: PublicSeoItem, locale: PublicLocale) {
+  if (isSoldItem(item)) return locale === 'en' ? 'Sold' : 'Πουλήθηκε';
+  if (isOrderableForSale(item)) return locale === 'en' ? 'Available' : 'Διαθέσιμο';
+  return locale === 'en' ? 'Unavailable' : 'Μη διαθέσιμο';
+}
+
 export function renderPublicProduct(item: PublicSeoItem, locale: PublicLocale, fromCollection?: string | null) {
   const path = publicProductPath(locale, item.id);
   const { name, description } = localizedProduct(item, locale);
   const images = mediaUrls(item, true);
   const image = images[0] || '';
+  const videos = (Array.isArray(item.mediaList) ? item.mediaList : [])
+    .filter(entry => entry?.type === 'video' && entry.showInShop !== false)
+    .map(entry => safeHttpUrl(entry.url)).filter(Boolean);
+  const videoLabel = locale === 'en' ? 'Product video' : 'Βίντεο προϊόντος';
+  const videoMarkup = (url: string) => `<video controls playsinline preload="none" aria-label="${videoLabel}"><source src="${escapeHtml(url)}">${videoLabel}</video>`;
   const rawPrice = item.price;
   const priceCents = rawPrice === null || rawPrice === undefined || (typeof rawPrice === 'string' && !rawPrice.trim())
     ? Number.NaN
@@ -207,9 +218,7 @@ export function renderPublicProduct(item: PublicSeoItem, locale: PublicLocale, f
     : (locale === 'en' ? 'View item in shop' : 'Προβολή στο Shop');
   const collection = fromCollection && matchesPublicSeoLanding(item, fromCollection) ? collectionLanding(fromCollection) : undefined;
   const collectionName = collection && (locale === 'en' ? collection.labelEn : collection.labelEl);
-  const status = isSoldItem(item) ? (locale === 'en' ? 'Sold' : 'Πουλήθηκε') :
-    canAddToBag ? (locale === 'en' ? 'Available' : 'Διαθέσιμο') :
-      (locale === 'en' ? 'Unavailable' : 'Μη διαθέσιμο');
+  const status = purchaseStatus(item, locale);
   const body = `<nav class="breadcrumbs" aria-label="${locale === 'en' ? 'Breadcrumb' : 'Διαδρομή'}">
     <a href="${shopPath}#shop-catalog">Shop</a>
     ${collection ? `<span aria-hidden="true">/</span><a href="${escapeHtml(publicCollectionPath(locale, collection.slug))}">${escapeHtml(collectionName)}</a>` : ''}
@@ -223,10 +232,10 @@ export function renderPublicProduct(item: PublicSeoItem, locale: PublicLocale, f
       </div>
       <a class="cta${canAddToBag ? '' : ' cta-secondary'}" href="${escapeHtml(itemPath)}">${actionText}</a></div>
     </div>
-    <div class="product-image">${publicPhoto(image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name)}">` : '', locale)}</div>
+    <div class="product-image">${image ? publicPhoto(`<img src="${escapeHtml(image)}" alt="${escapeHtml(name)}">`, locale) : videos.length ? videoMarkup(videos[0]) : noPhoto(locale)}</div>
     ${description ? `<p class="product-description">${escapeHtml(description)}</p>` : ''}
   </article>
-  ${images.length > 1 ? `<div class="gallery">${images.slice(1).map(url => publicPhoto(`<img src="${escapeHtml(url)}" alt="${escapeHtml(name)}" loading="lazy" decoding="async">`, locale)).join('')}</div>` : ''}`;
+  ${images.length > 1 || videos.length > (image ? 0 : 1) ? `<div class="gallery">${images.slice(1).map(url => publicPhoto(`<img src="${escapeHtml(url)}" alt="${escapeHtml(name)}" loading="lazy" decoding="async">`, locale)).join('')}${videos.slice(image ? 0 : 1).map(videoMarkup).join('')}</div>` : ''}`;
   return htmlPage({ locale, path, title: `${name} | Aram Creations`, description: description || name, image, imageAlt: name, schema, body, alternateQuery: collection ? `?from=${collection.slug}` : '', type: 'product' });
 }
 
@@ -306,10 +315,10 @@ export function renderPublicCollection(items: PublicSeoItem[], locale: PublicLoc
     const cardImage = wixImageFitUrl(image);
     const priceCents = moneyToCents(item.price);
     const priceText = Number.isFinite(priceCents) && priceCents > 0 && !isSoldItem(item)
-      ? `<p>${formatEuro(moneyFromCents(priceCents), locale)}</p>`
+      ? `<span class="collection-card-price">${formatEuro(moneyFromCents(priceCents), locale)}</span>`
       : '';
     const productPath = `${publicProductPath(locale, item.id)}?from=${encodeURIComponent(slug)}`;
-    return `<li><a href="${escapeHtml(productPath)}"><div class="collection-card-media">${publicPhoto(image ? `<img src="${escapeHtml(cardImage)}" alt="" loading="lazy" decoding="async">` : '', locale)}</div><h2>${escapeHtml(name)}</h2>${priceText}</a></li>`;
+    return `<li><a href="${escapeHtml(productPath)}"><div class="collection-card-media">${publicPhoto(image ? `<img src="${escapeHtml(cardImage)}"${cardImage !== image ? ` data-original-src="${escapeHtml(image)}"` : ''} alt="" loading="lazy" decoding="async">` : '', locale)}</div><h2>${escapeHtml(name)}</h2><div class="collection-card-meta">${priceText}<span class="collection-card-status">${purchaseStatus(item, locale)}</span></div></a></li>`;
   }).join('');
   const body = `<a class="back" href="${shopPath}#shop-catalog">${locale === 'en' ? '← Back to Shop' : '← Επιστροφή στο Shop'}</a><h1>${escapeHtml(title.replace(' | Aram Creations', ''))}</h1><p class="collection-intro">${escapeHtml(description)}</p><a class="cta" href="${escapeHtml(collectionPath)}#shop-catalog">${locale === 'en' ? 'Shop the full collection' : 'Δες όλη τη συλλογή'}</a><ul class="collection-grid">${cards}</ul>`;
   const image = products.map(item => mediaUrls(item, true)[0]).find(Boolean) || '/logo.png';
@@ -319,7 +328,7 @@ export function renderPublicCollection(items: PublicSeoItem[], locale: PublicLoc
 function artworkPreview(url: string, alt: string, dimension: number, desktopDimension?: number) {
   const { src, srcSet } = wixImagePreview(url, dimension);
   const desktop = desktopDimension ? wixImagePreview(url, desktopDimension).srcSet : undefined;
-  const image = `<img src="${escapeHtml(src)}"${srcSet ? ` srcset="${escapeHtml(srcSet)}"` : ''} alt="${escapeHtml(alt)}"${desktopDimension ? ' loading="lazy" decoding="async"' : ''}>`;
+  const image = `<img src="${escapeHtml(src)}"${src !== url ? ` data-original-src="${escapeHtml(url)}"` : ''}${srcSet ? ` srcset="${escapeHtml(srcSet)}"` : ''} alt="${escapeHtml(alt)}"${desktopDimension ? ' loading="lazy" decoding="async"' : ''}>`;
   return desktop ? `<picture><source media="(min-width: 681px)" srcset="${escapeHtml(desktop)}">${image}</picture>` : image;
 }
 

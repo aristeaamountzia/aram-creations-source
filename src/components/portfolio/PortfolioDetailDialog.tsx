@@ -26,7 +26,7 @@ export function PortfolioDetailDialog(props: Props) {
       onClose={() => setInspectItem(null)}
       onEdit={it => edit(it)}
       onClone={it => cloneItem(it)}
-      onDelete={it => remove(it)}
+      onDelete={inspectItem.isDeleted || inspectItem.deletedAt ? undefined : remove}
       onEditImage={imgUrl => {
         if (/\.gif($|\?)/i.test(imgUrl)) {
           setOrderMessage('Η επεξεργασία αρχείων GIF (animation) δεν υποστηρίζεται.');

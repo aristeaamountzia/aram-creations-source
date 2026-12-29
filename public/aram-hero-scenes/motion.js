@@ -23,10 +23,20 @@
   let viewIndex=0,spinPhase=0,spinDrag=false,spinStart=0,spinX=0,initialIndex=0;
   let turning=false,held=false,holdSide=0,restartOnRelease=false,rotationVersion=0,spinFrame=-1;
   function getImage(n){
-    if(!frames.has(n)){
-      const im=new Image();im.src='views/'+n+'.webp';frames.set(n,im);
+    const cached=frames.get(n);
+    if(cached){
+      frames.delete(n);
+      frames.set(n,cached);
+      return cached;
     }
-    return frames.get(n);
+    // Keep the current angle and its neighbours decoded. Older angles can be
+    // reused from the browser's HTTP cache without retaining every Image.
+    if(frames.size>=12)frames.delete(frames.keys().next().value);
+    const im=new Image();
+    frames.set(n,im);
+    im.onerror=()=>{if(frames.get(n)===im)frames.delete(n);};
+    im.src='views/'+n+'.webp';
+    return im;
   }
   function showView(n){
     if(spinFrame===n)return;
@@ -115,9 +125,10 @@
     if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
     repaint();
   }
+  let inView=true;
   function forward(){
     if(fb){
-      if(playing) movie.play().catch(()=>{playing=false;repaint();});
+      if(playing&&inView&&!document.hidden) movie.play().catch(()=>{playing=false;repaint();});
       else movie.pause();
     }
   }
@@ -162,15 +173,16 @@
   });
   function tick(stamp){
     if(last===null)last=stamp;
-    const dt=Math.min(.09,(stamp-last)/1000);last=stamp;
-    if(ready&&!document.hidden){
+    const elapsed=Math.max(0,(stamp-last)/1000);
+    const dt=Math.min(.09,elapsed);last=stamp;
+    if(ready&&inView&&!document.hidden){
       const moving=Math.abs(goalYaw-yaw)>.0005||Math.abs(goalPitch-pitch)>.0005;
       const active=playing||needsDraw||moving||Math.abs(tap)>.0002||Math.abs(speed)>.0002||pressed;
       if(playing&&(!fb||movie.readyState>1)){
         // Preserve user rotation while inspecting. When automatic playback enters the shot,
         // frame the illuminated face of the petal before the droplet arrives.
-        if(!fb && !drag && time<9.60 && time+dt>=9.60)home();
-        time=fb?movie.currentTime:Math.min(38,time+dt);
+        if(!fb && !drag && time<9.60 && time+elapsed>=9.60)home();
+        time=fb?movie.currentTime:Math.min(38,time+elapsed);
         if(time>=38||fb&&movie.ended){time=38;playing=false;}
       }
       const a=1-Math.exp(-dt*13);
@@ -186,20 +198,32 @@
     requestAnimationFrame(tick);
   }
   document.addEventListener('visibilitychange',()=>{last=null;if(fb){if(document.hidden)movie.pause();else forward();}});
+  if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{
+    inView=entry.isIntersecting;last=null;forward();
+  }).observe(screen);
   new ResizeObserver(resize).observe(screen);
   resize();labels(0);requestAnimationFrame(tick);
   function no3D(){
     if(fb)return;
-    fb=true;phase=-1;canvas.hidden=true;movie.hidden=false;movie.muted=true;
+    fb=true;ready=false;phase=-1;canvas.hidden=true;movie.hidden=false;movie.muted=true;
+    root.classList.remove('ready');
     movie.preload='auto';
+    movie.onloadeddata=()=>{ready=true;repaint();};
     movie.onloadedmetadata=()=>{movie.currentTime=Math.min(37.96,time);forward();};
+    movie.addEventListener('error',()=>{playing=false;ready=false;root.classList.remove('ready');root.dataset.sceneError='video';},{once:true});
     movie.src='studio.mp4';movie.load();root.classList.add('rendered');
     movie.onended=()=>{time=38;playing=false;repaint();};
-    renderScene=movieView;ready=true;repaint();
+    renderScene=movieView;
   }
   try{
-    const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true,preserveDrawingBuffer:false});
+    const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true,preserveDrawingBuffer:false,failIfMajorPerformanceCaveat:true});
     if(!gl){no3D();return;}
+    let unloading=false;
+    window.addEventListener('pagehide',event=>{
+      if(event.persisted)return;
+      unloading=true;
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    });
     const flex=`    uniform vec3 uTouch;
     // Petioles stay fixed. Distributed bending increases toward the margin,
     // with an independent natural frequency and phase for each lobe.
@@ -776,7 +800,7 @@
     const textures=textureURLs.map((url,i)=>{
       const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([195,158,180,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-      const im=new Image();im.onload=()=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);loaded++;if(loaded===textureURLs.length){ready=true;repaint();}};im.onerror=()=>{loaded++;if(loaded===textureURLs.length){ready=true;repaint();}};im.src=url;return tex;
+      const im=new Image();im.onload=()=>{if(fb||unloading)return;gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);loaded++;if(loaded===textureURLs.length){ready=true;repaint();}};im.onerror=()=>{if(!unloading)no3D();};im.src=url;return tex;
     });
     let loaded=0; // Image load handlers run after initialization.
     let vp=identity(),camZ=6.6,dry=0,wet=0,final=0,uvLight=0;
@@ -892,7 +916,7 @@
     };
 
     // Reset gracefully if the device revokes its WebGL context.
-    canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();no3D();});
+    canvas.addEventListener('webglcontextlost',e=>{if(!unloading){e.preventDefault();no3D();}});
     resize();
   }catch(error){console.error('ARAM 3D:',error);no3D();}
 })();

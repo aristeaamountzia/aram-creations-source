@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { MapPin } from 'lucide-react';
 import { boxNowSelection, lockerLabel, type Locker } from '../lib/locker';
 import { usePublicLanguage } from '../lib/use-public-language';
 
 const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/ς/g,'σ');
+const pickupAddress = (row: Locker) => `${row.address}, ${row.city} ${row.postalCode}`;
 const button = 'rounded-xl border border-stone-400 px-4 py-2 text-sm font-semibold';
 
 export function LockerPicker({ method, value, onChange }: { method: string; value: Locker | null; onChange: (row: Locker) => void }) {
@@ -39,7 +41,10 @@ export function LockerPicker({ method, value, onChange }: { method: string; valu
   const matches = rows.filter(row => words.every(w => fold(lockerLabel(row)).includes(w)));
   const carrier = box ? 'BoxNow' : 'ACS';
   return <section className="space-y-2">
-    {value && <p aria-live="polite">{lockerLabel(value)}</p>}
+    {value && <div aria-live="polite" className="flex items-start gap-2 rounded-xl border border-stone-300 bg-stone-50 p-3 text-sm">
+      <MapPin aria-hidden="true" size={18} className="mt-0.5 shrink-0" />
+      <div><p className="font-semibold">{value.name}</p><p>{pickupAddress(value)}</p></div>
+    </div>}
     <button ref={trigger} type="button" aria-expanded={open} className={button} onClick={()=>setOpen(!open)}>
       {value ? t('Αλλαγή θυρίδας','Change locker') : t('Επιλογή θυρίδας','Select locker')} {carrier}</button>
     {!value && <p className="text-sm">{t('Επίλεξε θυρίδα για να συνεχίσεις στην πληρωμή.','Select a locker to continue to payment.')}</p>}
@@ -51,6 +56,6 @@ export function LockerPicker({ method, value, onChange }: { method: string; valu
       <div><label className="block text-sm">{t('Περιοχή, πόλη ή ΤΚ','Area, city or postal code')}<input autoFocus value={query} onChange={e=>setQuery(e.target.value)} className="block w-full rounded-lg border p-2" /></label>
       <p role="status" className="text-xs">{failed ? t('Η λίστα δεν φορτώθηκε. Κλείσε και άνοιξε ξανά την επιλογή.','Could not load lockers. Close and reopen the selector.') : !rows.length ? t('Φόρτωση…','Loading…') : t(`Βρέθηκαν ${matches.length} θυρίδες.`,`${matches.length} lockers found.`)}</p>
       {matches.length>40 && <p className="text-xs">{t('Εμφανίζονται οι πρώτες 40. Περιόρισε την αναζήτηση.','Showing the first 40. Refine your search.')}</p>}
-      <ul className="max-h-56 overflow-y-auto">{matches.slice(0,40).map(row=><li key={row.id}><button type="button" onClick={()=>select(row)} className="w-full border-b py-2 text-left text-sm">{lockerLabel(row)}</button></li>)}</ul></div>)}
+      <ul className="max-h-56 overflow-y-auto">{matches.slice(0,40).map(row=><li key={row.id}><button type="button" onClick={()=>select(row)} className="w-full border-b py-2 text-left text-sm"><span className="block font-semibold">{row.name}</span><span className="block">{pickupAddress(row)}</span></button></li>)}</ul></div>)}
   </section>;
 }

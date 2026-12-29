@@ -5,6 +5,14 @@
     const frame = image.closest('.public-photo');
     const fallback = frame?.querySelector('[data-photo-unavailable]');
     if (!fallback) return;
+    const original = image.dataset.originalSrc;
+    if (original) {
+      delete image.dataset.originalSrc;
+      image.closest('picture')?.querySelectorAll('source').forEach(source => source.remove());
+      image.removeAttribute('srcset');
+      image.src = original;
+      return;
+    }
     image.closest('picture')?.setAttribute('hidden', '');
     image.hidden = true;
     fallback.hidden = false;

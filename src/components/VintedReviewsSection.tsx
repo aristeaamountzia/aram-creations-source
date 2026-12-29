@@ -140,7 +140,7 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
         if (snapshot.exists()) {
           const data = snapshot.data();
           if (data?.stats) setStats(data.stats);
-          if (Array.isArray(data?.reviews) && data.reviews.length > 0) {
+          if (Array.isArray(data?.reviews)) {
             setReviews(data.reviews);
           }
         }
@@ -163,7 +163,7 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
           const payload: VintedReviewsPayload = await res.json();
           if (isMounted && payload.ok) {
             if (payload.stats) setStats(payload.stats);
-            if (Array.isArray(payload.reviews) && payload.reviews.length > 0) {
+            if (Array.isArray(payload.reviews)) {
               setReviews(payload.reviews);
             }
           }
@@ -186,7 +186,10 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
 
   const displayedReviews = authenticReviews.slice(0, visibleCount);
   const hasMore = visibleCount < authenticReviews.length;
-  const totalReviewCount = Math.max(Number(stats.feedbackCount) || 0, reviews.length || 10);
+  const totalReviewCount = Math.max(Number(stats.feedbackCount) || 0, reviews.length);
+  const ratingScore = Number.isFinite(stats.ratingScore) && stats.ratingScore >= 0 && stats.ratingScore <= 5 && totalReviewCount > 0
+    ? new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(stats.ratingScore)
+    : null;
 
   return (
     <section
@@ -203,23 +206,13 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900">{t("Αξιολογήσεις", "Reviews")}</h2>
 
           {/* Inline Rating & Boutique Link */}
-          <div className="flex flex-wrap items-center gap-4 sm:gap-6 bg-stone-50 border border-stone-200/80 rounded-2xl px-5 py-3.5 shrink-0 shadow-2xs">
+          <div className="flex min-w-0 flex-wrap items-center gap-4 sm:gap-6 bg-stone-50 border border-stone-200/80 rounded-2xl px-5 py-3.5 shadow-2xs">
             <div className="flex items-center gap-3">
-              <span className="text-3xl font-bold font-mono text-stone-900 tracking-tight">
-                {Number(stats.ratingScore || 5.0).toFixed(1)}
-              </span>
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-0.5">
-                  {[...Array(5)].map((_, i) => (
-                    <Star
-                      key={i}
-                      className="w-4 h-4 fill-amber-400 text-amber-400"
-                      strokeWidth={1.5}
-                    />
-                  ))}
-                </div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500 block">{totalReviewCount}{' '}{t("συνολικές αξιολογήσεις Vinted", "total Vinted ratings")}</span>
-              </div>
+              {ratingScore !== null && <span className="inline-flex items-center gap-1 whitespace-nowrap text-xl font-bold tabular-nums text-stone-900">
+                <Star aria-hidden="true" size={17} className="fill-amber-500 text-amber-600" />
+                {ratingScore}<span className="text-sm font-normal text-stone-600">/5</span>
+              </span>}
+              <span className="text-xs font-medium text-stone-600">{totalReviewCount}{' '}{t("αξιολογήσεις Vinted", "Vinted ratings")}</span>
             </div>
 
             <div className="h-8 w-px bg-stone-200 hidden sm:block" />
@@ -262,7 +255,7 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
                           <span className="font-bold text-xs text-stone-900">
                             {review.userLogin}
                           </span>
-                          <span title={t("Επαληθευμένη Αγορά", "Verified purchase")}>
+                          <span title={t("Αξιολόγηση από το Vinted", "Review from Vinted")}>
                             <BadgeCheck
                               className="w-3.5 h-3.5 text-emerald-600 shrink-0"
                               strokeWidth={1.5}
@@ -279,15 +272,16 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
                   </div>
 
                   {/* Rating Stars */}
-                  <div className="flex items-center gap-0.5 mb-2.5">
-                    {[...Array(review.rating || 5)].map((_, i) => (
+                  {Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5 && <div role="img" aria-label={t(`Βαθμολογία ${review.rating} από 5`, `Rated ${review.rating} out of 5`)} className="flex items-center gap-0.5 mb-2.5">
+                    {Array.from({ length: 5 }, (_, i) => (
                       <Star
                         key={i}
-                        className="w-3 h-3 fill-amber-400 text-amber-400"
+                        aria-hidden="true"
+                        className={`w-3 h-3 ${i < review.rating ? 'fill-amber-500 text-amber-600' : 'text-stone-300'}`}
                         strokeWidth={1.5}
                       />
                     ))}
-                  </div>
+                  </div>}
 
                   {/* Review Text */}
                   <p lang={reviewCopy.language} className="text-xs sm:text-[13px] text-stone-700 leading-relaxed font-sans font-normal italic">

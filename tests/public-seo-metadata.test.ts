@@ -196,3 +196,18 @@ test('direct product prices show a separate localized checkout shipping note', (
   assert.match(el, /<p class="price">24,00 €<\/p>\s*<p>Τα μεταφορικά προστίθενται στο ταμείο\.<\/p>/);
   assert.doesNotMatch(renderPublicProduct({ ...item, status: 'Πουλήθηκε', stock: 0 }, 'en'), /Shipping is added at checkout/);
 });
+
+test('a video-only product shows a playable public video and keeps hidden clips private', () => {
+  const page = renderPublicProduct({
+    id: 'video-only',
+    name: 'Necklace',
+    mediaList: [
+      { type: 'video', url: 'https://example.com/public.mp4' },
+      { type: 'video', url: 'https://example.com/private.mp4', showInShop: false },
+    ],
+  }, 'en');
+  assert.match(page, /<video controls playsinline preload="none"/);
+  assert.match(page, /public\.mp4/);
+  assert.doesNotMatch(page, /private\.mp4/);
+  assert.doesNotMatch(page, /No photo available/);
+});

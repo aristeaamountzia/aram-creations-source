@@ -119,7 +119,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
 
             <div>
               <label htmlFor="contact-name" className="block text-sm text-stone-700 mb-1 font-semibold">{t("Ονοματεπώνυμο *", "Full name *")}</label>
-              <input id="contact-name" autoComplete="name"
+              <input id="contact-name" autoComplete="name" maxLength={120}
                 required
                 type="text"
                 disabled={isSubmitting}
@@ -132,7 +132,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
 
             <div>
               <label htmlFor="contact-email" className="block text-sm text-stone-700 mb-1 font-semibold">{t("Email Επικοινωνίας *", "Email address *")}</label>
-              <input id="contact-email" autoComplete="email"
+              <input id="contact-email" autoComplete="email" maxLength={254}
                 required
                 type="email"
                 disabled={isSubmitting}
@@ -145,7 +145,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
 
             <div>
               <label htmlFor="contact-interest" className="block text-sm text-stone-700 mb-1 font-semibold">{t("Αντικείμενο Ενδιαφέροντος", "Subject")}</label>
-              <input id="contact-interest"
+              <input id="contact-interest" maxLength={180}
                 type="text"
                 disabled={isSubmitting}
                 value={formData.interest}
@@ -156,7 +156,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
 
             <div>
               <label htmlFor="contact-message" className="block text-sm text-stone-700 mb-1 font-semibold">{t("Μήνυμα / Περιγραφή Ανάθεσης *", "Message or commission details *")}</label>
-              <textarea id="contact-message"
+              <textarea id="contact-message" maxLength={5000}
                 required
                 rows={3}
                 disabled={isSubmitting}
@@ -176,7 +176,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
                 {isSubmitting ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>{t("Αποστολή μηνύματος μέσω Resend...", "Sending your message…")}</span>
+                    <span>{t("Το μήνυμά σας αποστέλλεται…", "Sending your message…")}</span>
                   </>
                 ) : (
                   <>

@@ -9,6 +9,7 @@ import { createRequire } from "module";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.ARAM_LISTEN_HOST || "0.0.0.0";
 // Running server.ts means the owner's computer: Vinted actions fetched
 // here leave from her home connection instead of the Netlify server,
 // which Vinted refuses with HTTP 403.
@@ -65,8 +66,8 @@ async function start() {
     console.error("[Aram Creations] HTTP server error:", err);
   });
 
-  httpServer.listen(PORT, "0.0.0.0", () => {
-    console.log(`[Aram Creations] Server running on http://0.0.0.0:${PORT}`);
+  httpServer.listen(PORT, HOST, () => {
+    console.log(`[Aram Creations] Server running on http://${HOST}:${PORT}`);
   });
 }
 

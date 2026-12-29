@@ -258,7 +258,7 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
                 }}
                 className="px-3 py-1.5 bg-rose-50 border border-rose-200 rounded-lg text-xs font-bold text-rose-700 hover:bg-rose-100 transition shadow-sm"
               >
-                Διαγραφή
+                {mode === 'portfolio' ? 'Αρχειοθέτηση' : 'Διαγραφή'}
               </button>
             )}
           </div>

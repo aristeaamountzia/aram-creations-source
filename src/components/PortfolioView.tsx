@@ -36,6 +36,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
     const artCategories = design.categories;
     const [sourceItems, setItems] = useState<ArtItem[]>([]);
     const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
+    const [catalogAttempt, setCatalogAttempt] = useState(0);
     const items = useMemo(() => sourceItems.map(item => localizedArt(item, locale)), [sourceItems, locale]);
     const [selectedCatId, setSelectedCatId] = useState<CategoryId | 'all'>('all');
     const [searchTerm, setSearchTerm] = useState('');
@@ -110,6 +111,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
     }, [items, sharedId]);
     useEffect(() => {
         const controller = new AbortController();
+        setCatalogState('loading');
         fetch('/api/public-portfolio', { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
             .then(async response => {
                 if (!response.ok) throw new Error('Public Portfolio unavailable');
@@ -123,7 +125,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                 if (!controller.signal.aborted) setCatalogState('unavailable');
             });
         return () => controller.abort();
-    }, []);
+    }, [catalogAttempt]);
     const toggleFavorite = (id: string, e?: React.MouseEvent) => {
         if (e)
             e.stopPropagation();
@@ -276,7 +278,12 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
         </div>
 
         {catalogState === 'loading' ? null : catalogState === 'unavailable' ? (
-          <p role="status" className="py-16 text-center">{t('Το Portfolio δεν είναι προσωρινά διαθέσιμο.', 'The Portfolio is temporarily unavailable.')}</p>
+          <div className="py-16 text-center">
+            <p role="status">{t('Το Portfolio δεν είναι προσωρινά διαθέσιμο.', 'The Portfolio is temporarily unavailable.')}</p>
+            <button type="button" className="studio-primary mt-4" onClick={() => setCatalogAttempt(attempt => attempt + 1)}>
+              {t('Δοκιμάστε ξανά', 'Try again')}
+            </button>
+          </div>
         ) : filteredAndSortedItems.length === 0 ? (<div className="py-24 text-center border border-stone-200 bg-white rounded-2xl p-8">
             <Palette className="w-12 h-12 text-stone-400 mx-auto mb-4"/>
             <h3 className="text-lg font-sans font-semibold text-stone-900">{t("Δεν βρέθηκαν έργα", "No works found")}</h3>
@@ -285,6 +292,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                 setSelectedCatId('all');
                 setSearchTerm('');
                 setFilterMode('all');
+                setSortBy('default');
             }} className="mt-4 px-4 py-2 rounded-lg text-xs font-semibold transition-colors bg-stone-900 hover:bg-stone-800 text-white">{t("Επαναφορά Όλων", "Reset filters")}</button>
           </div>) : (<div data-layout={layout} className="portfolio-art-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
             {filteredAndSortedItems.map((item) => {

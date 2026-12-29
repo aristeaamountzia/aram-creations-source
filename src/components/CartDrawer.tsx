@@ -1,3 +1,4 @@
+import { isAvailableForSale } from '../lib/stock-edit';
 import { LockerPicker } from './LockerPicker';
 import type { Locker } from '../lib/locker';
 import { CatalogPhoto } from './content/CatalogPhoto';
@@ -10,12 +11,13 @@ import { CartItem, OrderCustomerInfo } from '../types';
 import { ShippingSettings } from '../shopSettings';
 import { freeShippingRemaining, normalizeShippingSettings } from '../lib/shipping';
 import { formatEuro, hasChargeablePrice, moneyFromCents, moneyToCents } from '../lib/money';
-import { DISMISS_BAG_NOTIFICATIONS, notifyOperationSuccess, notifyOperationError } from '../lib/sound-notifications';
+import { DISMISS_BAG_NOTIFICATIONS, notifyOperationSuccess } from '../lib/sound-notifications';
 import {
   X,
   Trash2,
   CheckCircle2,
   Truck,
+  Package,
   CreditCard,
   ChevronLeft,
   AlertTriangle,
@@ -125,6 +127,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const total = moneyFromCents(totalCents);
   const hasUnpricedItem = items.some(({ item }) => !hasChargeablePrice(item.price));
 
+  const hasUnavailableItem = items.some(({ item }) => !isAvailableForSale(item));
+  const checkoutBlock = hasUnavailableItem
+    ? t('Αφαίρεσε από το καλάθι τα προϊόντα που δεν είναι πια διαθέσιμα.', 'Remove items that are no longer available from your bag.')
+    : hasUnpricedItem ? t('Αφαίρεσε τα προϊόντα χωρίς έγκυρη τιμή για να συνεχίσεις.', 'Remove items without a valid price to continue.') : '';
+
   const handleCopy = (text: string, field: 'number' | 'phone') => {
     try {
       navigator.clipboard.writeText(text);
@@ -138,8 +145,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting || !items.length) return;
-    if (hasUnpricedItem) {
-      setOrderError(t("Αφαίρεσε από το καλάθι κάθε προϊόν χωρίς έγκυρη τιμή πριν συνεχίσεις.", "Remove any item without a valid price from your bag before continuing."));
+    if (checkoutBlock) {
+      setOrderError(checkoutBlock);
       return;
     }
     if (isLocker && !locker) {
@@ -214,7 +221,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : t("Η σύνδεση διακόπηκε. Δοκιμάστε ξανά.", "Connection lost. Please try again.");
       setOrderError(errMsg);
-      notifyOperationError(t("Σφάλμα Παραγγελίας", "Order error"), errMsg);
     } finally {
       setIsSubmitting(false);
       setSubmittingStep('');
@@ -306,7 +312,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   <CreditCard className="w-4 h-4 text-emerald-600" />
                   <span>{t("Πληρωμή μέσω Stripe", "Pay with Stripe")}</span>
                 </div>
-                <p className="text-xs text-stone-600 leading-relaxed">{t("Η πληρωμή σας διεκπεραιώνεται με ασφάλεια μέσω της πλατφόρμας Stripe. Σας έχει αποσταλεί ηλεκτρονική επιβεβαίωση.", "Your payment is processed securely by Stripe. A confirmation email has been sent.")}</p>
+                <p className="text-xs text-stone-600 leading-relaxed">{t("Η πληρωμή διεκπεραιώθηκε μέσω Stripe. Η επιβεβαίωση αποστέλλεται στο email της παραγγελίας.", "Stripe processed your payment. Confirmation is sent to the email address on the order.")}</p>
               </div>
 
               <div className="pt-2">
@@ -431,7 +437,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     key={item.id}
                     className="flex items-center gap-3.5 p-3.5 bg-stone-50 rounded-2xl border border-stone-200 shadow-sm"
                   >
-                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-stone-200 bg-stone-100">
+                    <div className="h-[4.5rem] w-[4.5rem] shrink-0 overflow-hidden rounded-xl border border-stone-200 bg-stone-100">
                       <CatalogPhoto source={photo} alt="" decorativePlaceholder className="h-full w-full object-contain" />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -440,13 +446,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       </h4>
                       {customInscription && (
                         <p className="text-[10px] text-stone-500 truncate italic">
-                          Custom: {customInscription}
+                          {t('Εξατομίκευση', 'Personalization')}: {customInscription}
                         </p>
                       )}
                       <div className="text-xs font-bold text-stone-900 mt-0.5" style={{ fontFamily: 'inherit' }}>
                         {hasChargeablePrice(item.price) ? formatEuro(item.price, locale) : t("Τιμή μη διαθέσιμη", "Price unavailable")}
                       </div>
 
+                      {!isAvailableForSale(item) && <p className="font-semibold text-amber-900">{t('Μη διαθέσιμο', 'Unavailable')}</p>}
                       <p className="mt-1 text-[11px] text-stone-500">{t("Μοναδικό κομμάτι · 1 τεμάχιο", "One-of-a-kind piece · 1 item")}</p>
                     </div>
 
@@ -463,11 +470,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 );
               })}
 
-              {hasUnpricedItem && (
-                <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
-                  {t("Αφαίρεσε τα προϊόντα χωρίς έγκυρη τιμή για να συνεχίσεις.", "Remove items without a valid price to continue.")}
-                </p>
-              )}
+
 
               {/* Shipping method selector */}
               <div className="pt-4 border-t border-stone-200">
@@ -484,16 +487,21 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       <button
                         key={opt.id}
                         type="button"
+                        aria-pressed={opt.id === selectedShipping}
                         onClick={() => { if (opt.id !== selectedShipping) { setSelectedShipping(opt.id); setLocker(null); setOrderError(''); } }}
-                        className={`w-full p-2.5 rounded-xl border text-xs flex items-center justify-between transition ${
+                        className={`w-full p-2.5 rounded-xl border text-sm flex items-center justify-between gap-2 transition ${
                           selectedShipping === opt.id
                             ? 'border-stone-900 bg-stone-100 text-stone-900 font-bold'
                             : 'border-stone-200 bg-white text-stone-600 hover:border-stone-300'
                         }`}
                       >
                         <div className="flex items-center gap-2">
-                          <Truck className="w-3.5 h-3.5 text-stone-600" />
-                          <span>{opt.label}</span>
+                          {opt.id === 'courier' ? <Truck aria-hidden="true" size={18} /> : <Package aria-hidden="true" size={18} />}
+                          <span className="text-left">{opt.label}
+                            <span className="block text-xs font-normal text-stone-600">{opt.id === 'courier'
+                              ? t('Παράδοση στη διεύθυνσή σου', 'Delivery to your address')
+                              : t('Παραλαβή από θυρίδα', 'Collect from a locker')}</span>
+                          </span>
                         </div>
                         <span className={`font-bold ${isFree || opt.price === 0 ? 'text-emerald-700' : 'text-stone-900'}`}>
                           {priceLabel}
@@ -517,20 +525,22 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     {shippingSettings.customNotes}
                   </p>
                 ) : (
-                  <p className="text-[10px] text-stone-500 mt-2 leading-relaxed">{t("*Τα αναγραφόμενα κόστη αφορούν βασικές διαστάσεις δεμάτων/θυρίδων. Για ογκώδη αντικείμενα ή μεγαλύτερες θυρίδες ενδέχεται να υπάρξει ειδική συνεννόηση.", "*Rates apply to standard parcels and lockers. Larger parcels or lockers may require a separate arrangement.")}</p>
+                  <p className="text-xs text-stone-600 mt-2 leading-relaxed">{t("*Τα αναγραφόμενα κόστη αφορούν βασικές διαστάσεις δεμάτων/θυρίδων. Για ογκώδη αντικείμενα ή μεγαλύτερες θυρίδες ενδέχεται να υπάρξει ειδική συνεννόηση.", "*Rates apply to standard parcels and lockers. Larger parcels or lockers may require a separate arrangement.")}</p>
                 )}
               </div>
             </div>
           )}
         </div>
 
+        {checkoutBlock && !completedOrderNumber && (
+          <p role="alert" className="mx-6 my-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
+            {checkoutBlock}
+          </p>
+        )}
         {orderError && (
-          <div role="alert" className="mx-6 my-3 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 space-y-1.5">
-            <div className="flex items-center gap-2 font-bold text-xs text-rose-800">
-              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-              <span>{t("Σφάλμα Καταχώρησης Παραγγελίας", "The order could not be placed")}</span>
-            </div>
-            <p className="text-xs text-rose-700 leading-relaxed font-medium">{orderError}</p>
+          <div role="alert" className="mx-6 my-3 flex shrink-0 items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-900">
+            <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+            <p className="text-sm leading-relaxed">{orderError}</p>
           </div>
         )}
 
@@ -543,7 +553,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 <span className="font-bold text-stone-900">{formatEuro(subtotal, locale)}</span>
               </div>
               <div className="flex justify-between">
-                <span>{t("Μεταφορικά (", "Shipping (")}{activeShippingObj.label.split(' ')[0]}):</span>
+                <span>{t("Μεταφορικά", "Shipping")} · {activeShippingObj.label}</span>
                 <span className="font-bold text-stone-900">
                   {shippingCost === 0 ? t("ΔΩΡΕΑΝ", "FREE") : formatEuro(shippingCost, locale)}
                 </span>
@@ -591,17 +601,21 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     .
                   </p>
                 )}
+                <a className="block text-center text-xs font-semibold underline underline-offset-2"
+                  href={`/legal/legal-guarantee-${locale}.jpg`} target="_blank" rel="noopener">
+                  {t('Νόμιμη εγγύηση ΕΕ · τουλάχιστον 2 έτη', 'EU legal guarantee · at least 2 years')}
+                </a>
                 <button
                   type="submit"
                   form="order-form"
-                disabled={isSubmitting || hasUnpricedItem}
+                disabled={isSubmitting || Boolean(checkoutBlock)}
                   className="w-full py-3.5 rounded-xl bg-stone-900 hover:bg-stone-800 disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all"
                 >
                   {isSubmitting ? (
                     <span>{t("Καταχώρηση παραγγελίας σε εξέλιξη...", "Placing your order…")}</span>
                   ) : paymentMethod === 'stripe' ? (
                     <>
-                      <span>{t("Πληρωμή μέσω Stripe", "Pay with Stripe")}</span>
+                      <span>{t("Πληρωμή μέσω Stripe", "Pay with Stripe")} · {formatEuro(total, locale)}</span>
                     </>
                   ) : (
                     <>
@@ -616,7 +630,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   window.dispatchEvent(new Event(DISMISS_BAG_NOTIFICATIONS));
                   setIsCheckoutStep(true);
                 }}
-                disabled={hasUnpricedItem}
+                disabled={Boolean(checkoutBlock)}
                 className="w-full py-3.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all disabled:cursor-not-allowed disabled:bg-stone-300"
               >
                 <span>{t("Συνέχεια στην παραγγελία", "Continue to checkout")}</span>

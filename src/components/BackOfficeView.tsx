@@ -518,7 +518,7 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
                                     <button type="button" draggable data-reorder-handle onClick={event => event.stopPropagation()} className="hidden md:block min-h-11 px-3 text-xs font-bold cursor-grab bg-stone-100" aria-label={`Μετακίνηση ${item.name}`}>⠿ Σύρε για αλλαγή σειράς</button>
                                     <div className="aspect-square bg-stone-100 flex items-center justify-center overflow-hidden relative">
                                         <label onClick={(e) => e.stopPropagation()} className="absolute top-2 left-2 z-10 bg-white/90 backdrop-blur-sm border border-stone-200 rounded-lg p-1 shadow-sm cursor-pointer">
-                                            <input type="checkbox" className="w-4 h-4 rounded border-stone-300 accent-stone-900 cursor-pointer" checked={selectedItemIds.includes(item.id)} onClick={(event) => { event.stopPropagation(); selectItem(item.id, event.shiftKey); }} onChange={() => {}} />
+                                            <input type="checkbox" aria-label={`Επιλογή ${item.name}`} className="w-4 h-4 rounded border-stone-300 accent-stone-900 cursor-pointer" checked={selectedItemIds.includes(item.id)} onClick={(event) => { event.stopPropagation(); selectItem(item.id, event.shiftKey); }} onChange={() => {}} />
                                         </label>
                                         {item.imageUrl ? (
                                             item.fileType === 'video' ? (
@@ -606,7 +606,7 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
                                     <button type="button" draggable data-reorder-handle onClick={event => event.stopPropagation()} className="hidden md:block min-h-11 px-3 text-xs font-bold cursor-grab bg-stone-100" aria-label={`Μετακίνηση ${item.name}`}>⠿ Σύρε για αλλαγή σειράς</button>
                                     <div className="hidden md:flex h-10 w-6 items-center justify-center text-stone-300 font-black select-none">::</div>
                                     <label onClick={(e) => e.stopPropagation()} className="flex items-center justify-center p-2 cursor-pointer">
-                                        <input type="checkbox" className="w-4 h-4 rounded border-stone-300 accent-stone-900 cursor-pointer" checked={selectedItemIds.includes(item.id)} onClick={(event) => { event.stopPropagation(); selectItem(item.id, event.shiftKey); }} onChange={() => {}} />
+                                        <input type="checkbox" aria-label={`Επιλογή ${item.name}`} className="w-4 h-4 rounded border-stone-300 accent-stone-900 cursor-pointer" checked={selectedItemIds.includes(item.id)} onClick={(event) => { event.stopPropagation(); selectItem(item.id, event.shiftKey); }} onChange={() => {}} />
                                     </label>
                                     <div className="w-16 h-16 bg-stone-100 rounded-lg overflow-hidden flex-shrink-0 flex items-center justify-center border border-stone-200 relative">
                                         {item.imageUrl ? (
@@ -699,14 +699,14 @@ export const BackOfficeView: React.FC<BackOfficeViewProps> = ({ onExit }) => {
                 <div className="fixed bottom-4 right-4 bg-stone-900 text-white px-5 py-4 rounded-xl shadow-2xl flex items-center gap-4 z-50 animate-fade-in border border-stone-700">
                     <span className="text-sm font-medium">{lastAction.message}</span>
                     <button onClick={handleUndo} className="text-emerald-400 font-bold text-sm hover:underline flex items-center gap-1"><IconUndo /> Αναίρεση</button>
-                    <button onClick={() => setShowUndoToast(false)} className="text-stone-400 hover:text-white ml-2"><IconX /></button>
+                    <button type="button" aria-label="Κλείσιμο ειδοποίησης" onClick={() => setShowUndoToast(false)} className="text-stone-400 hover:text-white ml-2"><IconX /></button>
                 </div>
             )}
             {showRedoToast && redoAction && (
                 <div className="fixed bottom-4 right-4 bg-white text-stone-800 px-5 py-4 rounded-xl shadow-2xl flex items-center gap-4 z-50 animate-fade-in border border-stone-200">
                     <span className="text-sm font-medium">Η ενέργεια αναιρέθηκε.</span>
                     <button onClick={handleRedo} className="text-stone-900 font-bold text-sm hover:underline">Επαναφορά</button>
-                    <button onClick={() => setShowRedoToast(false)} className="text-stone-400 hover:text-stone-800 ml-2"><IconX /></button>
+                    <button type="button" aria-label="Κλείσιμο ειδοποίησης" onClick={() => setShowRedoToast(false)} className="text-stone-400 hover:text-stone-800 ml-2"><IconX /></button>
                 </div>
             )}
 </div></>

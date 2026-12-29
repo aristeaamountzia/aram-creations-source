@@ -218,10 +218,10 @@ function draw(){
  }
  model.render(t,now);
 }
-let tick=0;
+let tick=0,inView=true;
 function frame(stamp){
  requestAnimationFrame(frame);
- if(!ready||document.hidden){last=stamp;return}
+ if(!ready||document.hidden||!inView){last=stamp;return}
  let delta=clamp((stamp-last)/1000,0,1.05);now=stamp*.001;
  const ringing=model.hitAt.some(a=>now-a<1.53);
  const drifting=abs(dyaw-yt)+abs(dpitch-pt)+abs(spin)+abs(zoom-zGoal)+abs(wide-Number(fitted))>.0005;
@@ -246,7 +246,16 @@ function init(){
  resize();model=new Instrument(canvas,photo);ready=true;now=performance.now()*.001;update();draw();last=performance.now();
  root.classList.add('ready');requestAnimationFrame(frame);
 }
+if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{
+ inView=entry.isIntersecting;last=performance.now();dirty=true;
+}).observe(stage);
 new ResizeObserver(resize).observe(stage);
 document.addEventListener('visibilitychange',()=>{last=performance.now();dirty=true});
-if(photo.complete&&photo.naturalWidth)init();else photo.onload=init;
+function start(){
+ try{if(!ctx)throw new Error('Canvas unavailable');init();}
+ catch{root.dataset.sceneError='canvas';}
+}
+photo.onerror=()=>{root.dataset.sceneError='photo';};
+if(photo.complete){if(photo.naturalWidth)start();else photo.onerror();}else photo.onload=start;
+window.addEventListener('pagehide',event=>{if(!event.persisted&&audio)void audio.close().catch(()=>{});});
 })();

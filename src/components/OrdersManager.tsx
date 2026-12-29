@@ -131,10 +131,10 @@ export function OrdersManager({ onBack }: { onBack: () => void }) {
         <button
           disabled={!!busy}
           onClick={async () => {
-            setBusy('mail-test'); setError('');
+            setBusy('mail-test'); setError(''); setMailMessage('');
             try {
-              await request('/api/order-email-test', { method: 'POST' });
-              setMailMessage('Η δοκιμαστική ειδοποίηση στάλθηκε στο aristeaamnta@gmail.com.');
+              const result = await request('/api/order-email-test', { method: 'POST' });
+              setMailMessage(result.message || 'Ο πάροχος αποδέχτηκε τη δοκιμαστική ειδοποίηση προς το email διαχείρισης.');
             } catch(err: any) {
               setError(err.message);
             } finally {

@@ -21,6 +21,7 @@ import {
   bridgedContactHandler,
 } from "./server/production-bridge";
 import orderEmailTestHandler from "./netlify/functions/order-email-test";
+import withdrawalsHandler from "./netlify/functions/withdrawals";
 import "dotenv/config";
 import express from "express";
 import type { Request, Response } from "express";
@@ -683,6 +684,7 @@ app.all(publicContentRoutes.path, wrapWebHandler(publicContentHandler));
 
 // 5. Orders, Stripe Checkout, Stripe Confirm & Webhook, Contact, and Backups (Live Firestore + Stripe)
 app.all(["/api/orders", "/.netlify/functions/orders"], bridgedOrdersHandler);
+app.all(["/api/withdrawals", "/.netlify/functions/withdrawals"], wrapLocalWebHandler(withdrawalsHandler, ["FIREBASE_SERVICE_ACCOUNT"]));
 app.all(["/api/stripe-confirm", "/.netlify/functions/stripe-confirm"], bridgedStripeConfirmHandler);
 app.all(stripeWebhookPaths, bridgedStripeWebhookHandler);
 app.all(["/api/contact", "/.netlify/functions/contact"], bridgedContactHandler);

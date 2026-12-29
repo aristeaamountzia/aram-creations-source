@@ -72,6 +72,12 @@
   force = true
 
 [[redirects]]
+  from = "/api/withdrawals"
+  to = "/.netlify/functions/withdrawals"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/api/orders"
   to = "/.netlify/functions/orders"
   status = 200

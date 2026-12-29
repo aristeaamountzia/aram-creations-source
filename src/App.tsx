@@ -22,6 +22,8 @@ const BackOfficeView = React.lazy(() =>
 import { CartDrawer } from './components/CartDrawer';
 import { ContactModal } from './components/ContactModal';
 import { globalModalForHash } from './lib/global-modal-hash';
+import { WithdrawalDialog } from './components/WithdrawalDialog';
+import { shopStatisticsEnabled, setShopStatistics, forgetShopVisitor } from './lib/shop-metrics';
 import { PaymentSuccessModal } from './components/PaymentSuccessModal';
 import { LegalModal, LegalPolicyType } from './components/LegalModal';
 import { Lock, X } from 'lucide-react';
@@ -135,6 +137,18 @@ const Site: React.FC = () => {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
   }, []);
+  const [withdrawalOpen, setWithdrawalOpen] = useState(false);
+  const [statistics, setStatistics] = useState(shopStatisticsEnabled);
+  useEffect(() => {
+    const sync = () => {
+      const enabled = shopStatisticsEnabled();
+      setStatistics(enabled);
+      if (!enabled) forgetShopVisitor();
+    };
+    sync();
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
   const [legalModalType, setLegalModalType] = useState<LegalPolicyType>(null);
   const closeLegalModal = useCallback(() => {
     setLegalModalType(null);
@@ -144,12 +158,15 @@ const Site: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const handleHashSync = () => {
+    const handleHashSync = (event?: HashChangeEvent) => {
       const modal = globalModalForHash(window.location.hash);
-      if (!modal) return;
+      // Close a URL-opened dialog when Back leaves its hash. Other dialogs
+      // (for example checkout terms) can be open independently of the URL.
+      if (!modal && (!event || !globalModalForHash(new URL(event.oldURL).hash))) return;
       setLegalModalType(modal === 'terms' || modal === 'privacy' || modal === 'returns' ? modal : null);
       setIsAboutOpen(modal === 'about');
       setIsContactOpen(modal === 'contact');
+      setWithdrawalOpen(modal === 'withdrawal');
     };
     handleHashSync();
     window.addEventListener('hashchange', handleHashSync);
@@ -427,16 +444,25 @@ const Site: React.FC = () => {
       />
 
       {/* Legal Policies Modal (Terms, Privacy, Returns) */}
+      {withdrawalOpen && <WithdrawalDialog onClose={() => {
+        setWithdrawalOpen(false);
+        if (window.location.hash === '#withdrawal') window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }} />}
       <LegalModal
         type={legalModalType}
         onClose={closeLegalModal}
-        onSelectType={setLegalModalType}
+        onSelectType={type => {
+          setLegalModalType(type);
+          if (type && ['#terms', '#privacy', '#returns'].includes(window.location.hash)) {
+            window.history.replaceState(window.history.state, '', '#' + type);
+          }
+        }}
         shippingSettings={shopSettingsData.shippingSettings}
       />
 
       {/* Contact Artist Modal */}
-      <ContactModal
-        key={contactArtItem?.id || 'general'}
+      {isContactOpen && <ContactModal
+        key={locale + (contactArtItem?.id || 'general')}
         isOpen={isContactOpen}
         onClose={() => {
           setIsContactOpen(false);
@@ -445,7 +471,7 @@ const Site: React.FC = () => {
           }
         }}
         artItem={contactArtItem}
-      />
+      />}
 
       {/* Stripe Payment Success Modal */}
       {paymentSuccessData && (
@@ -514,6 +540,10 @@ const Site: React.FC = () => {
             <h2>{t("Πληροφορίες", "Information")}</h2>
             <a href="#terms" onClick={(e) => { e.preventDefault(); setLegalModalType('terms'); window.location.hash = 'terms'; }}>{t("Όροι χρήσης", "Terms of use")}</a>
             <a href="#privacy" onClick={(e) => { e.preventDefault(); setLegalModalType('privacy'); window.location.hash = 'privacy'; }}>{t("Πολιτική απορρήτου", "Privacy policy")}</a>
+            <a href="#withdrawal">{t('Υπαναχώρηση από τη σύμβαση εδώ', 'Withdraw from contract here')}</a>
+            <label className="shop-statistics"><input type="checkbox" checked={statistics}
+              onChange={event => setStatistics(setShopStatistics(event.target.checked))} />
+              <span>{t('Προαιρετικά στατιστικά προβολών και αγαπημένων', 'Optional statistics for product views and favourites')}</span></label>
             <a href="#returns" onClick={(e) => { e.preventDefault(); setLegalModalType('returns'); window.location.hash = 'returns'; }}>{t("Αποστολές και επιστροφές", "Shipping and returns")}</a>
           </div>
         </div>

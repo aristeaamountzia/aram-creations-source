@@ -60,7 +60,7 @@ export async function sendOrderEmail(id: string, payload: any, send = fetch) {
   }, send);
 }
 
-async function deliverEmail(key: string, idempotencyKey: string, message: { from: string; to: string[]; subject: string; text: string }, send: typeof fetch) {
+export async function deliverEmail(key: string, idempotencyKey: string, message: { from: string; to: string[]; subject: string; text: string }, send: typeof fetch) {
   const response = await send('https://api.resend.com/emails', {
     method: 'POST', signal: AbortSignal.timeout(8000),
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
@@ -74,7 +74,7 @@ async function deliverEmail(key: string, idempotencyKey: string, message: { from
 
 type CustomerProvider = 'gmail' | 'resend';
 
-function customerProvider(): CustomerProvider {
+export function customerProvider(): CustomerProvider {
   const selected = process.env.CUSTOMER_MAIL_PROVIDER;
   if (selected === 'resend' || selected === 'gmail') return selected;
   return process.env.CUSTOMER_GMAIL_APP_PASSWORD || process.env.CUSTOMER_GMAIL_USER ? 'gmail' : 'resend';

@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useDialogKeyboard } from '../lib/use-dialog-keyboard';
 import {
   collection,
   doc,
@@ -107,6 +108,7 @@ export function FirebaseMediaCleanup({
   const [isOpen, setIsOpen] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [isExecuting, setIsExecuting] = useState(false);
+  const dialog = useDialogKeyboard(isOpen, () => { if (!isExecuting) setIsOpen(false); });
   const [progress, setProgress] = useState<ScanProgress | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -631,14 +633,14 @@ export function FirebaseMediaCleanup({
       </button>
 
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 overflow-y-auto">
+        <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="media-cleanup-title" tabIndex={-1} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 overflow-y-auto">
           <div className="bg-white border border-stone-200 shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 bg-stone-900 text-white border-b border-stone-800">
               <div className="flex items-center gap-2.5">
                 <HardDrive className="w-5 h-5 text-amber-400" />
                 <div>
-                  <h2 className="text-base font-semibold tracking-wide">
+                  <h2 id="media-cleanup-title" className="text-base font-semibold tracking-wide">
                     Καθαρισμός & Ενοποίηση Firebase Storage (Εικόνες & Βίντεο)
                   </h2>
                   <p className="text-xs text-stone-300">

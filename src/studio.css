@@ -189,6 +189,17 @@ body:has(.studio-shell [role="dialog"][aria-modal="true"]) #nl-badge-frame {
 }
 .studio-shell :is(.detail-view-panel, .studio-dialog) { background: #ffffff; border-radius: 14px; border-color: var(--studio-line); color: var(--studio-ink); }
 .studio-shell .studio-dialog { max-height: calc(100dvh - 2rem); overflow: auto; }
+@media (max-width: 639px) {
+  .studio-shell .policy-navigation > button {
+    justify-content: center;
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 2px;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+  .studio-shell .policy-navigation > button > svg { display: none; }
+}
 .studio-shell .studio-drawer { height: 100dvh; width: min(100%, 34rem); max-width: none; border-radius: 0; }
 .studio-shell .studio-drawer.studio-dialog { max-height: none; overflow: hidden; }
 .studio-shell .drawer-head { background: #f8f8f8; }
@@ -1083,4 +1094,28 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
   .public-scene-toggle { font-size: .68rem; padding: .35rem .7rem; min-height: 32px; }
   .public-scene-stage { height: min(42svh, 22rem); min-height: 15.5rem; }
   .public-scene-intro { padding-top: .8rem; }
+}
+
+/* Reduced-motion visitors and the Back Office preview can open or retry the scene on desktop. */
+@media (min-width: 900px) {
+  .public-scene-toggle {
+    display: inline-flex; position: absolute; right: 1rem; bottom: 1rem; z-index: 3;
+    align-items: center; gap: .4rem; min-height: 44px; padding: .5rem .85rem;
+    color: #fff; background: #17141b; border: 1px solid #736d78; border-radius: .65rem;
+  }
+}
+
+.shop-statistics {
+  display: flex;
+  align-items: flex-start;
+  gap: .55rem;
+  font-size: .875rem;
+  line-height: 1.4;
+}
+
+.shop-statistics input {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: #514137;
 }

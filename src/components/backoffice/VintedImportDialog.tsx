@@ -1,3 +1,4 @@
+import { useDialogKeyboard } from '../../lib/use-dialog-keyboard';
 import { IconEye, IconX } from './icons';
 import { BASE_CATEGORIES, BASE_STATUSES } from './catalog-config';
 import type { VintedCatalog } from './useVintedCatalog';
@@ -21,24 +22,28 @@ export function VintedImportDialog(props: VintedImportDialogProps) {
         splitVintedList, updateVintedPreviewItem, vintedImportError,
         vintedImportItems, vintedImportStatus, vintedLinksText
     } = props;
-    if (!(isVintedImportOpen)) return null;
+    const closeDialog = () => {
+        if (!isVintedImportWorking) setIsVintedImportOpen(false);
+    };
+    const dialog = useDialogKeyboard(isVintedImportOpen, closeDialog);
+    if (!isVintedImportOpen) return null;
 
     return (
-        <div onClick={(e) => { if (e.target === e.currentTarget && !isVintedImportWorking) setIsVintedImportOpen(false); }} className="fixed inset-0 bg-stone-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50 cursor-pointer overflow-y-auto">
-            <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl w-full max-w-5xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col border border-stone-200 cursor-default animate-fade-in">
+        <div onClick={(e) => { if (e.target === e.currentTarget) closeDialog(); }} className="fixed inset-0 bg-stone-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50 cursor-pointer overflow-y-auto">
+            <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="vinted-import-title" tabIndex={-1} onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl w-full max-w-5xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col border border-stone-200 cursor-default animate-fade-in">
                 <div className="p-5 border-b border-stone-100 bg-teal-50 flex items-start justify-between gap-4">
                     <div>
-                        <h2 className="text-xl font-black text-stone-900">Vinted Import</h2>
+                        <h2 id="vinted-import-title" className="text-xl font-black text-stone-900">Vinted Import</h2>
                         <p className="text-xs md:text-sm font-bold text-stone-500 mt-1">Φέρε, έλεγξε και επεξεργάσου τα στοιχεία πριν τα αποθηκεύσεις στον κατάλογο.</p>
                     </div>
-                    <button type="button" onClick={() => setIsVintedImportOpen(false)} className="text-stone-500 hover:text-stone-900 bg-white p-1 rounded-lg border border-stone-200"><IconX /></button>
+                    <button type="button" aria-label="Κλείσιμο εισαγωγής Vinted" disabled={isVintedImportWorking} onClick={closeDialog} className="text-stone-500 hover:text-stone-900 bg-white p-1 rounded-lg border border-stone-200"><IconX /></button>
                 </div>
 
                 <div className="p-5 overflow-y-auto space-y-5">
                     <section className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-4">
                         <div>
-                            <label className="block text-xs font-black uppercase tracking-wider text-stone-600 mb-2">Vinted links</label>
-                            <textarea
+                            <label htmlFor="vinted-import-links" className="block text-xs font-black uppercase tracking-wider text-stone-600 mb-2">Vinted links</label>
+                            <textarea id="vinted-import-links"
                                 value={vintedLinksText}
                                 onChange={(e) => setVintedLinksText(e.target.value)}
                                 rows={5}
@@ -239,7 +244,7 @@ export function VintedImportDialog(props: VintedImportDialogProps) {
                 </div>
 
                 <div className="p-5 border-t border-stone-100 bg-stone-50 flex flex-col sm:flex-row justify-end gap-3">
-                    <button type="button" onClick={() => setIsVintedImportOpen(false)} className="px-6 py-2.5 bg-white border border-stone-200 text-stone-700 rounded-lg text-sm font-bold hover:bg-stone-100 transition">Κλείσιμο</button>
+                    <button type="button" disabled={isVintedImportWorking} onClick={closeDialog} className="px-6 py-2.5 bg-white border border-stone-200 text-stone-700 rounded-lg text-sm font-bold hover:bg-stone-100 transition">Κλείσιμο</button>
                     <button type="button" onClick={handleImportVintedItems} disabled={isVintedImportWorking || !vintedImportItems.length} className="px-6 py-2.5 bg-stone-900 text-white rounded-lg text-sm font-black hover:bg-stone-800 transition disabled:opacity-50">
                         {isVintedImportWorking ? 'Δουλεύει...' : 'Import στο Back Office'}
                     </button>
