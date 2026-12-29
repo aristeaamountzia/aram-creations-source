@@ -1,0 +1,5 @@
+isSubmitting}
+@@ -145,7 +145,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
+ 
+             <div>
+               <label htmlFor="cont
