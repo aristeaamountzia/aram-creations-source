@@ -187,7 +187,7 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
   const displayedReviews = authenticReviews.slice(0, visibleCount);
   const hasMore = visibleCount < authenticReviews.length;
   const totalReviewCount = Math.max(Number(stats.feedbackCount) || 0, reviews.length);
-  const ratingScore = Number.isFinite(stats.ratingScore) && stats.ratingScore >= 0 && stats.ratingScore <= 5 && totalReviewCount > 0
+  const ratingScore = stats.ratingScore != null && Number.isFinite(stats.ratingScore) && stats.ratingScore >= 0 && stats.ratingScore <= 5 && totalReviewCount > 0
     ? new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(stats.ratingScore)
     : null;
 
@@ -272,12 +272,12 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
                   </div>
 
                   {/* Rating Stars */}
-                  {Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5 && <div role="img" aria-label={t(`Βαθμολογία ${review.rating} από 5`, `Rated ${review.rating} out of 5`)} className="flex items-center gap-0.5 mb-2.5">
+                  {review.rating != null && Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5 && <div role="img" aria-label={t(`Βαθμολογία ${review.rating} από 5`, `Rated ${review.rating} out of 5`)} className="flex items-center gap-0.5 mb-2.5">
                     {Array.from({ length: 5 }, (_, i) => (
                       <Star
                         key={i}
                         aria-hidden="true"
-                        className={`w-3 h-3 ${i < review.rating ? 'fill-amber-500 text-amber-600' : 'text-stone-300'}`}
+                        className={`w-3 h-3 ${i < Number(review.rating) ? 'fill-amber-500 text-amber-600' : 'text-stone-300'}`}
                         strokeWidth={1.5}
                       />
                     ))}

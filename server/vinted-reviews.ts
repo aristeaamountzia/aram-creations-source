@@ -1,6 +1,7 @@
 import { isAuthenticVintedReview, sanitizeVintedReview } from '../src/lib/vinted-sanitizer';
 import { VintedReview, VintedReviewsStats, VintedReviewsPayload } from '../src/types/vinted-reviews';
 import { adminDatabase } from './admin-database';
+import { reportedValue, vintedReviewSummary } from '../src/lib/vinted-ratings';
 
 export const DEFAULT_VINTED_MEMBER_ID = '231329281';
 
@@ -219,11 +220,7 @@ export async function fetchLiveVintedReviews(memberId = DEFAULT_VINTED_MEMBER_ID
   }
 
   // 1. Fetch user profile stats
-  let userStats: VintedReviewsStats = {
-    ...BUNDLED_VINTED_STATS,
-    memberId,
-    lastUpdated: new Date().toISOString()
-  };
+  let userStats: VintedReviewsStats | null = null;
 
   try {
     const userRes = await fetch(`https://www.vinted.gr/api/v2/users/${memberId}`, {
@@ -238,19 +235,20 @@ export async function fetchLiveVintedReviews(memberId = DEFAULT_VINTED_MEMBER_ID
           memberId: String(u.id || memberId),
           login: u.login || 'aramcreations',
           feedbackCount: Number(u.feedback_count) || 0,
-          positiveFeedbackCount: Number(u.positive_feedback_count) || 0,
+          positiveFeedbackCount: reportedValue(u.positive_feedback_count, 0, Number.MAX_SAFE_INTEGER),
           neutralFeedbackCount: Number(u.neutral_feedback_count) || 0,
           negativeFeedbackCount: Number(u.negative_feedback_count) || 0,
-          feedbackReputation: Number(u.feedback_reputation) || 1,
-          ratingScore: 5.0,
+          feedbackReputation: reportedValue(u.feedback_reputation, 0, 1),
+          ratingScore: reportedValue(u.rating_score, 0, 5),
           itemCount: Number(u.item_count) || 0,
           lastUpdated: new Date().toISOString()
         };
       }
     }
   } catch (userErr: any) {
-    console.warn('Vinted user stats call failed, continuing with feedback listing:', userErr.message);
+    console.warn('Vinted user stats call failed:', userErr.message);
   }
+  if (!userStats) throw new Error('Δεν ανακτήθηκαν τα στοιχεία του προφίλ Vinted. Οι αποθηκευμένες αξιολογήσεις διατηρήθηκαν.');
 
   // 2. Fetch feedback list
   const feedbacksRes = await fetch(
@@ -282,7 +280,7 @@ export async function fetchLiveVintedReviews(memberId = DEFAULT_VINTED_MEMBER_ID
       id: item.id,
       date: item.created_at_ts || new Date().toISOString(),
       formattedDate: formatGreekDate(item.created_at_ts),
-      rating: Number(item.rating) || 5,
+      rating: reportedValue(item.rating, 1, 5),
       feedback: cleanText,
       systemFeedback: isSystem,
       userLogin: item.user_login || item.user?.login || 'Vinted Member',
@@ -312,12 +310,7 @@ export async function persistVintedReviewsToFirestore(
 
     // Also update settings/shop with the latest summary stats so public store listeners get it immediately
     await db.collection('settings').doc('shop').set({
-      vintedReviewsSummary: {
-        total: stats.feedbackCount,
-        positivePercent: 100,
-        rating: stats.ratingScore,
-        lastUpdated: stats.lastUpdated
-      }
+      vintedReviewsSummary: vintedReviewSummary(stats)
     }, { merge: true });
   } catch (error: any) {
     console.warn('Could not persist Vinted reviews to Firestore:', error.message);

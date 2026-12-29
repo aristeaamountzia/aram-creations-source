@@ -538,7 +538,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
 
   return (
     <SectionShell section="shop" className="catalog-view">
-      <CollectionHero key={`${resolvedHeroVideoUrl}-${shopSettings.heroImageUrl}`} collection="shop" videoUrl={resolvedHeroVideoUrl} posterUrl={shopSettings.heroImageUrl}
+      <CollectionHero collection="shop" videoUrl={resolvedHeroVideoUrl} posterUrl={shopSettings.heroImageUrl}
         title={t(shopSettings.heroTitle.trim() || "Χειροποίητα κοσμήματα", "Handmade jewelry")}
         description={t(shopSettings.heroSubtitle.trim(), "Necklaces, earrings and sets with real flowers preserved in clear resin.")} appearance={shopSettings.heroAppearance} />
 

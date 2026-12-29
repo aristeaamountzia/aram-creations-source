@@ -2,7 +2,7 @@ export interface VintedReview {
   id: string | number;
   date: string;
   formattedDate: string;
-  rating: number; // 1-5
+  rating: number | null;
   feedback: string;
   systemFeedback: boolean;
   userLogin: string;
@@ -14,11 +14,11 @@ export interface VintedReviewsStats {
   memberId: string;
   login: string;
   feedbackCount: number;
-  positiveFeedbackCount: number;
+  positiveFeedbackCount: number | null;
   neutralFeedbackCount: number;
   negativeFeedbackCount: number;
-  feedbackReputation: number; // 1.0 = 100%
-  ratingScore: number; // 5.0
+  feedbackReputation: number | null;
+  ratingScore: number | null;
   itemCount: number;
   lastUpdated: string;
 }

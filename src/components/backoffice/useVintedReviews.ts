@@ -3,6 +3,7 @@ import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { resolveVintedApiBase } from '../../lib/vinted-local-server';
 import { auth } from '../../firebase-auth';
 import { db } from '../../firebase';
+import { vintedReviewSummary } from '../../lib/vinted-ratings';
 import { notifyOperationError, notifyOperationSuccess } from '../../lib/sound-notifications';
 import type { VintedReview, VintedReviewsStats } from '../../types/vinted-reviews';
 
@@ -75,12 +76,7 @@ export function useVintedReviews() {
                 updatedAt: new Date().toISOString()
             }, { merge: true });
             await setDoc(doc(db, 'settings', 'shop'), {
-                vintedReviewsSummary: {
-                    total: payload.stats.feedbackCount,
-                    positivePercent: 100,
-                    rating: payload.stats.ratingScore,
-                    lastUpdated: payload.stats.lastUpdated
-                }
+                vintedReviewsSummary: vintedReviewSummary(payload.stats)
             }, { merge: true });
             setVintedReviewsData({
                 stats: payload.stats,
@@ -89,8 +85,9 @@ export function useVintedReviews() {
 
             setVintedSyncPercent(100);
             setVintedSyncStep('Ολοκληρώθηκε επιτυχώς!');
-            setVintedSyncSuccess(`Συγχρονίστηκαν ${payload.reviews.length} αξιολογήσεις με βαθμολογία ${payload.stats.ratingScore || 5.0}!`);
-            notifyOperationSuccess('Συγχρονισμός Vinted', `Συγχρονίστηκαν ${payload.reviews.length} αξιολογήσεις με βαθμολογία ${payload.stats.ratingScore || 5.0}!`);
+            const message = `Συγχρονίστηκαν ${payload.reviews.length} αξιολογήσεις.`;
+            setVintedSyncSuccess(message);
+            notifyOperationSuccess('Συγχρονισμός Vinted', message);
         } catch (err) {
             setVintedSyncError(err.message || 'Αποτυχία συγχρονισμού αξιολογήσεων Vinted');
             notifyOperationError('Σφάλμα Συγχρονισμού Vinted', err.message || 'Αποτυχία συγχρονισμού αξιολογήσεων Vinted');

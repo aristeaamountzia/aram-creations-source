@@ -1,11 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { reportedValue, vintedReviewSummary } from '../src/lib/vinted-ratings';
 import {
   formatGreekDate,
   BUNDLED_VINTED_REVIEWS,
   BUNDLED_VINTED_STATS,
   getVintedReviews
 } from './vinted-reviews';
+
+test('review summaries retain missing scores and reflect the reported positive count', () => {
+  assert.equal(reportedValue(undefined, 0, 5), null);
+  assert.equal(reportedValue('', 0, 5), null);
+  assert.equal(reportedValue('0', 0, 5), 0);
+  assert.equal(reportedValue('4.6', 0, 5), 4.6);
+  assert.equal(reportedValue(9, 0, 5), null);
+  const stats = { ...BUNDLED_VINTED_STATS, feedbackCount: 20, positiveFeedbackCount: 16, ratingScore: null };
+  assert.equal(vintedReviewSummary(stats).rating, null);
+  assert.equal(vintedReviewSummary(stats).positivePercent, 80);
+  assert.equal(vintedReviewSummary({ ...stats, positiveFeedbackCount: 0 }).positivePercent, 0);
+  assert.equal(vintedReviewSummary({ ...stats, positiveFeedbackCount: null }).positivePercent, null);
+});
 
 test('formatGreekDate converts ISO timestamps to Greek date format', () => {
   const result = formatGreekDate('2026-10-27T16:18:36+01:00');

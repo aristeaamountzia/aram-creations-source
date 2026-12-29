@@ -240,7 +240,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
           {shareError}
         </div>)}
 
-      <CollectionHero key={heroVideoUrl} collection="portfolio" videoUrl={heroVideoUrl}
+      <CollectionHero collection="portfolio" videoUrl={heroVideoUrl}
         title={t(design.title, 'Portfolio')} description={t(design.subtitle, 'Sculpture, drawing, photography and digital work.')} appearance={design.heroAppearance}>
         <button type="button" className="studio-link" onClick={() => onContactArtist()}>
           <Mail size={16} aria-hidden="true" /> {t(design.contactLabel, 'Contact')}

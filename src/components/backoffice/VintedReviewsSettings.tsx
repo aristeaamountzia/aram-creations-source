@@ -68,11 +68,7 @@ export function VintedReviewsSettings({ vintedReviewsData, isSyncingVintedReview
                 <span className="text-[10px] uppercase font-bold text-stone-400 block mb-1">Βαθμολογία</span>
                 <div className="flex items-center gap-1.5">
                     <span className="text-2xl font-bold font-mono text-stone-900">{vintedReviewsData.stats.ratingScore ?? '—'}</span>
-                    <div className="flex text-amber-500">
-                        {[...Array(5)].map((_, i) => (
-                            <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                        ))}
-                    </div>
+                    {vintedReviewsData.stats.ratingScore != null && <span className="text-sm text-stone-600">/5</span>}
                 </div>
             </div>
 
@@ -125,7 +121,7 @@ export function VintedReviewsSettings({ vintedReviewsData, isSyncingVintedReview
                                 <span className="text-[10px] text-stone-400">{rev.formattedDate}</span>
                             </div>
                             <div className="flex text-amber-500">
-                                {[...Array(rev.rating || 5)].map((_, i) => (
+                                {Array.from({ length: Number.isInteger(rev.rating) && rev.rating != null && rev.rating >= 1 && rev.rating <= 5 ? rev.rating : 0 }, (_, i) => (
                                     <Star key={i} className="w-3 h-3 fill-amber-400 text-amber-400" />
                                 ))}
                             </div>
