@@ -13,6 +13,8 @@ import { recoverBackup } from './backup-recovery';
 
 function fixture() {
   const objects = new Map<string, any>(), versions = new Map<string, any>(), records = new Map<string, any>();
+  const throttleWrites = new Map<string, number>();
+  let capturedAt: Timestamp | undefined;
   let generation = 0, reads = 0, copies = 0, writes = 0;
   const bucket: any = { name: 'aramcreations-e1529.firebasestorage.app', storage: { bucket: () => bucket }, file(name: string, options?: any) {
     const object = () => {
@@ -24,6 +26,8 @@ function fixture() {
     return { name,
       getMetadata: async () => [object().metadata], download: async () => [Buffer.from(object().bytes)],
       save: async (data: any, config: any = {}) => {
+        const attempts = throttleWrites.get(name) || 0;
+        if (attempts > 0) { throttleWrites.set(name, attempts - 1); throw Object.assign(new Error('Rate limited fixture'), {code: 429}); }
         const current = objects.get(name), required = config.preconditionOpts?.ifGenerationMatch;
         if (required !== undefined && String(required) !== String(current?.metadata.generation || 0)) throw Object.assign(new Error('Generation conflict'), { code: 412 });
         const bytes = Buffer.from(data), metadata = { ...config.metadata, name, generation: String(++generation), size: String(bytes.length), crc32c: createHash('sha256').update(bytes).digest('base64') };
@@ -48,7 +52,7 @@ function fixture() {
   const collection = (path: string) => {
     const query = { path, limit: (_count: number) => query, get: async () => {
       const docs = [...records.keys()].filter(key => key.startsWith(path + '/') && key.split('/').length === path.split('/').length + 1).map(snap);
-      return { docs, size: docs.length, empty: !docs.length };
+      return { docs, size: docs.length, empty: !docs.length, readTime: capturedAt };
     } }; return query;
   };
   const db: any = { doc: ref, collection, getAll: async (...refs: any[]) => refs.map(r => snap(r.path)),
@@ -58,7 +62,7 @@ function fixture() {
       pending.forEach(row => { records.set(row.ref.path, row.data); writes++; });
     } }; }
   };
-  return { bucket, db, records, objects, versions, stats: () => ({ reads, copies, writes }) };
+  return { bucket, db, records, objects, versions, throttleWrites, captureAt: (date: string) => { capturedAt = Timestamp.fromDate(new Date(date)); }, stats: () => ({ reads, copies, writes }) };
 }
 const ownUrl = 'https://firebasestorage.googleapis.com/v0/b/aramcreations-e1529.firebasestorage.app/o/jewelry%2Foriginal.jpg?alt=media&token=original-token';
 const externalUrl = 'https://static.wixstatic.com/media/external.jpg';
@@ -339,4 +343,59 @@ test('restoring a frequent backup preserves existing catalogHistory', async () =
 test('backup schedules are 30-minute frequent plus daily full', () => {
   assert.equal(frequentSchedule.schedule, '*/30 * * * *');
   assert.equal(dailySchedule.schedule, '0 3 * * *');
+});
+
+test('full backup recovers both hero image settings and a recorded withdrawal', async () => {
+  const f = fixture();
+  const settings = { heroImageUrl: ownUrl, portfolioHeroImageUrl: externalUrl };
+  const declaration = { orderReference: 'QA', receivedAt: '2026-12-29T12:00:00Z', customer: { state: 'sent' } };
+  f.records.set('settings/shop', settings);
+  f.records.set('withdrawals/fixture', declaration);
+  await f.bucket.file('jewelry/original.jpg').save('original image bytes', { metadata: { contentType: 'image/jpeg' } });
+  const { backup } = await fixtureBackup(f);
+  assert.equal(backup.mediaIncluded, true);
+  assert.ok(backup.media.some(entry => entry.urls.includes(externalUrl)));
+  const mislabeled = { ...backup, missingMedia: [{ url: externalUrl, error: 'fixture' }] };
+  await assert.rejects(() => recoverBackup(mislabeled, f, {prefix:'recovery_qa_', apply:true}), /--allow-partial/);
+  const plan = await recoverBackup(backup, f, {prefix:'recovery_qa_'});
+  assert.equal(plan.dryRun, true);
+  await recoverBackup(backup, f, {prefix:'recovery_qa_', apply:true});
+  assert.equal(f.records.get('recovery_qa_settings/shop').heroImageUrl, ownUrl);
+  assert.match(f.records.get('recovery_qa_settings/shop').portfolioHeroImageUrl, /jewelry%2Frecovered/);
+  assert.deepEqual(f.records.get('recovery_qa_withdrawals/fixture'), declaration);
+});
+
+test('a throttled worker and a newer incomplete full backup preserve both healthy slots', async () => {
+  const f = fixture();
+  f.captureAt('2026-12-29T10:01:00Z');
+  f.records.set('settings/shop', { marker: 'healthy' });
+  const healthy = await fixtureBackup(f);
+  assert.equal(healthy.status.status, 'complete');
+  const canonical = [...f.objects.keys()].filter(name => /^backups\/catalog\/(slot|daily)-/.test(name));
+  assert.equal(canonical.length, 2);
+  const originals = canonical.map(name => f.objects.get(name).metadata.generation);
+  f.captureAt('2026-12-29T10:02:00Z');
+  f.records.set('settings/shop', { marker: 'newer', heroImageUrl: ownUrl });
+  let token = '';
+  const queued = await createBackup(new Date(), f as any, async (_id, value) => { token = value; }, 'fixture-key');
+  const jobKey = 'backups/jobs/' + queued.jobId + '.json';
+  f.throttleWrites.set(jobKey, 2);
+  await runBackupJob(queued.jobId, token, f as any, 'fixture-key', externalFetch as any);
+  assert.equal(f.throttleWrites.get(jobKey), 0);
+  const partial = await backupJobStatus(queued.jobId, f as any);
+  assert.equal(partial.status, 'partial');
+  assert.equal(partial.name, 'partial-full.json.gz');
+  assert.deepEqual(canonical.map(name => f.objects.get(name).metadata.generation), originals);
+  await recoverBackup(healthy.backup, f, {prefix:'recovery_older_', apply:true});
+  assert.equal(f.records.get('recovery_older_settings/shop').marker, 'healthy');
+  await f.bucket.file('jewelry/original.jpg').save('recovery test media', {metadata:{contentType:'image/jpeg'}});
+  f.captureAt('2026-12-29T10:03:00Z');
+  const repaired = await fixtureBackup(f);
+  assert.equal(repaired.status.status, 'complete');
+  assert.ok(canonical.every((name, i) => f.objects.get(name).metadata.generation !== originals[i]));
+  assert.equal(JSON.parse(gunzipSync(f.objects.get('backups/catalog/' + partial.name).bytes).toString()).mediaIncluded, false);
+  await recoverBackup(repaired.backup, f, {prefix:'recovery_later_', apply:true});
+  assert.equal(f.records.get('recovery_later_settings/shop').heroImageUrl, ownUrl);
+  const recoveredMedia = repaired.backup.media.find(entry => entry.urls.includes(ownUrl))!;
+  assert.equal(f.objects.get(recoveredMedia.archive).bytes.toString(), 'recovery test media');
 });

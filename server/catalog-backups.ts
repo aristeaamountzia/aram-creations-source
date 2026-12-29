@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { adminDatabase } from './admin-database';
@@ -19,7 +20,26 @@ function workerKey() {
   return key;
 }
 export const backupWorkerToken = (id: string, key: string) => createHmac('sha256', key).update('aram-backup:' + id).digest('hex');
-const saveJob = (bucket: any, job: Job) => bucket.file(jobName(job.id)).save(JSON.stringify(job), { resumable: false, metadata: { contentType: 'application/json', cacheControl: 'private, no-store' } });
+function storageThrottled(error: unknown) {
+  return Number((error as {code?: unknown})?.code) === 429;
+}
+
+async function retryStorageWrite(write: () => Promise<unknown>) {
+  for (let attempt = 0; ; attempt++) {
+    try { return await write(); }
+    catch (error) {
+      if (!storageThrottled(error) || attempt >= 3) throw error;
+      await delay(500 * 2 ** attempt + Math.floor(Math.random() * 250));
+    }
+  }
+}
+
+const saveJob = (bucket: any, job: Job, generation?: string | number) => retryStorageWrite(() =>
+  bucket.file(jobName(job.id)).save(JSON.stringify(job), {
+    resumable: false, ...(generation ? { preconditionOpts: { ifGenerationMatch: generation } } : {}),
+    metadata: { contentType: 'application/json', cacheControl: 'private, no-store' }
+  }));
+
 
 export interface BackupContext { deploy?: { id?: string }; site?: { name?: string } }
 export function backupWorkerUrl(context?: BackupContext) {
@@ -78,21 +98,28 @@ async function publishSlot(bucket: any, name: string, bytes: Buffer, metadata: a
   const file = bucket.file(BACKUP_PREFIX + name);
   for (let attempt = 0; attempt < 3; attempt++) {
     const current = await existingMetadata(file);
+    if (metadata.metadata.checkpoint === 'true' && current?.metadata?.checkpoint === 'false') return;
     // A slower old job cannot overwrite a newer snapshot in the rotating slot.
-    if (String(current?.metadata?.createdAt || '') > metadata.metadata.createdAt) return;
-    try { await file.save(bytes, { resumable: false, metadata, preconditionOpts: { ifGenerationMatch: current?.generation || 0 } }); return; }
+    const replacesPartial = metadata.metadata.mediaIncluded === 'true' && current?.metadata?.mediaIncluded === 'false';
+    if (!replacesPartial && String(current?.metadata?.createdAt || '') > metadata.metadata.createdAt) return;
+    try { await retryStorageWrite(() => file.save(bytes, { resumable: false, metadata, preconditionOpts: { ifGenerationMatch: current?.generation || 0 } })); return; }
     catch (error: any) { if (error.code !== 412 || attempt === 2) throw error; }
   }
 }
 
-async function publishBackup(backup: FullBackup, bucket: any, id: string) {
+async function publishBackup(backup: FullBackup, bucket: any, id: string, checkpoint = false) {
   const bytes = gzipSync(JSON.stringify(backup)), now = new Date(backup.createdAt);
   const halfHour = Math.floor(now.getTime() / 1800000) % 48, day = Math.floor(now.getTime() / 86400000) % 7;
   const metadata = { contentType: 'application/gzip', cacheControl: 'private, no-store', metadata: {
     createdAt: backup.createdAt, records: String(backup.documents.length), mediaIncluded: String(backup.mediaIncluded),
-    mediaFiles: String(backup.media.length), missingMedia: String(backup.missingMedia.length), format: backup.format, jobId: id,
+    mediaFiles: String(backup.media.length), missingMedia: String(backup.missingMedia.length), format: backup.format, jobId: id, checkpoint: String(checkpoint),
     backupKind: backup.kind || 'full', includesHistory: String(backup.includesHistory ?? true)
   } };
+  if (!backup.mediaIncluded) {
+    const name = `partial-${backup.kind || 'full'}.json.gz`;
+    await publishSlot(bucket, name, bytes, metadata);
+    return name;
+  }
   await publishSlot(bucket, `slot-${halfHour}.json.gz`, bytes, metadata);
   // Only a full backup may occupy a daily slot; a frequent backup must never
   // overwrite the day's history-bearing snapshot.
@@ -111,7 +138,7 @@ export async function runBackupJob(id: string, token: string, services = adminDa
   if (Date.now() - Date.parse(job.createdAt) > 60 * 60 * 1000) throw new Error('Η εργασία backup έχει λήξει.');
   if (['reading', 'media'].includes(job.status)) return;
   job.status = 'reading'; job.startedAt = new Date().toISOString();
-  try { await jobFile.save(JSON.stringify(job), { resumable: false, preconditionOpts: { ifGenerationMatch: current.generation }, metadata: { contentType: 'application/json', cacheControl: 'private, no-store' } }); }
+  try { await saveJob(services.bucket, job, current.generation); }
   catch (error: any) { if (error.code === 412) return; throw error; }
   try {
     const kind: BackupKind = job.kind === 'frequent' ? 'frequent' : 'full';
@@ -122,18 +149,24 @@ export async function runBackupJob(id: string, token: string, services = adminDa
       seedPortfolio: PORTFOLIO_RECOVERY_SEED.map(encodeBackupValue), media: [], missingMedia: [] };
     // The consistent document snapshot survives even if media transfer is interrupted.
     backup.missingMedia = urls.map(url => ({ url, error: 'Εκκρεμεί η αντιγραφή του αρχείου.' }));
-    await publishBackup(backup, services.bucket, id);
+    job.name = await publishBackup(backup, services.bucket, id, true);
     backup.missingMedia = [];
     job.status = 'media'; job.total = urls.length; await saveJob(services.bucket, job);
-    let cursor = 0, progress = Promise.resolve();
+    let cursor = 0, progress = Promise.resolve(), lastProgress = Date.now();
     const worker = async () => {
       while (cursor < urls.length) {
         const url = urls[cursor++];
         try { backup.media.push(await archiveMedia(services.bucket, url, fetcher)); }
         catch (error: any) { backup.missingMedia.push({ url, error: error.message }); }
         job.processed++; job.missing = backup.missingMedia.length;
-        if (job.processed % 5 === 0 || job.processed === job.total) {
-          const value = { ...job }; progress = progress.then(() => saveJob(services.bucket, value)); await progress;
+        if (Date.now() - lastProgress >= 20_000 && job.processed < job.total) {
+          lastProgress = Date.now();
+          const value = { ...job };
+          progress = progress.then(async () => {
+            try { await saveJob(services.bucket, value); }
+            catch (error) { if (!storageThrottled(error)) throw error; }
+          });
+          await progress;
         }
       }
     };
@@ -143,23 +176,32 @@ export async function runBackupJob(id: string, token: string, services = adminDa
     job.status = backup.mediaIncluded ? 'complete' : 'partial';
     if (backup.missingMedia.length) job.error = `${backup.missingMedia.length} αρχεία δεν αντιγράφηκαν. ${backup.missingMedia[0].error}`;
     await saveJob(services.bucket, job);
-  } catch (error: any) { job.status = 'failed'; job.error = error.message; await saveJob(services.bucket, job); throw error; }
+  } catch (error: any) {
+    job.status = 'failed'; job.error = error.message;
+    try { await saveJob(services.bucket, job); } catch { /* Preserve the original worker failure. */ }
+    throw error;
+  }
 }
 
 export async function listBackups() {
   const { bucket } = adminDatabase();
   const [files] = await bucket.getFiles({ prefix: BACKUP_PREFIX });
-  return files.filter(file => /\/(slot-\d+|daily-\d+)\.json\.gz$/.test(file.name)).map(file => ({
+  const completeJobs = new Set(files.filter(file => file.metadata.metadata?.mediaIncluded === 'true')
+    .map(file => file.metadata.metadata?.jobId).filter(Boolean));
+  return files.filter(file => backupNamePattern.test(file.name.slice(BACKUP_PREFIX.length)) &&
+    !(file.metadata.metadata?.checkpoint === 'true' && completeJobs.has(file.metadata.metadata?.jobId))).map(file => ({
     name: file.name.slice(BACKUP_PREFIX.length), createdAt: file.metadata.metadata?.createdAt,
     records: file.metadata.metadata?.records, mediaIncluded: file.metadata.metadata?.mediaIncluded,
     format: file.metadata.metadata?.format, mediaFiles: file.metadata.metadata?.mediaFiles,
     missingMedia: file.metadata.metadata?.missingMedia,
     backupKind: file.metadata.metadata?.backupKind || 'full',
+    checkpoint: file.metadata.metadata?.checkpoint,
     includesHistory: file.metadata.metadata?.includesHistory ?? 'true'
   })).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 }
+const backupNamePattern = /^(?:slot-(?:[0-9]|[1-3][0-9]|4[0-7])|daily-[0-6]|partial-(?:full|frequent))\.json\.gz$/;
 export function assertBackupName(name: string) {
-  if (!/^(slot-(?:[0-9]|[1-3][0-9]|4[0-7])|daily-[0-6])\.json\.gz$/.test(name)) throw new Error('Μη έγκυρο όνομα backup.');
+  if (!backupNamePattern.test(name)) throw new Error('Μη έγκυρο όνομα backup.');
 }
 export async function downloadBackup(name: string) {
   assertBackupName(name);

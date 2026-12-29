@@ -18,13 +18,15 @@ function categoryIn(text: string) {
 }
 export const classifyVintedCategory = (title: string, metadata = '', description = '') => categoryIn(title) || categoryIn(metadata) || categoryIn(description) || 'Άλλα';
 
-export function listingState(item: any): { availability: 'sold' | 'reserved' | 'available' | 'unavailable'; isSold: boolean; isReserved: boolean } | null {
+export function listingState(item: any): { availability: 'sold' | 'reserved' | 'available' | 'hidden' | 'closed' | 'unavailable'; isSold: boolean; isReserved: boolean } | null {
   const status = typeof item.status === 'string' ? item.status.toLowerCase() : '';
   const explicit = String(item.availability || item.item_status || '').toLowerCase();
   const states = [status, explicit];
   if (item.is_sold === true || states.includes('sold')) return { availability: 'sold', isSold: true, isReserved: false };
   if (item.is_reserved === true || states.includes('reserved')) return { availability: 'reserved', isSold: false, isReserved: true };
-  if (item.is_closed === true || item.is_hidden === true || states.some(s => ['unavailable', 'closed', 'deleted'].includes(s))) return { availability: 'unavailable', isSold: false, isReserved: false };
+  if (item.is_hidden === true || states.includes('hidden')) return { availability: 'hidden', isSold: false, isReserved: false };
+  if (item.is_closed === true || states.some(s => ['closed', 'deleted'].includes(s))) return { availability: 'closed', isSold: false, isReserved: false };
+  if (states.includes('unavailable')) return { availability: 'unavailable', isSold: false, isReserved: false };
   if (states.some(s => ['available', 'active', 'in_stock'].includes(s)) || (item.is_sold === false && item.is_reserved === false && item.is_closed === false)) return { availability: 'available', isSold: false, isReserved: false };
   return null;
 }
@@ -43,7 +45,7 @@ export function extractListingState(html: string, id: string) {
       if (c === '"') quoted = true;
       else if (c === '{') depth++;
       else if (c === '}' && --depth === 0) {
-        try { const item = JSON.parse(source.slice(start, i+1)); if (String(item.id) === id) { const result = listingState(item); if (result?.isSold) return result; if (result && (!best || result.isReserved)) best = result; } } catch {}
+        try { const item = JSON.parse(source.slice(start, i+1)); if (String(item.id) === id) { const result = listingState(item); if (result?.isSold) return result; if (result && (!best || result.isReserved || (best.availability === 'available' && result.availability !== 'available'))) best = result; } } catch {}
         break;
       }
     }

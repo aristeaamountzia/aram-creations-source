@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { fetchBackup, waitForBackup } from '../lib/catalog-backup-request';
 import { auth } from '../firebase-auth';
 import { notifyOperationSuccess, notifyOperationError } from '../lib/sound-notifications';
 
@@ -11,7 +12,7 @@ export function CatalogBackups() {
   async function request(method = 'GET', params = new URLSearchParams(), signal?: AbortSignal) {
     const token = await auth.currentUser?.getIdToken();
     if (!token) throw new Error('Συνδέσου ξανά ως διαχειριστής.');
-    const response = await fetch('/api/catalog-backups' + (params.size ? '?' + params : ''), { method, headers: { Authorization: `Bearer ${token}` }, signal });
+    const response = await fetchBackup('/api/catalog-backups' + (params.size ? '?' + params : ''), { method, headers: { Authorization: `Bearer ${token}` }, signal });
     const data = await response.json().catch(() => null);
     if (!response.ok || !data) throw new Error(data?.error || `Μη έγκυρη απόκριση backup (HTTP ${response.status}).`);
     return data;
@@ -44,11 +45,7 @@ export function CatalogBackups() {
         }
         setProgress(job.total ? Math.round(job.processed * 100 / job.total) : 0);
         setMessage(job.status === 'media' ? `2/2: Αντιγραφή αρχείων ${job.processed}/${job.total} (${job.total ? Math.round(job.processed * 100 / job.total) : 0}%)` : '1/2: Αποθήκευση καταλόγων, παραγγελιών και ιστορικού…');
-        await new Promise<void>((resolve, reject) => {
-          const abort = () => { clearTimeout(timer); reject(new DOMException('Ακύρωση αναμονής.', 'AbortError')); };
-          const timer = setTimeout(() => { controller.signal.removeEventListener('abort', abort); resolve(); }, 2000);
-          controller.signal.addEventListener('abort', abort, { once: true });
-        });
+        await waitForBackup(5000, controller.signal);
       }
       throw new Error('Δεν επιβεβαιώθηκε ολοκλήρωση μέσα σε 16 λεπτά. Έλεγξε ξανά τη λίστα αντιγράφων.');
     } catch (err: any) {
@@ -73,7 +70,7 @@ export function CatalogBackups() {
     <button disabled={busy} onClick={create} className="self-start rounded-lg border bg-white px-3 py-2 text-sm disabled:opacity-50">Backup τώρα</button>
     <label className="flex min-w-0 max-w-full items-center gap-2 text-sm">Λήψη<select disabled={busy} value="" onChange={e => e.target.value && download(e.target.value)} className="min-w-0 w-full max-w-full rounded border bg-white p-2 sm:w-auto">
       <option value="">Επιλογή αντιγράφου ({list.length})</option>
-      {list.map(row => <option key={row.name} value={row.name}>{new Date(row.createdAt).toLocaleString('el-GR')} · {row.name.startsWith('daily') ? 'Ημερήσιο πλήρες' : row.backupKind === 'frequent' ? '30 λεπτών, χωρίς ιστορικό' : 'Πλήρες'} · {row.mediaIncluded === 'true' ? 'Αρχεία πλήρη' : row.format === 'aram-catalog-v2' ? 'Μερικό' : 'Δεδομένα μόνο'}</option>)}
+      {list.map(row => <option key={row.name} value={row.name}>{new Date(row.createdAt).toLocaleString('el-GR')} · {row.name.startsWith('daily') ? 'Ημερήσιο πλήρες' : row.backupKind === 'frequent' ? '30 λεπτών, χωρίς ιστορικό' : 'Πλήρες'} · {row.mediaIncluded === 'true' ? 'Αρχεία πλήρη' : row.checkpoint === 'true' ? 'Στιγμιότυπο δεδομένων' : row.format === 'aram-catalog-v2' ? 'Μερικό' : 'Δεδομένα μόνο'}</option>)}
     </select></label>
     </div>
     {busy && progress !== null && <progress className="block mt-3 w-full" max={100} value={progress} aria-label="Πρόοδος backup" />}

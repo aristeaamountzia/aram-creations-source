@@ -39,7 +39,8 @@ test('current listing status ignores recommended listings and supports numeric/s
   assert.equal(extractListingState(source, '999'), null);
 });
 test('closed is unavailable, not proof of sale; condition codes do not imply availability', () => {
-  assert.equal(listingState({ is_closed: true })?.availability, 'unavailable');
+  assert.equal(listingState({ is_closed: true })?.availability, 'closed');
+  assert.equal(listingState({ is_hidden: true })?.availability, 'hidden');
   assert.equal(listingState({ is_closed: true, is_reserved: true })?.availability, 'reserved');
   assert.equal(listingState({ status: 4 }), null);
   assert.equal(listingState({ is_sold: false }), null);

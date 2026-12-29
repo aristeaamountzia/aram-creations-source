@@ -130,7 +130,7 @@ export function VintedRefresh({
                 images: 'mediaList' in update.patch,
                 priceValue: String(update.patch.price ?? item.price ?? ''),
                 statusValue: update.patch.status || item.status || 'Διαθέσιμο',
-                stockValue: String(Math.min(1, Math.max(0, Number(update.patch.stock ?? item.stock ?? 1))))
+                stockValue: String(Math.max(0, Number(update.patch.stock ?? item.stock ?? 1)))
               },
               selected: hasAnyChange,
               checkedAt: new Date().toLocaleTimeString('el-GR'),
@@ -142,7 +142,9 @@ export function VintedRefresh({
                   ? 'Κρατημένο'
                   : payload.item.availability === 'available'
                   ? 'Διαθέσιμο'
-                  : 'Μη διαθέσιμο'
+                  : payload.item.availability === 'hidden' ? 'Κρυφή αγγελία'
+                  : payload.item.availability === 'closed' ? 'Κλειστή αγγελία'
+                  : 'Μη διαθέσιμη αγγελία'
                 : 'Δεν επιβεβαιώθηκε'
             }
           ]);
@@ -565,7 +567,7 @@ export function VintedRefresh({
                                 updateChoice(row, {
                                   availability: true,
                                   statusValue: e.target.value,
-                                  stockValue: ['Πουλήθηκε', 'Μη διαθέσιμο', 'Δωρίστηκε'].includes(e.target.value) ? '0' : '1'
+                                  stockValue: ['Πουλήθηκε', 'Μη διαθέσιμο', 'Δωρίστηκε'].includes(e.target.value) ? '0' : row.choices.stockValue
                                 })
                               }
                               className="rounded-lg border border-stone-300 p-1.5 text-xs font-medium bg-white"
@@ -582,6 +584,7 @@ export function VintedRefresh({
                             >
                               <option value="0">0 τεμάχια</option>
                               <option value="1">1 τεμάχιο</option>
+                              {Number(row.choices.stockValue) > 1 && <option value={row.choices.stockValue}>{row.choices.stockValue} τεμάχια</option>}
                             </select>
                           </div>
                         </div>

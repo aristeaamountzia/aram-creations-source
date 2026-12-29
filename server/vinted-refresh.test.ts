@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chooseRefreshPatch, refreshBaseline, vintedRefreshPatch, vintedSourceUrl, vintedRetryDelayMs } from '../src/lib/vinted-refresh';
+import { extractListingState } from './vinted-listing';
 const current = { price: 12, status: 'Διαθέσιμο', stock: 2, shopFavorites: 8, name: 'Local title' };
 test('missing metrics, invalid price and unknown availability do not erase local data', () => {
   const result = vintedRefreshPatch(current, { price: null, vintedFavorites: null, availabilityKnown: false });
@@ -71,4 +72,21 @@ test('a reported zero view count never erases a known Vinted view count', () => 
   assert.equal(result.patch.vintedViews, undefined);
   assert.equal(result.patch.vintedFavorites, 13);
   assert.ok(result.notes.some(note => note.includes('προηγούμενος αριθμός διατηρείται')));
+});
+
+test('matching hidden and closed listings never propose shop inventory or re-stock an archived listing', () => {
+  const fixture = (flags: object) => extractListingState(JSON.stringify({id: 123, ...flags}), '123');
+  for (const flags of [{is_hidden: true}, {is_closed: true}, {status: 'unavailable'}]) {
+    const remote = fixture(flags)!;
+    for (const item of [current, {...current, checkoutReservations:{order:1}}]) {
+      const proposed = vintedRefreshPatch(item, {...remote, availabilityKnown:true});
+      assert.deepEqual(proposed.patch, {});
+      const choices = {price:false, availability:false, favorites:false, views:false, images:false, priceValue:'12', statusValue:item.status, stockValue:'2'};
+      assert.deepEqual(chooseRefreshPatch(item, proposed.patch, choices), {});
+    }
+  }
+  const returning = fixture({status:'active'})!;
+  const withdrawn = {...current, status:'Μη διαθέσιμο', stock:0, lastVintedAvailability:'unavailable'};
+  assert.equal(vintedRefreshPatch(withdrawn,{...returning,availabilityKnown:true}).patch.stock,undefined);
+  assert.equal(vintedRefreshPatch(withdrawn,{...returning,availabilityKnown:true}).patch.status,undefined);
 });

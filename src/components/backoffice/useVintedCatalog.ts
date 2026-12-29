@@ -151,7 +151,7 @@ export function useVintedCatalog(dependencies: VintedCatalogDependencies) {
         const skippedDuplicates = [];
 
         try {
-            const vintedApiBase = await resolveVintedApiBase();
+            let vintedApiBase: string | undefined;
             for (let index = 0; index < links.length; index += 1) {
                 const link = links[index];
                 const knownBeforeFetch = findVintedImportDuplicate(
@@ -162,7 +162,11 @@ export function useVintedCatalog(dependencies: VintedCatalogDependencies) {
                     skippedDuplicates.push(knownBeforeFetch.item.name || knownBeforeFetch.item.title || link);
                     continue;
                 }
-                if (index > 0) await waitForVintedRequestWindow();
+                if (vintedApiBase === undefined) {
+                    vintedApiBase = await resolveVintedApiBase();
+                } else {
+                    await waitForVintedRequestWindow();
+                }
                 setVintedImportStatus(`Τραβάω στοιχεία από Vinted link ${index + 1}/${links.length}...`);
                 try {
                     const response = await fetch(`${vintedApiBase}/api/vinted-link?url=${encodeURIComponent(link)}`);

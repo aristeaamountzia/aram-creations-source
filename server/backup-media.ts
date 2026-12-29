@@ -23,7 +23,7 @@ export async function existingMetadata(file: any) {
 
 export function collectBackupMedia(values: any[]) {
   const urls = new Set<string>();
-  const mediaFields = new Set(['image', 'imageUrl', 'images', 'videoUrl', 'originalUrl', 'heroVideoUrl', 'portfolioHeroVideoUrl', 'mediaList', 'shopMedia', 'privateMedia', 'restoreBackup']);
+  const mediaFields = new Set(['image', 'imageUrl', 'images', 'videoUrl', 'originalUrl', 'heroImageUrl', 'portfolioHeroImageUrl', 'heroVideoUrl', 'portfolioHeroVideoUrl', 'mediaList', 'shopMedia', 'privateMedia', 'restoreBackup']);
   const visit = (value: any, mediaContext = false) => {
     if (typeof value === 'string') {
       if (mediaContext && value.startsWith('blob:')) urls.add(value);

@@ -39,15 +39,17 @@ export function vintedRefreshPatch(current: any, row: any) {
   }
   const reserved = Object.values(current.checkoutReservations || {}).some(q => Number(q) > 0);
   if (reserved) notes.push('Υπάρχει δέσμευση παραγγελίας· η κατάσταση και το απόθεμα προστατεύονται.');
-  else if (row.availabilityKnown === true) {
+  else if (row.availabilityKnown === true && ['hidden', 'closed', 'unavailable'].includes(row.availability) && row.isSold !== true) {
+    notes.push('Η αγγελία Vinted δεν είναι δημόσια ενεργή. Η κατάσταση και το απόθεμα του ARAM παραμένουν ίδια.');
+  } else if (row.availabilityKnown === true && (row.isSold === true || row.isReserved === true || row.availability === 'available')) {
     if (row.isSold === true) { patch.status = 'Πουλήθηκε'; patch.stock = 0; }
     else if (row.isReserved === true) patch.status = 'Κρατημένο';
-    else if (row.availability === 'unavailable') { patch.status = 'Μη διαθέσιμο'; patch.stock = 0; }
     else if (row.availability === 'available' && current.status === 'Κρατημένο' && current.lastVintedAvailability === 'reserved') patch.status = 'Διαθέσιμο';
     else if (row.availability === 'available' && current.status !== 'Διαθέσιμο') notes.push('Το Vinted είναι διαθέσιμο· η τοπική κατάσταση δεν επαναφέρεται χωρίς έλεγχο.');
     patch.lastVintedAvailability = row.isSold ? 'sold' : row.isReserved ? 'reserved' : row.availability;
   } else notes.push('Δεν επιβεβαιώθηκε διαθεσιμότητα· κατάσταση και απόθεμα μένουν ίδια.');
   for (const key of Object.keys(patch)) if (JSON.stringify(current[key]) === JSON.stringify(patch[key])) delete patch[key];
+  if (!('status' in patch) && !('stock' in patch)) delete patch.lastVintedAvailability;
   return { patch, notes };
 }
 
@@ -74,8 +76,9 @@ export function chooseRefreshPatch(item: any, proposed: any, choices: RefreshCho
   }
   if (choices.availability) {
     if (Object.values(item.checkoutReservations || {}).some(q => Number(q) > 0)) throw new Error('Η καταχώρηση έχει ενεργή παραγγελία.');
-    if (!choices.statusValue || !['0','1'].includes(choices.stockValue)) throw new Error('Έλεγξε κατάσταση και απόθεμα (0 ή 1).');
-    patch.status = choices.statusValue; patch.stock = ['Πουλήθηκε','Μη διαθέσιμο','Δωρίστηκε'].includes(patch.status) ? 0 : Number(choices.stockValue);
+    const stock = Number(choices.stockValue);
+    if (!choices.statusValue || !/^\d+$/.test(choices.stockValue) || !Number.isSafeInteger(stock)) throw new Error('Έλεγξε την κατάσταση και τον αριθμό τεμαχίων.');
+    patch.status = choices.statusValue; patch.stock = ['Πουλήθηκε','Μη διαθέσιμο','Δωρίστηκε'].includes(patch.status) ? 0 : stock;
     if (proposed.lastVintedAvailability) patch.lastVintedAvailability = proposed.lastVintedAvailability;
   }
   for (const [enabled, key] of [[choices.favorites, 'vintedFavorites'], [choices.views, 'vintedViews']] as const) if (enabled && proposed[key] !== undefined) patch[key] = proposed[key];

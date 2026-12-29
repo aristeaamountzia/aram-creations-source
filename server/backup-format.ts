@@ -1,10 +1,10 @@
 import { Timestamp, GeoPoint, DocumentReference } from 'firebase-admin/firestore';
 import { ARTIST_PROFILE_PATH } from './artist-profile-paths';
 
-export const BACKUP_COLLECTIONS = ['jewelry', 'portfolio', 'settings', 'orders', 'orderNotifications', 'catalogHistory'] as const;
+export const BACKUP_COLLECTIONS = ['jewelry', 'portfolio', 'settings', 'orders', 'orderNotifications', 'withdrawals', 'catalogHistory'] as const;
 /** Frequent (30-minute) tier: everything except the unbounded catalogHistory
  * and its parts, which only the daily/manual full backup captures. */
-export const FREQUENT_BACKUP_COLLECTIONS = ['jewelry', 'portfolio', 'settings', 'orders', 'orderNotifications'] as const;
+export const FREQUENT_BACKUP_COLLECTIONS = ['jewelry', 'portfolio', 'settings', 'orders', 'orderNotifications', 'withdrawals'] as const;
 export type BackupKind = 'frequent' | 'full';
 // Capture only the public singleton, not other artist profile documents.
 export const BACKUP_DOCUMENT_PATHS = [ARTIST_PROFILE_PATH] as const;

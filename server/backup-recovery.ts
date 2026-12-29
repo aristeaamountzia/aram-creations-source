@@ -5,10 +5,10 @@ import { restoreArchivedMedia } from './backup-media';
 export async function recoverBackup(backup: FullBackup, services: any, options: {
   prefix: string; apply?: boolean; allowPartial?: boolean; mediaOnly?: boolean;
 }) {
-  if (backup.format !== 'aram-catalog-v2' || backup.project !== 'aramcreations-e1529' || !Array.isArray(backup.documents) || !Array.isArray(backup.media)) throw new Error('Χρειάζεται έγκυρο backup aram-catalog-v2. Τα παλιά v1 είναι μόνο δεδομένα.');
+  if (backup.format !== 'aram-catalog-v2' || backup.project !== 'aramcreations-e1529' || !Array.isArray(backup.documents) || !Array.isArray(backup.media) || !Array.isArray(backup.missingMedia) || typeof backup.mediaIncluded !== 'boolean') throw new Error('Χρειάζεται έγκυρο backup aram-catalog-v2. Τα παλιά v1 είναι μόνο δεδομένα.');
   const kind = backup.kind === 'frequent' ? 'frequent' : 'full';
   if (options.prefix && !/^recovery_[a-zA-Z0-9_]+_$/.test(options.prefix)) throw new Error('Το prefix επαναφοράς πρέπει να έχει μορφή recovery_όνομα_.');
-  if (options.apply && !backup.mediaIncluded && !options.allowPartial) throw new Error('Το backup έχει ελλείψεις αρχείων. Απαιτείται ρητά --allow-partial για εφαρμογή.');
+  if (options.apply && (!backup.mediaIncluded || backup.missingMedia.length > 0) && !options.allowPartial) throw new Error('Το backup έχει ελλείψεις αρχείων. Απαιτείται ρητά --allow-partial για εφαρμογή.');
   const scoped = { doc: (path: string) => services.db.doc(options.prefix + path) };
   // Decode and validate the whole snapshot before making any writes.
   const initial = restoredDocuments(backup, scoped);
