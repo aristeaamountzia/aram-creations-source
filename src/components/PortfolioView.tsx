@@ -269,7 +269,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
       <section className="portfolio-gallery" aria-label={t("Συλλογή έργων", "Works")}>
         
         {/* Results Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs mb-6 font-sans text-stone-500">
+        <div className="gallery-results flex flex-wrap items-center justify-between gap-2 text-xs font-sans font-bold text-stone-500">
           <span aria-live="polite">{catalogState === 'loading' ? t('Φόρτωση έργων…', 'Loading works…') : catalogState === 'ready' ? t(`Έργα: ${filteredAndSortedItems.length}`, `Showing ${filteredAndSortedItems.length} ${filteredAndSortedItems.length === 1 ? 'work' : 'works'}`) : null}</span>
           <div className="portfolio-layout" role="group" aria-label={t("Προβολή έργων", "Work layout")}>
             <button type="button" aria-pressed={layout === 'grid'} onClick={() => selectLayout('grid')}>{t("Πλέγμα", "Grid")}</button>

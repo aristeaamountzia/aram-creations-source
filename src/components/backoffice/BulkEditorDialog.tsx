@@ -1,3 +1,4 @@
+import { useDialogKeyboard } from '../../lib/use-dialog-keyboard';
 import { IconX } from './icons';
 import { Check } from 'lucide-react';
 import type { CatalogOptions } from './useCatalogOptions';
@@ -29,14 +30,15 @@ export function BulkEditorDialog(props: BulkEditorDialogProps) {
         setBulkPriceAdjustmentMode, setBulkPriceAdjustmentValue, setBulkReplaceText, setBulkStock, setBulkTab,
         setBulkTagMode, setBulkWholeWord, setIsBulkOpen, toggleBulkTag
     } = props;
-    if (!(isBulkOpen)) return null;
+    const dialog = useDialogKeyboard(isBulkOpen, () => setIsBulkOpen(false));
+    if (!isBulkOpen) return null;
 
     return (
         <div
             onClick={(e) => { if (e.target === e.currentTarget) setIsBulkOpen(false); }}
             className="fixed inset-0 bg-stone-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50 cursor-pointer overflow-y-auto"
         >
-            <div
+            <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="bulk-editor-title" tabIndex={-1}
                 onClick={(e) => e.stopPropagation()}
                 className="bg-white rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col border border-stone-200 cursor-default animate-fade-in"
             >
@@ -51,11 +53,11 @@ export function BulkEditorDialog(props: BulkEditorDialogProps) {
                             ))}
                         </div>
                         <div className="min-w-0">
-                            <h2 className="text-base sm:text-lg font-black text-stone-800 leading-tight">Μαζική επεξεργασία</h2>
+                            <h2 id="bulk-editor-title" className="text-base sm:text-lg font-black text-stone-800 leading-tight">Μαζική επεξεργασία</h2>
                             <p className="text-xs font-bold text-stone-500">{selectedItems.length} επιλεγμένα προϊόντα</p>
                         </div>
                     </div>
-                    <button onClick={() => setIsBulkOpen(false)} className="text-stone-400 hover:text-stone-800 bg-white p-2 rounded-lg border border-stone-200" title="Κλείσιμο (Esc)"><IconX /></button>
+                    <button onClick={() => setIsBulkOpen(false)} className="text-stone-400 hover:text-stone-800 bg-white p-2 rounded-lg border border-stone-200" aria-label="Κλείσιμο" title="Κλείσιμο (Esc)"><IconX /></button>
                 </div>
 
                 {/* Navigation Tabs */}
@@ -69,6 +71,7 @@ export function BulkEditorDialog(props: BulkEditorDialogProps) {
                         <button
                             key={tabId}
                             type="button"
+                            aria-pressed={bulkTab === tabId}
                             onClick={() => setBulkTab(tabId)}
                             className={`px-3 py-1.5 text-xs font-bold rounded-lg transition border shadow-xs ${
                                 bulkTab === tabId
