@@ -1939,3 +1939,7 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
   .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .header-brand .brand-name { font-size: .78rem; }
   .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .section-entrance { font-size: .8rem; }
 }
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .shop-portfolio-template .catalog-card-favorite,
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .shop-portfolio-template .catalog-card-favorite span {
+  font-size: .78rem;
+}
