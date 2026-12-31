@@ -1984,3 +1984,194 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
     grid-column: 1 / -1;
   }
 }
+
+/* Mobile detail polish 2026-12-31: paired Portfolio metadata, one public
+   hero brand (the header), and quieter gallery/detail controls. */
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel {
+  border-radius: 18px;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel button.detail-view-close {
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgb(21 21 21 / 12%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 92%);
+  color: #292524;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
+  backdrop-filter: blur(10px);
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(.shop-detail-media, .portfolio-detail-media) {
+  padding: .75rem;
+  background: #f5f2ee;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(.shop-detail-copy, .portfolio-detail-copy) {
+  padding: 1.25rem;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .media-gallery-stage {
+  border: 1px solid rgb(21 21 21 / 8%);
+  border-radius: 14px;
+  background: #efeae4;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel :is(button.media-gallery-zoom, button.media-gallery-arrow) {
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgb(21 21 21 / 10%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 88%);
+  color: #292524;
+  box-shadow: 0 5px 18px rgb(0 0 0 / 10%);
+  backdrop-filter: blur(10px);
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .media-gallery-zoom {
+  top: .65rem;
+  left: .65rem;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .media-gallery-arrow--previous { left: .65rem; }
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .media-gallery-arrow--next { right: .65rem; }
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(.media-gallery-zoom, .media-gallery-arrow) svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.8;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .media-gallery-count {
+  right: .65rem;
+  bottom: .65rem;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  padding: .25rem .6rem;
+  border-radius: 999px;
+  background: rgb(21 21 21 / 72%);
+  font-size: .75rem;
+  letter-spacing: .02em;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .media-gallery-thumbnail-row {
+  gap: .5rem;
+  margin-top: .65rem;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .media-gallery-thumbnails {
+  gap: .5rem;
+  padding: .15rem;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel button.media-gallery-thumbnail {
+  width: 56px;
+  height: 56px;
+  border: 1px solid rgb(21 21 21 / 14%);
+  border-radius: 10px;
+  background: #fff;
+  opacity: .72;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel button.media-gallery-thumbnail[aria-pressed="true"] {
+  border-color: #151515;
+  opacity: 1;
+  box-shadow: inset 0 0 0 1px #151515;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel button.media-gallery-thumbnail-arrow {
+  flex-basis: 44px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  border: 1px solid rgb(21 21 21 / 12%);
+  border-radius: 999px;
+  background: #fff;
+  color: #292524;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-navigation {
+  gap: .5rem;
+  padding: .6rem .75rem;
+  background: #fbfaf8;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel button.detail-view-nav {
+  min-height: 44px;
+  padding: .5rem .8rem;
+  border: 1px solid rgb(21 21 21 / 14%);
+  border-radius: 999px;
+  background: #fff;
+  color: #292524;
+  font-size: .78rem;
+  text-decoration: none;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel button.detail-view-nav--next {
+  border-color: #151515;
+  background: #151515;
+  color: #fff;
+}
+.studio-shell[data-section="shop"] .shop-detail-meta {
+  align-items: center;
+  padding-bottom: .85rem;
+}
+.studio-shell[data-section="shop"] .detail-view-panel button.shop-detail-favorite {
+  height: 44px;
+  padding-inline: .8rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: none;
+}
+.studio-shell[data-section="shop"] .shop-detail-copy .catalog-detail-title {
+  margin-top: .15rem;
+}
+.studio-shell[data-section="shop"] .shop-buy-mobile {
+  padding: .7rem .75rem max(.7rem, env(safe-area-inset-bottom));
+}
+.studio-shell[data-section="shop"] :is(.shop-buy-mobile, .shop-buy-desktop) button.shop-buy-action {
+  min-height: 52px;
+  border-radius: 12px;
+  font-size: .95rem;
+}
+.studio-shell[data-section="portfolio"] .portfolio-detail-info {
+  display: grid;
+  margin: 1rem 0 0;
+  border-top: 1px solid rgb(21 21 21 / 12%);
+}
+.studio-shell[data-section="portfolio"] .portfolio-info-line {
+  display: grid;
+  grid-template-columns: minmax(7.25rem, .42fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: baseline;
+  padding: .62rem 0;
+  border-bottom: 1px solid rgb(21 21 21 / 10%);
+}
+.studio-shell[data-section="portfolio"] .portfolio-info-line dt {
+  color: #66615c;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+.studio-shell[data-section="portfolio"] .portfolio-info-line dd {
+  margin: 0;
+  color: #1c1917;
+  font-size: .94rem;
+  font-weight: 550;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.studio-shell[data-section="portfolio"] .portfolio-detail-actions {
+  align-items: stretch;
+}
+.studio-shell[data-section="portfolio"] .detail-view-panel .portfolio-detail-actions button {
+  min-height: 44px;
+  border-radius: 999px;
+}
+.studio-shell[data-section="portfolio"] .detail-view-panel button.portfolio-interest-action {
+  border-radius: 12px;
+}
+@media (max-width: 420px) {
+  .studio-shell[data-section="portfolio"] .portfolio-info-line {
+    grid-template-columns: minmax(6.4rem, .4fr) minmax(0, 1fr);
+    gap: .75rem;
+  }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(.shop-detail-copy, .portfolio-detail-copy) {
+    padding: 1.1rem;
+  }
+}
+@media (min-width: 768px) {
+  .studio-shell[data-section="shop"] .shop-detail-meta { padding-right: 3.75rem; }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(.shop-detail-media, .portfolio-detail-media) {
+    padding: 1.25rem;
+  }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(.shop-detail-copy, .portfolio-detail-copy) {
+    padding: 2rem;
+  }
+}

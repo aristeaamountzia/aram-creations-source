@@ -160,7 +160,7 @@ export function CollectionHero({ collection, title, description, posterUrl, appe
           }}
         />}
       </div>
-      <div className="public-scene-brand" data-scene-brand={collection}>
+      {preview && <div className="public-scene-brand" data-scene-brand={collection}>
         <img src={isShop ? '/logo.png' : '/logo-portfolio.png'} alt=""
           className="public-scene-brand-logo" width="30" height="40"
           decoding="async" referrerPolicy="no-referrer"
@@ -170,7 +170,7 @@ export function CollectionHero({ collection, title, description, posterUrl, appe
             if (!img.src.endsWith(fallback)) img.src = fallback;
           }} />
         <span className="public-scene-brand-name">aramcreations</span>
-      </div>
+      </div>}
     </section>
   );
 }

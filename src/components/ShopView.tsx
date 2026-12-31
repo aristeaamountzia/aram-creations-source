@@ -910,10 +910,10 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
             </div>
 
             {/* RIGHT COLUMN: Product Details, Metrics, Materials & Actions */}
-            <div className="w-full md:w-1/2 p-5 sm:p-8">
+            <div className="shop-detail-copy w-full md:w-1/2 p-5 sm:p-8">
               <div className="space-y-4">
                 {/* Category & Collection */}
-                <div className="flex items-center justify-between gap-3 border-b border-stone-100 pb-3 pr-14 sm:pr-16">
+                <div className="shop-detail-meta flex items-center justify-between gap-3 border-b border-stone-100 pb-3">
                   <span className="text-xs font-bold uppercase tracking-wider text-stone-500 min-w-0 flex-1 break-words">
                     {localizedTerm(selectedItem.category || '', locale)} {selectedItem.collection && `• ${localizedTerm(selectedItem.collection, locale)}`}
                   </span>
@@ -924,7 +924,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
                     onClick={(e) => toggleFavorite(selectedItem.id, e)}
                     aria-label={favoriteIds.includes(selectedItem.id) ? t("Αφαίρεση από τα αγαπημένα", "Remove from favorites") : t("Προσθήκη στα αγαπημένα", "Add to favorites")}
                     aria-pressed={favoriteIds.includes(selectedItem.id)}
-                    className={`flex min-h-11 min-w-11 items-center justify-center gap-1 text-xs font-semibold bg-stone-100/90 border border-stone-200/90 px-3 rounded-full shrink-0 whitespace-nowrap shadow-xs transition ${
+                    className={`shop-detail-favorite flex min-h-11 min-w-11 items-center justify-center gap-1 text-xs font-semibold bg-stone-100/90 border border-stone-200/90 px-3 rounded-full shrink-0 whitespace-nowrap shadow-xs transition ${
                       favoriteIds.includes(selectedItem.id) ? 'text-rose-600 font-bold' : 'text-stone-600 hover:text-stone-800'
                     }`}
                     title={t("Αγαπημένο", "Favorite")}

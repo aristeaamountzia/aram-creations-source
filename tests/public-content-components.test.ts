@@ -74,17 +74,15 @@ test('representative circle photo is deterministic, curated first, with focal po
   assert.match(html, /object-fit:cover/);
 });
 
-test('hero renders logo and aramcreations below the scene and no Portfolio contact', () => {
+test('public hero does not duplicate the header brand and Portfolio has no contact', () => {
   const html = renderToStaticMarkup(React.createElement(
     CollectionHero,
     { collection: 'portfolio', title: 'Portfolio', description: 'Work' },
     React.createElement('button', { type: 'button' }, 'Contact'),
   ));
   assert.doesNotMatch(html, />Contact</);
-  assert.match(html, /public-scene-brand/);
-  assert.match(html, /logo-portfolio\.png/);
-  assert.match(html, />aramcreations</);
-  assert.ok(html.indexOf('public-scene-stage') < html.indexOf('public-scene-brand'));
+  assert.doesNotMatch(html, /public-scene-brand/);
+  assert.doesNotMatch(html, />aramcreations</);
 
   const shop = renderToStaticMarkup(React.createElement(
     CollectionHero,
@@ -92,7 +90,15 @@ test('hero renders logo and aramcreations below the scene and no Portfolio conta
     React.createElement('a', { href: '#shop-catalog' }, 'Browse'),
   ));
   assert.match(shop, />Browse</);
-  assert.match(shop, /src="\/logo\.png"/);
+  assert.doesNotMatch(shop, /public-scene-brand/);
+
+  const preview = renderToStaticMarkup(React.createElement(
+    CollectionHero,
+    { collection: 'portfolio', title: 'Portfolio', description: 'Work', preview: true },
+  ));
+  assert.match(preview, /public-scene-brand/);
+  assert.match(preview, /logo-portfolio\.png/);
+  assert.match(preview, />aramcreations</);
 });
 
 test('filter panel holds categories once, separated groups, toolbar layout switch, no repeated counts', () => {

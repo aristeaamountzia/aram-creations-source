@@ -478,7 +478,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
           nextLabel={t("Επόμενο έργο", "Next work")}
         >
             {/* Left Column: Media Stage & Thumbnails Strip */}
-            <div className="w-full shrink-0 border-b border-stone-200 bg-stone-100 p-4 md:w-1/2 md:border-b-0 md:border-r">
+            <div className="portfolio-detail-media w-full shrink-0 border-b border-stone-200 bg-stone-100 p-4 md:w-1/2 md:border-b-0 md:border-r">
               <MediaGallery
                 media={getItemMediaList(selectedItem)}
                 activeIndex={activeMediaIdx}
@@ -489,7 +489,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
             </div>
 
             {/* Right Column: Curatorial & Artwork Metadata */}
-            <div className="w-full md:w-1/2 p-6">
+            <div className="portfolio-detail-copy w-full md:w-1/2 p-6">
               <div>
                 <h2 className="catalog-detail-title portfolio-detail-title">
                   <span lang={publicTextLanguage(selectedItem.title, locale)}>{selectedItem.title}</span>

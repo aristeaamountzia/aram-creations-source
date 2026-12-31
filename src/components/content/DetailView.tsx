@@ -110,7 +110,7 @@ export function DetailView({
     >
       <div className={`detail-view-panel relative my-auto flex w-full max-w-4xl flex-col overflow-hidden border bg-white text-stone-900 ${className}`} onClick={event => event.stopPropagation()}>
         <button data-detail-close type="button" onClick={onClose} aria-label={t("Κλείσιμο παραθύρου", "Close dialog")} title={t("Κλείσιμο (Esc)", "Close (Esc)")}
-          className="absolute top-3 right-3 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-stone-300 bg-white text-stone-600 shadow-sm transition hover:bg-stone-100 hover:text-stone-900">
+          className="detail-view-close absolute top-3 right-3 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-stone-300 bg-white text-stone-600 shadow-sm transition hover:bg-stone-100 hover:text-stone-900">
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
         <div ref={bodyRef} className="detail-view-body">{children}</div>
