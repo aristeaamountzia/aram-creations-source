@@ -24,6 +24,8 @@ export interface CategoryInfo {
 }
 
 export interface ArtMediaItem {
+  focalPoint?: string | { x: number; y: number };
+  objectPosition?: string;
   originalUrl?: string;
   url: string;
   type: 'image' | 'video';
@@ -55,6 +57,8 @@ export interface ArtItem {
 }
 
 export interface MediaItem {
+  focalPoint?: string | { x: number; y: number };
+  objectPosition?: string;
   url: string;
   type?: 'image' | 'video' | string;
   showInShop?: boolean;

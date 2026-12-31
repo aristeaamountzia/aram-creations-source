@@ -387,7 +387,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                           } : undefined}
                           alt={item.title}
                           referrerPolicy="no-referrer"
-                          className="w-full h-full object-contain"
+                          fit="cover" focalPoint={(mediaList[0] as any)?.focalPoint} objectPosition={(mediaList[0] as any)?.objectPosition} className="w-full h-full object-cover"
                           loading="lazy"
                           decoding="async"
                         />
@@ -476,6 +476,24 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
           onNext={hasNext ? goToNext : undefined}
           previousLabel={t("Προηγούμενο έργο", "Previous work")}
           nextLabel={t("Επόμενο έργο", "Next work")}
+          className="detail-view-panel--sheet"
+          overlayActions={<>
+            <button type="button" className="detail-glass-action" onClick={() => toggleFavorite(selectedItem.id)}
+              aria-label={favorites.includes(selectedItem.id) ? t("Αφαίρεση από τα αγαπημένα", "Remove from favorites") : t("Προσθήκη στα αγαπημένα", "Add to favorites")}
+              aria-pressed={favorites.includes(selectedItem.id)} title={t("Αγαπημένο", "Favorite")}>
+              <Heart className={favorites.includes(selectedItem.id) ? 'fill-rose-500 text-rose-500' : ''} aria-hidden="true" />
+            </button>
+            <button type="button" className="detail-glass-action" onClick={() => handleShare(selectedItem)}
+              aria-label={t("Κοινοποίηση", "Share")} title={t("Κοινοποίηση", "Share")}>
+              <Share2 aria-hidden="true" />
+            </button>
+          </>}
+          footer={<div className="detail-sticky-action portfolio-sticky-action">
+            <span>{selectedCategory ? localizedCategoryTitle(selectedCategory, locale) : t('Έργο', 'Work')}{selectedItem.year ? ` · ${selectedItem.year}` : ''}</span>
+            <button type="button" className="portfolio-interest-action" onClick={() => { const it = selectedItem; closeItemDetail(); onContactArtist(it); }}>
+              <Mail aria-hidden="true" /><span>{t("Εκδήλωση ενδιαφέροντος", "Enquire about this work")}</span>
+            </button>
+          </div>}
         >
             {/* Left Column: Media Stage & Thumbnails Strip */}
             <div className="portfolio-detail-media w-full shrink-0 border-b border-stone-200 bg-stone-100 p-4 md:w-1/2 md:border-b-0 md:border-r">
@@ -529,35 +547,6 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                   )}
                 </dl>
 
-              {/* Actions directly under the title so expressing interest needs no long scroll. */}
-              <div className="portfolio-detail-actions mt-5 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <button onClick={() => toggleFavorite(selectedItem.id)} aria-pressed={favorites.includes(selectedItem.id)} aria-label={favorites.includes(selectedItem.id) ? t("Αφαίρεση από τα αγαπημένα", "Remove from favorites") : t("Προσθήκη στα αγαπημένα", "Add to favorites")} className={`min-h-11 px-3 py-2 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition ${favorites.includes(selectedItem.id)
-                ? 'bg-rose-50 border-rose-200 text-rose-700'
-                : 'bg-white border-stone-200 text-stone-700 hover:text-stone-900'}`}>
-                    <Heart className={`w-3.5 h-3.5 ${favorites.includes(selectedItem.id) ? 'fill-current' : ''}`}/>
-                    <span>{favorites.includes(selectedItem.id) ? t("Στα αγαπημένα", "In favorites") : t("Αγαπημένο", "Favorite")}</span>
-                  </button>
-
-                  <button onClick={() => handleShare(selectedItem)} className="min-h-11 px-3 py-2 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition bg-white hover:bg-stone-100 border-stone-200 text-stone-700 hover:text-stone-900" title={t("Κοινοποίηση", "Share")}>
-                    <Share2 className="w-3.5 h-3.5"/>
-                    <span>{t("Κοινοποίηση", "Share")}</span>
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    const it = selectedItem;
-                    closeItemDetail();
-                    onContactArtist(it);
-                  }}
-                  className="portfolio-interest-action min-h-11 px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm flex items-center gap-2 transition shadow-sm bg-stone-900 hover:bg-stone-800 text-white cursor-pointer"
-                >
-                  <Mail className="w-4 h-4 text-white" />
-                  <span className="text-white font-semibold">{t("Εκδήλωση ενδιαφέροντος", "Enquire about this work")}</span>
-                </button>
-              </div>
 
                 {/* Curatorial Description */}
                 {selectedItem.description && selectedItem.description.trim().toLocaleLowerCase(locale) !== selectedItem.title.trim().toLocaleLowerCase(locale) && (<div className="portfolio-about mt-5">

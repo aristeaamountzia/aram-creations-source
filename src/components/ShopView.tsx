@@ -4,7 +4,7 @@ import { matchesShopCollectionShortcut, publicMarketplaceLink, type ShopCollecti
 import { closeProductHistory, openProductHistory } from '../lib/shop-product-history';
 import { catalogColorSwatch, catalogLabelKey, colorKey, materialKey, uniqueCatalogLabels } from '../lib/catalog-labels';
 import { ARAM_BRAND_NAME, PRODUCT_CARE_EL, PRODUCT_CARE_EN, localizedName, localizedDescription, localizedTerm, publicTextLanguage } from '../lib/public-copy';
-import { productIdFromPath, publicPath, storefrontLink } from '../lib/public-locale';
+import { productIdFromPath, publicPath, shopProductDialogPath, storefrontLink } from '../lib/public-locale';
 import { renderPublicProduct } from '../lib/public-seo';
 import { usePublicLanguage } from "../lib/use-public-language";
 import { CollectionHero } from './content/CollectionHero';
@@ -39,6 +39,7 @@ import {
   ExternalLink,
   Heart,
   Check,
+  Share2,
   Star
 } from 'lucide-react';
 
@@ -223,6 +224,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
   const [activeMediaIndex, setActiveMediaIndex] = useState<number>(0);
   const [addedIds, setAddedIds] = useState<Record<string, boolean>>({});
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState('');
 
   // Close modals on Escape key
   // Public catalog via the cached endpoint, not a Firestore listener: a live
@@ -560,6 +562,21 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
   const announcementHref = storefrontLink(shopSettings.announcementLink, locale, window.location.origin);
 
   const shippingPriceNote = t('Τα μεταφορικά προστίθενται στο ταμείο.', 'Shipping is added at checkout.');
+  const handleShareProduct = async () => {
+    if (!selectedItem) return;
+    const url = new URL(shopProductDialogPath(locale, selectedItem.id), window.location.origin).toString();
+    setShareFeedback('');
+    try {
+      if (navigator.share) await navigator.share({ title: `${localizedName(selectedItem, locale)} • ${ARAM_BRAND_NAME}`, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setShareFeedback(t('Ο σύνδεσμος αντιγράφηκε.', 'Link copied.'));
+      }
+    } catch (error) {
+      if ((error as DOMException)?.name !== 'AbortError') setShareFeedback(t('Δεν ήταν δυνατή η κοινοποίηση.', 'Could not share this product.'));
+    }
+  };
+
   const selectedPurchase = selectedItem && (
     <div className="shop-buy-summary">
       <div className="min-w-0">
@@ -769,14 +786,15 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
                       <ShopCardVideo
                         url={activeCardMedia.url}
                         poster={mediaList.find(media => media.type === 'image')?.url}
-                        className="w-full h-full object-contain"
+                        className="w-full h-full object-cover"
                       />
                     ) : (
                       <CatalogPhoto source={activeCardMedia.url}
                         preview={catalogImagePreview(activeCardMedia.url, layout === 'list' ? 'clamp(100px, 26vw, 208px)' : '(max-width: 1023px) calc(50vw - 1.5rem), 30vw')}
                         alt={localizedName(item, locale) || t(`Δημιουργία ${ARAM_BRAND_NAME}`, `${ARAM_BRAND_NAME} creation`)}
                         referrerPolicy="no-referrer"
-                        className="w-full h-full object-contain"
+                        fit="cover" focalPoint={(activeCardMedia as any).focalPoint} objectPosition={(activeCardMedia as any).objectPosition}
+                        className="w-full h-full object-cover"
                         loading="lazy"
                         decoding="async"
                       />
@@ -896,7 +914,19 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
           onNext={hasNextModalItem ? handleNextModalItem : undefined}
           previousLabel={t("Προηγούμενο κόσμημα", "Previous product")}
           nextLabel={t("Επόμενο κόσμημα", "Next product")}
-          footer={<div className="shop-buy-mobile">{selectedPurchase}</div>}
+          className="detail-view-panel--sheet"
+          overlayActions={<>
+            <button type="button" className="detail-glass-action" onClick={(e) => toggleFavorite(selectedItem.id, e)}
+              aria-label={favoriteIds.includes(selectedItem.id) ? t("Αφαίρεση από τα αγαπημένα", "Remove from favorites") : t("Προσθήκη στα αγαπημένα", "Add to favorites")}
+              aria-pressed={favoriteIds.includes(selectedItem.id)} title={t("Αγαπημένο", "Favorite")}>
+              <Heart className={favoriteIds.includes(selectedItem.id) ? 'fill-rose-500 text-rose-500' : ''} aria-hidden="true" />
+            </button>
+            <button type="button" className="detail-glass-action" onClick={handleShareProduct}
+              aria-label={t("Κοινοποίηση", "Share")} title={t("Κοινοποίηση", "Share")}>
+              <Share2 aria-hidden="true" />
+            </button>
+          </>}
+          footer={<div className="shop-buy-mobile detail-sticky-action">{selectedPurchase}</div>}
         >
             {/* LEFT COLUMN: Rich Media Stage (Images & Videos) */}
             <div className="shop-detail-media w-full shrink-0 border-b border-stone-200 bg-stone-100 p-4 sm:p-6 md:w-1/2 md:border-b-0 md:border-r">
@@ -918,20 +948,9 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
                     {localizedTerm(selectedItem.category || '', locale)} {selectedItem.collection && `• ${localizedTerm(selectedItem.collection, locale)}`}
                   </span>
 
-                  {/* Favorite and its Vinted count share one accessible touch target. */}
-                  <button
-                    type="button"
-                    onClick={(e) => toggleFavorite(selectedItem.id, e)}
-                    aria-label={favoriteIds.includes(selectedItem.id) ? t("Αφαίρεση από τα αγαπημένα", "Remove from favorites") : t("Προσθήκη στα αγαπημένα", "Add to favorites")}
-                    aria-pressed={favoriteIds.includes(selectedItem.id)}
-                    className={`shop-detail-favorite flex min-h-11 min-w-11 items-center justify-center gap-1 text-xs font-semibold bg-stone-100/90 border border-stone-200/90 px-3 rounded-full shrink-0 whitespace-nowrap shadow-xs transition ${
-                      favoriteIds.includes(selectedItem.id) ? 'text-rose-600 font-bold' : 'text-stone-600 hover:text-stone-800'
-                    }`}
-                    title={t("Αγαπημένο", "Favorite")}
-                  >
-                    <Heart className={`w-3.5 h-3.5 shrink-0 ${favoriteIds.includes(selectedItem.id) ? 'fill-rose-500 text-rose-500' : 'text-stone-400'}`} />
-                    {vintedFavoriteCount(selectedItem) !== null && <span aria-label={t('Αγαπημένα στο Vinted', 'Vinted favorites')}>{vintedFavoriteCount(selectedItem)}</span>}
-                  </button>
+                  {vintedFavoriteCount(selectedItem) !== null && (
+                    <span className="shop-detail-favorite-count"><Heart aria-hidden="true" />{vintedFavoriteCount(selectedItem)} {t('αγαπημένο', 'favorites')}</span>
+                  )}
                 </div>
 
                 {/* Title & Price */}
@@ -949,6 +968,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
                 </div>
 
 
+                {shareFeedback && <p role="status" className="detail-share-feedback">{shareFeedback}</p>}
                 {/* Description, materials, care and delivery as accordions.
                     Care wording is generic (see PRODUCT_CARE_*); no product-specific
                     facts are invented here. */}

@@ -168,7 +168,7 @@ test('explicit filterGroups render as their own collapsible sections', () => {
   assert.doesNotMatch(html, /data-filter-group="empty"/);
 });
 
-test('gallery thumbnails contain the whole piece instead of cropping it', () => {
+test('gallery fills the frame edge to edge with focal positioning and dots', () => {
   const html = renderToStaticMarkup(React.createElement(MediaGallery, {
     media: [
       { url: '/one.jpg', focalPoint: { x: 50, y: 20 } },
@@ -179,7 +179,9 @@ test('gallery thumbnails contain the whole piece instead of cropping it', () => 
     onActiveIndex: () => {},
     title: 'Piece',
   }));
-  assert.doesNotMatch(html, /object-cover/);
+  assert.match(html, /object-cover/);
+  assert.doesNotMatch(html, /object-contain/);
+  assert.match(html, /media-gallery-dots/);
   assert.equal(occurrences(html, 'media-gallery-thumbnail-image'), 3);
   assert.match(html, /object-position:50% 20%/);
   assert.match(html, /role="group"[^>]*aria-label="[^"]*media/i);
