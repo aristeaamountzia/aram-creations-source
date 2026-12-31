@@ -3,6 +3,8 @@ import type { JewelryItem } from '../types';
 export interface MediaItemResolved {
   url: string;
   type: 'image' | 'video';
+  focalPoint?: string | { x: number; y: number };
+  objectPosition?: string;
 }
 
 /**
@@ -24,7 +26,7 @@ export function getItemMediaList(item: JewelryItem): MediaItemResolved[] {
   for (const media of mediaList) {
     if (media?.url && !seenUrls.has(media.url)) {
       seenUrls.add(media.url);
-      result.push({ url: media.url, type: isVideo(media.url, media.type) ? 'video' : 'image' });
+      result.push({ url: media.url, type: isVideo(media.url, media.type) ? 'video' : 'image', ...(media.focalPoint ? { focalPoint: media.focalPoint } : {}), ...(media.objectPosition ? { objectPosition: media.objectPosition } : {}) });
     }
   }
 

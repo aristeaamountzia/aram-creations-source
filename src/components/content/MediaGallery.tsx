@@ -85,6 +85,7 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
     const step = button.getBoundingClientRect().width + (parseFloat(getComputedStyle(strip).columnGap) || 0);
     strip.scrollTo({ left: (Math.round(strip.scrollLeft / step) + direction * 3) * step, behavior: reducedMotion ? 'instant' : 'smooth' });
   };
+  const touchStartX = useRef<number | null>(null);
   const move = (direction: -1 | 1) => {
     if (media.length < 2) return;
     onActiveIndex((currentIndex + direction + media.length) % media.length);
@@ -101,7 +102,7 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
         onActiveIndex(event.key === 'Home' ? 0 : media.length - 1);
       }
     }}>
-      <div className="media-gallery-stage group relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl border bg-stone-100" data-media-type={isVideo ? 'video' : 'image'} data-media-index={currentIndex}>
+      <div className="media-gallery-stage group relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl border bg-stone-900" onTouchStart={event => { touchStartX.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={event => { const start = touchStartX.current; const end = event.changedTouches[0]?.clientX; touchStartX.current = null; if (start !== null && end !== undefined && Math.abs(end - start) > 48) move(end < start ? 1 : -1); }} data-media-type={isVideo ? 'video' : 'image'} data-media-index={currentIndex}>
         {current && isVideo ? (
           <VideoPlayer url={current.url} title={caption || title} poster={videoPoster} autoPlay={autoPlayVideo} />
         ) : (
@@ -115,8 +116,8 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
             referrerPolicy="no-referrer"
             loading="lazy"
             decoding="async"
-            fit="contain" focalPoint={current?.focalPoint} objectPosition={current?.objectPosition}
-            className={`media-gallery-photo h-full w-full object-contain ${onOpen && canZoom ? 'cursor-zoom-in' : ''}`}
+            fit="cover" focalPoint={current?.focalPoint} objectPosition={current?.objectPosition}
+            className={`media-gallery-photo h-full w-full object-cover ${onOpen && canZoom ? 'cursor-zoom-in' : ''}`}
             onClick={canZoom && onOpen ? () => onOpen(currentIndex) : undefined}
           />
         )}
@@ -132,6 +133,13 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
             <button type="button" onClick={() => move(-1)} aria-label={t("Προηγούμενο πολυμέσο", "Previous media")} className="media-gallery-arrow media-gallery-arrow--previous"><ChevronLeft aria-hidden="true" /></button>
             <button type="button" onClick={() => move(1)} aria-label={t("Επόμενο πολυμέσο", "Next media")} className="media-gallery-arrow media-gallery-arrow--next"><ChevronRight aria-hidden="true" /></button>
             <span className="media-gallery-count" data-video={isVideo} aria-live="polite">{currentIndex + 1} / {media.length}</span>
+            <span className="media-gallery-dots" role="group" aria-label={t("Επιλογή media", "Choose media")}>
+              {media.map((item, index) => (
+                <button key={`dot-${item.url}-${index}`} type="button" className="media-gallery-dot" data-active={currentIndex === index || undefined}
+                  aria-label={t(`Εμφάνιση media ${index + 1}`, `Show media ${index + 1}`)} aria-pressed={currentIndex === index}
+                  onClick={() => onActiveIndex(index)} />
+              ))}
+            </span>
           </>
         )}
       </div>
@@ -156,9 +164,9 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
               className="media-gallery-thumbnail"
             >
               {item.type === 'video' ? (
-                <span className="relative flex h-full w-full items-center justify-center bg-stone-900 text-white">{videoPoster && <CatalogPhoto source={videoPoster} preview={wixImagePreview(videoPoster, 96)} alt="" decorativePlaceholder fit="contain" className="media-gallery-thumbnail-image absolute inset-0 h-full w-full object-contain opacity-60" />}<Play className="relative h-4 w-4 fill-current" aria-hidden="true" /></span>
+                <span className="relative flex h-full w-full items-center justify-center bg-stone-900 text-white">{videoPoster && <CatalogPhoto source={videoPoster} preview={wixImagePreview(videoPoster, 96)} alt="" decorativePlaceholder fit="cover" className="media-gallery-thumbnail-image absolute inset-0 h-full w-full object-cover opacity-60" />}<Play className="relative h-4 w-4 fill-current" aria-hidden="true" /></span>
               ) : (
-                <CatalogPhoto source={item.url} preview={wixImagePreview(item.url, 96)} alt="" decorativePlaceholder fit="contain" focalPoint={item.focalPoint} objectPosition={item.objectPosition} className="media-gallery-thumbnail-image h-full w-full object-contain" />
+                <CatalogPhoto source={item.url} preview={wixImagePreview(item.url, 96)} alt="" decorativePlaceholder fit="cover" focalPoint={item.focalPoint} objectPosition={item.objectPosition} className="media-gallery-thumbnail-image h-full w-full object-cover" />
               )}
             </button>
           ))}

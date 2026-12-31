@@ -2175,3 +2175,397 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
     padding: 2rem;
   }
 }
+
+/* Design A + modal Version 1 (2026-12-31): edge-to-edge photo fill in Shop
+   and Portfolio, full-bleed detail photo with a bottom sheet. Preview only
+   until Aristea approves; production stays on main. */
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(.catalog-product-media, .portfolio-card-media) {
+  background: #171717;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(.catalog-product-media, .portfolio-card-media) :is(img, video) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.collection-circle-photo { background: #171717; }
+.collection-circle img { object-fit: cover; }
+.media-gallery-thumbnail img { object-fit: cover !important; }
+.media-gallery-thumbnail { background: #171717; }
+
+/* Detail shell */
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view:has(.detail-view-panel--sheet) {
+  padding: 0;
+  background: rgb(10 10 10 / 72%);
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel--sheet {
+  width: 100%;
+  max-width: 72rem;
+  height: min(100dvh, 56rem);
+  max-height: 100dvh;
+  margin: auto;
+  border: 0;
+  border-radius: 24px;
+  background: #fbfaf8;
+  overflow: hidden;
+}
+.detail-view-overlay-actions {
+  position: absolute;
+  top: .85rem;
+  right: .85rem;
+  z-index: 45;
+  display: flex;
+  gap: .55rem;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel--sheet button.detail-view-close {
+  top: .85rem;
+  left: .85rem;
+  right: auto;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 999px;
+  background: rgb(20 20 20 / 42%);
+  color: #fff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 22%);
+  backdrop-filter: blur(12px);
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel--sheet button.detail-glass-action {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 999px;
+  background: rgb(20 20 20 / 42%);
+  color: #fff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 22%);
+  backdrop-filter: blur(12px);
+}
+.detail-glass-action svg { width: 19px; height: 19px; }
+.detail-view-panel--sheet .detail-view-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.detail-view-panel--sheet :is(.shop-detail-media, .portfolio-detail-media) {
+  padding: 0;
+  border: 0;
+  background: #171717;
+}
+.detail-view-panel--sheet .media-gallery { height: 100%; }
+.detail-view-panel--sheet .media-gallery-stage {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  background: #171717;
+}
+.detail-view-panel--sheet .media-gallery-photo,
+.detail-view-panel--sheet .media-gallery-stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.detail-view-panel--sheet .media-gallery-caption {
+  position: absolute;
+  left: 1rem;
+  bottom: 3.4rem;
+  z-index: 3;
+  max-width: calc(100% - 2rem);
+  margin: 0;
+  padding: .35rem .6rem;
+  border-radius: 999px;
+  background: rgb(20 20 20 / 55%);
+  color: #fff;
+  backdrop-filter: blur(10px);
+}
+.detail-view-panel--sheet .media-gallery-thumbnail-row { display: none; }
+.detail-view-panel--sheet :is(button.media-gallery-zoom, button.media-gallery-arrow) {
+  border-color: rgb(255 255 255 / 28%);
+  background: rgb(20 20 20 / 42%);
+  color: #fff;
+  backdrop-filter: blur(12px);
+}
+.detail-view-panel--sheet button.media-gallery-zoom {
+  top: auto;
+  left: .85rem;
+  bottom: .85rem;
+}
+.detail-view-panel--sheet .media-gallery-count {
+  right: .85rem;
+  bottom: .85rem;
+  background: rgb(20 20 20 / 55%);
+  color: #fff;
+  backdrop-filter: blur(10px);
+}
+.media-gallery-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 1.15rem;
+  z-index: 4;
+  display: flex;
+  gap: .35rem;
+  transform: translateX(-50%);
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel--sheet button.media-gallery-dot {
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  position: relative;
+}
+.media-gallery-dot::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 55%);
+  transform: translate(-50%, -50%);
+  transition: width .18s ease, background .18s ease;
+}
+.media-gallery-dot[data-active="true"]::after {
+  width: 20px;
+  background: #fff;
+}
+.detail-view-panel--sheet :is(.shop-detail-copy, .portfolio-detail-copy) {
+  position: relative;
+  z-index: 2;
+  padding: 1.35rem 1.25rem 1.5rem;
+  background: #fbfaf8;
+}
+.detail-view-panel--sheet :is(.shop-detail-copy, .portfolio-detail-copy)::before {
+  content: "";
+  position: absolute;
+  top: .55rem;
+  left: 50%;
+  width: 44px;
+  height: 4px;
+  border-radius: 999px;
+  background: #d6d0c8;
+  transform: translateX(-50%);
+}
+.detail-view-panel--sheet .catalog-detail-title {
+  font-size: clamp(1.55rem, 5vw, 2.15rem);
+  line-height: 1.12;
+  letter-spacing: -.02em;
+}
+.shop-detail-favorite-count {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 36px;
+  padding: .35rem .7rem;
+  border-radius: 999px;
+  background: #f0ece6;
+  color: #57534e;
+  font-size: .78rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.shop-detail-favorite-count svg { width: 15px; height: 15px; }
+.detail-share-feedback { color: #57534e; font-size: .82rem; }
+.detail-view-panel--sheet .detail-view-navigation {
+  flex-shrink: 0;
+  padding: .55rem 1rem;
+  border-top: 1px solid rgb(21 21 21 / 10%);
+  background: #fbfaf8;
+}
+.detail-view-panel--sheet .detail-sticky-action {
+  flex-shrink: 0;
+  padding: .75rem 1rem max(.75rem, env(safe-area-inset-bottom));
+  border-top: 1px solid rgb(21 21 21 / 10%);
+  background: rgb(251 250 248 / 96%);
+  backdrop-filter: blur(14px);
+}
+.detail-view-panel--sheet .shop-buy-desktop { display: none; }
+.detail-view-panel--sheet .shop-buy-mobile { display: block; }
+.detail-view-panel--sheet .shop-buy-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 1.15fr);
+  align-items: center;
+  gap: .35rem .9rem;
+}
+.detail-view-panel--sheet .shop-buy-note { grid-column: 1; }
+.detail-view-panel--sheet button.shop-buy-action {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 100%;
+  min-height: 54px;
+  border-radius: 14px;
+  font-size: .95rem;
+}
+.detail-view-panel--sheet .product-detail-price { font-size: 1.35rem; }
+.portfolio-sticky-action {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(11rem, 1.2fr);
+  align-items: center;
+  gap: .9rem;
+  color: #57534e;
+  font-size: .82rem;
+  font-weight: 650;
+}
+.studio-shell[data-section="portfolio"] .detail-view-panel--sheet button.portfolio-interest-action {
+  width: 100%;
+  min-height: 54px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  padding: .7rem 1rem;
+  border: 0;
+  border-radius: 14px;
+  background: #151515;
+  color: #fff;
+  font-size: .92rem;
+  font-weight: 700;
+}
+.portfolio-interest-action svg { width: 18px; height: 18px; }
+
+@media (max-width: 767.98px) {
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel--sheet {
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .detail-view-panel--sheet .detail-view-body { display: block; }
+  .detail-view-panel--sheet :is(.shop-detail-media, .portfolio-detail-media) {
+    height: 54dvh;
+    min-height: 21rem;
+  }
+  .detail-view-panel--sheet :is(.shop-detail-copy, .portfolio-detail-copy) {
+    margin-top: -1.55rem;
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -18px 40px rgb(0 0 0 / 18%);
+  }
+  .detail-view-panel--sheet button.media-gallery-arrow { display: none; }
+  .detail-view-panel--sheet .media-gallery-count { bottom: 2.35rem; }
+  .detail-view-panel--sheet button.media-gallery-zoom { bottom: 2.2rem; }
+  .media-gallery-dots { bottom: 2.55rem; }
+}
+@media (min-width: 768px) {
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view:has(.detail-view-panel--sheet) {
+    padding: 1.25rem;
+  }
+  .detail-view-panel--sheet .detail-view-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(22rem, .88fr);
+    overflow: hidden;
+  }
+  .detail-view-panel--sheet :is(.shop-detail-media, .portfolio-detail-media) {
+    width: auto;
+    height: 100%;
+    min-height: 0;
+  }
+  .detail-view-panel--sheet :is(.shop-detail-copy, .portfolio-detail-copy) {
+    width: auto;
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 2.4rem 2rem 2rem;
+    border-radius: 24px 0 0 24px;
+    margin-left: -1.4rem;
+    box-shadow: -18px 0 40px rgb(0 0 0 / 14%);
+  }
+  .detail-view-panel--sheet :is(.shop-detail-copy, .portfolio-detail-copy)::before { display: none; }
+  .detail-view-panel--sheet .media-gallery-thumbnail-row {
+    position: absolute;
+    left: 1rem;
+    bottom: 3.6rem;
+    z-index: 4;
+    display: flex;
+    max-width: calc(100% - 3.5rem);
+    margin: 0;
+  }
+  .detail-view-panel--sheet .media-gallery-thumbnails {
+    gap: .45rem;
+    padding: .35rem;
+    border-radius: 14px;
+    background: rgb(20 20 20 / 38%);
+    backdrop-filter: blur(12px);
+  }
+  .detail-view-panel--sheet button.media-gallery-thumbnail {
+    width: 52px;
+    height: 52px;
+    border-color: rgb(255 255 255 / 35%);
+    border-radius: 10px;
+    background: #171717;
+  }
+  .detail-view-panel--sheet button.media-gallery-thumbnail[aria-pressed="true"] {
+    border-color: #fff;
+    box-shadow: inset 0 0 0 1px #fff;
+  }
+  .detail-view-panel--sheet button.media-gallery-thumbnail-arrow { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .media-gallery-dot::after { transition: none; }
+}
+
+/* Specificity guard: older detail rules padded/shrank the media stage. */
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel--sheet :is(.shop-detail-media, .portfolio-detail-media) {
+  padding: 0;
+  background: #171717;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel--sheet .media-gallery-stage {
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  background: #171717;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel--sheet :is(.shop-detail-copy, .portfolio-detail-copy) {
+  padding: 1.35rem 1.25rem 1.5rem;
+}
+@media (max-width: 767.98px) {
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel--sheet :is(.shop-detail-media, .portfolio-detail-media) {
+    height: 54dvh;
+    min-height: 21rem;
+  }
+}
+@media (min-width: 768px) {
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel--sheet {
+    height: min(calc(100dvh - 2.5rem), 56rem);
+  }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel--sheet :is(.shop-detail-copy, .portfolio-detail-copy) {
+    padding: 2.4rem 2rem 2rem;
+  }
+}
+.detail-view-panel--sheet .media-gallery { position: relative; }
+@media (max-width: 767.98px) {
+  .detail-view-panel--sheet button.media-gallery-zoom { display: none; }
+  .detail-view-panel--sheet .media-gallery-count { bottom: 3.15rem; }
+  .media-gallery-dots { bottom: 3.35rem; }
+}
+@media (min-width: 768px) {
+  .detail-view-panel--sheet .shop-detail-meta { padding-right: 7rem; }
+  .detail-view-panel--sheet .media-gallery-thumbnail-row { bottom: 3.4rem; }
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel--sheet .media-gallery-count {
+  right: .85rem;
+  bottom: 3.15rem;
+  background: rgb(20 20 20 / 55%);
+  color: #fff;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel--sheet :is(button.media-gallery-zoom, button.media-gallery-arrow) {
+  border-color: rgb(255 255 255 / 28%);
+  background: rgb(20 20 20 / 42%);
+  color: #fff;
+}
+@media (min-width: 768px) {
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel--sheet .media-gallery-count {
+    right: 2.4rem;
+    bottom: 1rem;
+  }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .detail-view-panel--sheet button.media-gallery-arrow--next { right: 2rem; }
+}

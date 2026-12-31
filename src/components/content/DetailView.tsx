@@ -11,6 +11,7 @@ interface DetailViewProps {
   nextLabel?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  overlayActions?: React.ReactNode;
   className?: string;
 }
 
@@ -23,6 +24,7 @@ export function DetailView({
   nextLabel,
   children,
   footer,
+  overlayActions,
   className = ''
 }: DetailViewProps) {
   const { t } = usePublicLanguage();
@@ -113,6 +115,7 @@ export function DetailView({
           className="detail-view-close absolute top-3 right-3 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-stone-300 bg-white text-stone-600 shadow-sm transition hover:bg-stone-100 hover:text-stone-900">
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
+        {overlayActions && <div className="detail-view-overlay-actions">{overlayActions}</div>}
         <div ref={bodyRef} className="detail-view-body">{children}</div>
         {(onPrevious || onNext) && (
           <nav className="detail-view-navigation" aria-label={t('Περιήγηση στον κατάλογο', 'Browse the catalog')}>
