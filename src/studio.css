@@ -1932,3 +1932,10 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
     padding-inline: .3rem;
   }
 }
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(.catalog-count, .catalog-sort > span, .catalog-card-favorite) {
+  font-size: .78rem;
+}
+@media (max-width: 380px) {
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .header-brand .brand-name { font-size: .78rem; }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .section-entrance { font-size: .8rem; }
+}
