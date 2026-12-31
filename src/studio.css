@@ -1943,3 +1943,44 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
 .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .shop-portfolio-template .catalog-card-favorite span {
   font-size: .78rem;
 }
+
+/* Collection transition + mobile search: content-led spacing instead of a
+   viewport-height circles section, and a full-width search row on phones. */
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .collection-circles {
+  min-height: 0;
+  padding-block: clamp(3rem, 7vw, 5rem) clamp(2.5rem, 5vw, 4rem);
+}
+@media (max-width: 600px) {
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .collection-circles {
+    padding-block: 2.75rem 2rem;
+  }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .collection-circles h2 {
+    margin-bottom: 1.5rem;
+  }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .public-filter-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: .55rem;
+  }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .public-filter-toolbar .catalog-search {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+  }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .public-filter-toggle {
+    justify-content: center;
+    min-height: 46px;
+  }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .public-filter-sort {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .public-filter-sort select {
+    width: 100%;
+    min-height: 46px;
+  }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .public-filter-layout {
+    grid-column: 1 / -1;
+  }
+}
