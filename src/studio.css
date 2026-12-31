@@ -1466,3 +1466,374 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
   .studio-shell .vinted-refresh-dialog > div { max-height: none; overflow: visible; margin-block: auto; }
   .studio-shell .vinted-refresh-dialog > div > .overflow-y-auto { overflow: visible; }
 }
+
+/* Atlas public-site completion pass 2026-12-31.
+   Scoped to Shop/Portfolio so Back Office layout is not redesigned. */
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) {
+  --ui-space-12: 48px;
+  --ui-space-16: 64px;
+  --ui-radius: 8px;
+  --ui-radius-small: 6px;
+  --ui-shadow: none;
+  --ui-shadow-dialog: 0 24px 72px rgb(0 0 0 / 24%);
+  --studio-muted: #4f4f4f;
+  overflow-x: clip;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(button, input, select, textarea, a) {
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, opacity 180ms ease;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(button, a):active { transform: none !important; }
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(button, input, select, textarea):disabled {
+  cursor: not-allowed;
+  opacity: .58;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  box-shadow: none;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(.catalog-card, .detail-view-panel, .studio-dialog, .public-filter-fields, .shop-category-menu) {
+  box-shadow: var(--ui-shadow);
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(.detail-view-panel, .studio-dialog) {
+  border-radius: var(--ui-radius);
+  box-shadow: var(--ui-shadow-dialog);
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(button, input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border-radius: var(--ui-radius-small);
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(.header-action, .section-entrance, .public-filter-toggle, .shop-quick-filter, .catalog-landing-link, .portfolio-layout button) svg,
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .catalog-card-favorite svg,
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .shop-card-buy svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.75;
+  flex: none;
+}
+
+/* Header: one centred navigation group; compact but identity remains visible. */
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .header-row {
+  min-height: 68px;
+  padding-block: .5rem;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .header-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 44px;
+  min-width: 0;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .header-brand .brand-name {
+  display: block;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .site-header > div {
+    padding-inline: .75rem;
+  }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .header-row {
+    min-height: 60px;
+    padding-block: .375rem;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: .25rem;
+  }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .header-brand img {
+    display: block;
+    width: 19px;
+    height: 27px;
+  }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .header-brand .brand-name {
+    font-size: .78rem;
+    letter-spacing: -.035em;
+  }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .section-entrance {
+    min-height: 44px;
+    padding-inline: .38rem;
+    font-size: .78rem;
+  }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .header-actions {
+    display: flex;
+    gap: 0;
+  }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .header-actions .header-action {
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: .35rem;
+  }
+}
+@media (max-width: 380px) {
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .header-brand .brand-name { font-size: .7rem; }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .section-entrance { padding-inline: .22rem; font-size: .72rem; }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .header-actions .header-action { width: 40px; min-width: 40px; }
+}
+
+/* Brand strip below the untouched 3D scene. */
+.public-scene-brand {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65rem;
+  min-height: 56px;
+  padding: .65rem 1rem;
+  background: #0a080f;
+  color: #f8f8f8;
+  font: 500 clamp(1.05rem, 2vw, 1.45rem)/1.15 var(--studio-display);
+  letter-spacing: -.035em;
+}
+.public-scene-brand img {
+  width: 22px;
+  height: 31px;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
+.public-scene-brand small {
+  font: 500 .78rem/1.35 var(--studio-text);
+  letter-spacing: 0;
+  color: #dedede;
+}
+@media (max-width: 599px) {
+  .public-scene-brand { min-height: 48px; flex-wrap: wrap; row-gap: .15rem; text-align: center; }
+  .public-scene-brand small { flex-basis: 100%; }
+}
+
+/* Collection circles: selected set only; balanced at every width. */
+.collection-circles-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ui-space-8) var(--ui-space-4);
+  align-items: start;
+}
+.collection-circle-photo {
+  width: min(100%, 190px);
+  background: #ebe8e3;
+  box-shadow: none;
+}
+.collection-circle img { object-fit: contain; object-position: var(--circle-object-position, center); }
+@media (max-width: 767px) {
+  .collection-circles { padding-inline: 1rem; }
+  .collection-circles-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 1rem;
+    max-width: 24rem;
+    margin-inline: auto;
+  }
+  .collection-circle-photo { width: min(100%, 108px); }
+}
+
+/* Catalog rhythm and breakpoints. */
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(.shop-portfolio-template, .portfolio-gallery, .public-catalog) {
+  padding-inline: clamp(1rem, 3.6vw, 4rem);
+}
+.studio-shell[data-section="shop"] .shop-portfolio-template[data-layout="grid"] .studio-product-grid,
+.studio-shell .portfolio-art-grid[data-layout="grid"] {
+  column-gap: 1.5rem;
+  row-gap: 1.5rem;
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .studio-shell[data-section="shop"] .shop-portfolio-template[data-layout="grid"] .studio-product-grid,
+  .studio-shell .portfolio-art-grid[data-layout="grid"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) and (max-width: 1499px) {
+  .studio-shell[data-section="shop"] .shop-portfolio-template[data-layout="grid"] .studio-product-grid,
+  .studio-shell .portfolio-art-grid[data-layout="grid"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1500px) {
+  .studio-shell[data-section="shop"] .shop-portfolio-template[data-layout="grid"] .studio-product-grid,
+  .studio-shell .portfolio-art-grid[data-layout="grid"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 639px) {
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(.shop-portfolio-template, .portfolio-gallery, .public-catalog) {
+    padding-inline: .75rem;
+  }
+  .studio-shell[data-section="shop"] .shop-portfolio-template[data-layout="grid"] .studio-product-grid,
+  .studio-shell .portfolio-art-grid[data-layout="grid"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: .75rem;
+    row-gap: 1rem;
+  }
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .catalog-card-favorite {
+  top: .75rem;
+  right: .75rem;
+  width: auto;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding-inline: .55rem;
+  background: rgb(255 255 255 / 92%);
+  border: 1px solid rgb(21 21 21 / 14%);
+  border-radius: var(--ui-radius-small);
+  color: #151515;
+  box-shadow: none;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .shop-card-buy {
+  min-width: 44px;
+  min-height: 44px;
+  padding: .45rem .6rem;
+  border-radius: var(--ui-radius-small);
+  box-shadow: none;
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(.catalog-card-category, .catalog-card-year, .catalog-card-subtitle) {
+  font-size: .75rem;
+  color: var(--studio-muted);
+}
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(.catalog-product-media, .portfolio-card-media) img {
+  object-fit: contain;
+  object-position: var(--catalog-object-position, center);
+}
+.media-gallery-thumbnail img { object-fit: contain !important; object-position: center; }
+.media-gallery-thumbnail { border-radius: var(--ui-radius-small); }
+
+/* Filters: toolbar stays compact; detailed panel is a left column on desktop
+   when FilterBar renders it in-flow, and a sheet on smaller screens. */
+.public-filter-category-row { display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: thin; }
+.public-filter-category-row button {
+  min-height: 44px;
+  flex: 0 0 auto;
+  padding: 0 .55rem;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+.public-filter-category-row button[aria-pressed="true"] { border-color: currentColor; font-weight: 700; }
+.public-catalog-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui-space-6);
+  align-items: start;
+}
+@media (min-width: 1024px) {
+  .public-catalog-layout[data-filters-open="true"] {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+  .public-catalog-layout .public-filter-fields {
+    position: sticky;
+    top: calc(var(--aram-header-height, 68px) + 1rem);
+    width: 240px;
+    height: auto;
+    max-height: calc(100dvh - var(--aram-header-height, 68px) - 2rem);
+    border: 1px solid var(--studio-line);
+    border-radius: var(--ui-radius);
+    box-shadow: none;
+  }
+}
+.public-filter-fields :is(input[type="checkbox"], input[type="radio"]) {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.public-filter-price-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+}
+.public-filter-price-fields input { width: 100%; min-height: 44px; }
+
+/* Detail, cart, legal and reviews. */
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .catalog-detail-title {
+  font-size: clamp(1.5rem, 2.4vw, 1.75rem);
+  line-height: 1.2;
+}
+.shop-detail-price,
+.shop-buy-summary .shop-price {
+  font-size: clamp(1.375rem, 2vw, 1.625rem);
+  line-height: 1.2;
+  font-weight: 700;
+}
+.public-detail-accordion { border-top: 1px solid var(--studio-line); }
+.public-detail-accordion > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+  font-weight: 700;
+}
+.public-detail-accordion > summary::after { content: "+"; font-size: 1.1rem; }
+.public-detail-accordion[open] > summary::after { content: "−"; }
+.public-detail-accordion-body { padding: 0 0 1rem; color: #333; line-height: 1.65; }
+.portfolio-info-lines { display: grid; gap: .35rem; margin: 0; }
+.portfolio-info-lines > div { display: grid; grid-template-columns: minmax(7rem, auto) minmax(0, 1fr); gap: 1rem; }
+.portfolio-info-lines dt { color: var(--studio-muted); font-weight: 600; }
+.portfolio-info-lines dd { margin: 0; overflow-wrap: anywhere; }
+
+.studio-shell:is([data-section="shop"], [data-section="portfolio"]) .studio-drawer {
+  width: min(100%, 30rem);
+}
+.shipping-service-card { position: relative; }
+.shipping-service-check {
+  position: absolute;
+  top: .65rem;
+  right: .65rem;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--studio-line);
+  border-radius: 50%;
+  background: #fff;
+  color: transparent;
+}
+.shipping-service-card[aria-checked="true"] .shipping-service-check,
+.shipping-service-card[data-selected="true"] .shipping-service-check {
+  background: var(--studio-ink);
+  border-color: var(--studio-ink);
+  color: #fff;
+}
+.checkout-security-note { color: var(--studio-muted); font-size: .82rem; line-height: 1.5; }
+.order-confirmation-items { display: grid; gap: .5rem; text-align: left; }
+
+.studio-shell .legal-dialog .studio-dialog-title { font-size: 1.5rem; }
+.legal-body { max-width: 48rem; font-size: .97rem; line-height: 1.6; }
+.legal-body h4 { font-size: 1.15rem; margin-block: 1.25rem .5rem; }
+.legal-body :is(p, ul, ol) { margin-block: .75rem; }
+.legal-body li + li { margin-top: .35rem; }
+
+.reviews-summary-stars { display: inline-flex; gap: .12rem; align-items: center; }
+.reviews-summary-stars svg { width: 18px; height: 18px; }
+.reviews-show-more { min-height: 44px; }
+.reviews-grid { align-items: start; }
+.reviews-grid > * { height: auto; }
+
+/* Loading and empty states keep the final layout proportions. */
+.public-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem .75rem;
+}
+@media (min-width: 1024px) { .public-skeleton-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; } }
+@media (min-width: 1500px) { .public-skeleton-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.public-skeleton-card { display: grid; gap: .65rem; }
+.public-skeleton-media { aspect-ratio: 4 / 5; background: #e7e5e4; border-radius: var(--ui-radius-small); }
+.public-skeleton-line { height: .9rem; background: #e7e5e4; border-radius: 999px; }
+.public-skeleton-line--short { width: 55%; }
+.public-empty-state {
+  display: grid;
+  justify-items: center;
+  gap: .75rem;
+  padding: var(--ui-space-12) var(--ui-space-4);
+  text-align: center;
+  color: var(--studio-muted);
+}
+.public-empty-state button { min-height: 44px; padding-inline: 1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) *,
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) *::before,
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
