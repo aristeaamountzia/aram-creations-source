@@ -190,10 +190,11 @@ export function VintedImportDialog(props: VintedImportDialogProps) {
                                                         </label>
                                                         <label className="block">
                                                             <span className="block text-[11px] font-black uppercase tracking-wider text-stone-500 mb-1">Κατάσταση</span>
-                                                            <select value={item.status || 'Διαθέσιμο'} onChange={e => updateVintedPreviewItem(index, { status: e.target.value, stock: e.target.value === 'Πουλήθηκε' ? 0 : Math.max(1, Number(item.stock) || 1) })} className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-stone-50 outline-none focus:bg-white">
+                                                            <select value={item.status || 'Διαθέσιμο'} onChange={e => updateVintedPreviewItem(index, { status: e.target.value, availabilityKnown: true, stock: ['Πουλήθηκε', 'Μη διαθέσιμο'].includes(e.target.value) ? 0 : Math.max(1, Number(item.stock) || 1) })} className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-stone-50 outline-none focus:bg-white">
                                                                 {[...new Set([...BASE_STATUSES, item.status].filter(Boolean))].map(status => <option key={status} value={status}>{status}</option>)}
                                                             </select>
                                                         </label>
+                                                        {item.availabilityKnown === false && <p className="md:col-span-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">Η διαθεσιμότητα δεν επιβεβαιώθηκε από το Vinted. Το προϊόν μένει μη διαθέσιμο με απόθεμα 0· επιβεβαίωσε την αγγελία πριν επιλέξεις «Διαθέσιμο».</p>}
                                                         <label className="block md:col-span-2">
                                                             <span className="block text-[11px] font-black uppercase tracking-wider text-stone-500 mb-1">Περιγραφή</span>
                                                             <textarea value={item.description || ''} onChange={e => updateVintedPreviewItem(index, { description: e.target.value })} className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-stone-50 outline-none focus:bg-white min-h-24 resize-y" />
