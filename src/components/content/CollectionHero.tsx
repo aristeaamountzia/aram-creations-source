@@ -1,8 +1,8 @@
 import { usePublicLanguage } from "../../lib/use-public-language";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Play, X } from 'lucide-react';
-import { useReducedMotion } from 'motion/react';
 import { galleryHeroCss, type HeroAppearance } from '../../lib/hero-appearance';
+import { shouldRequestHeroScene } from '../../lib/hero-scene';
 
 interface CollectionHeroProps {
   collection: 'shop' | 'portfolio';
@@ -16,7 +16,6 @@ interface CollectionHeroProps {
 
 export function CollectionHero({ collection, title, description, posterUrl, appearance, preview = false, children }: CollectionHeroProps) {
   const { locale, t } = usePublicLanguage();
-  const reducedMotion = useReducedMotion();
   const titleId = useId();
   const sceneId = useId();
   const phoneQuery = '(max-width: 639px)';
@@ -24,7 +23,10 @@ export function CollectionHero({ collection, title, description, posterUrl, appe
   const [userChoice, setUserChoice] = useState<boolean | null>(null);
   const [previewVisible, setPreviewVisible] = useState(!preview);
   const heroRef = useRef<HTMLElement>(null);
-  const sceneRequested = userChoice ?? (!reducedMotion && (!preview || previewVisible));
+  // The 3D scene is the default hero. Each scene honors reduced-motion by
+  // rendering its opening frame without autoplay; keep the selectable still
+  // image as the fallback when the scene cannot load.
+  const sceneRequested = shouldRequestHeroScene(userChoice, preview, previewVisible);
   const observer = useRef<MutationObserver | null>(null);
   const [scene, setScene] = useState('');
   const [ready, setReady] = useState(false);
