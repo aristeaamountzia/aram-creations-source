@@ -1,11 +1,11 @@
 import { isOrderableForSale } from './lib/stock-edit';
 import { ArtistProfileDialog } from './components/ArtistProfile';
 import { initialHeroSnapshot } from './lib/hero-media';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { SectionMode, ArtItem, JewelryItem, CartItem } from './types';
 import { searchPage, SITE_URL, searchStructuredData } from './lib/search-content';
 import { localeFromPath, modeFromLocation, productIdFromPath, publicPath } from './lib/public-locale';
-import { localizedName } from './lib/public-copy';
+import { ARAM_IDENTITY_EL, ARAM_IDENTITY_EN, localizedName } from './lib/public-copy';
 import { PublicLanguage, usePublicLanguage } from './lib/use-public-language';
 import { Header } from './components/Header';
 import { ShopView } from './components/ShopView';
@@ -24,7 +24,7 @@ import { ContactModal } from './components/ContactModal';
 import { globalModalForHash } from './lib/global-modal-hash';
 import { WithdrawalDialog } from './components/WithdrawalDialog';
 import { shopStatisticsEnabled, setShopStatistics, forgetShopVisitor } from './lib/shop-metrics';
-import { PaymentSuccessModal } from './components/PaymentSuccessModal';
+import { PaymentSuccessModal, checkoutDeliveryFromSavedRequest, type ConfirmationDelivery, type ConfirmationItem } from './components/PaymentSuccessModal';
 import { LegalModal, LegalPolicyType } from './components/LegalModal';
 import { Facebook, Instagram, Link2, Lock, Music2, ShoppingBag, X } from 'lucide-react';
 import { onSnapshot, doc } from 'firebase/firestore';
@@ -140,6 +140,8 @@ const Site: React.FC = () => {
     }
   });
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const cartItemsRef = useRef(cartItems);
+  cartItemsRef.current = cartItems;
   useEffect(() => {
     const url = new URL(window.location.href);
     if (url.searchParams.get('bag') === '1') {
@@ -227,7 +229,7 @@ const Site: React.FC = () => {
   // Contact artist modal
   const [contactArtItem, setContactArtItem] = useState<ArtItem | null>(null);
   const [isContactOpen, setIsContactOpen] = useState(false);
-  const [paymentSuccessData, setPaymentSuccessData] = useState<{ number: string; total?: number } | null>(null);
+  const [paymentSuccessData, setPaymentSuccessData] = useState<{ number: string; total?: number; items?: ConfirmationItem[]; delivery?: ConfirmationDelivery | null } | null>(null);
   const [paymentAlert, setPaymentAlert] = useState<string | null>(null);
   const [stripeReturn] = useState(() => {
     const params = new URLSearchParams(window.location.search);
@@ -251,9 +253,17 @@ const Site: React.FC = () => {
       .then((payment) => {
         if (!active) return;
         // Keep any new items or checkout request created while confirmation was pending.
+        let confirmationItems: ConfirmationItem[] | undefined;
+        let confirmationDelivery: ConfirmationDelivery | null = null;
         try {
           const paidItems = pendingCheckoutItems(stripeReturn.checkoutRequest, stripeReturn.orderId);
+          confirmationDelivery = checkoutDeliveryFromSavedRequest(stripeReturn.checkoutRequest, stripeReturn.orderId);
           if (paidItems && localStorage.getItem('aram_checkout_request') === stripeReturn.checkoutRequest) {
+            // Read the paid entries before removing them so the confirmation
+            // can list the products; prices shown are the bag prices at return.
+            confirmationItems = cartItemsRef.current
+              .filter(entry => paidItems.has(entry.item.id))
+              .map(entry => ({ name: localizedName(entry.item, locale), price: Number(entry.item.price) || undefined }));
             setCartItems(items => items.filter(entry => !paidItems.has(entry.item.id)));
             localStorage.removeItem('aram_checkout_request');
           }
@@ -264,7 +274,7 @@ const Site: React.FC = () => {
           cleanUrl.searchParams.delete('order_id');
           window.history.replaceState(window.history.state, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
         }
-        setPaymentSuccessData({ number: payment.orderNumber, total: payment.total });
+        setPaymentSuccessData({ number: payment.orderNumber, total: payment.total, items: confirmationItems, delivery: confirmationDelivery });
         setPaymentConfirmation({ status: 'idle' });
       })
       .catch((error) => {
@@ -273,7 +283,7 @@ const Site: React.FC = () => {
       });
 
     return () => { active = false; controller.abort(); };
-  }, [stripeReturn, confirmationAttempt, t]);
+  }, [stripeReturn, confirmationAttempt, t, locale]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -356,13 +366,13 @@ const Site: React.FC = () => {
         return [...prev, { item, quantity: 1, customInscription }];
       }
     });
-    notifyOperationSuccess(t("Προσθήκη στο Καλάθι", "Added to bag"), t(`Το «${localizedName(item, locale) || 'κόσμημα'}» προστέθηκε στο καλάθι.`, `${localizedName(item, locale) || 'Jewelry'} was added to your bag.`), undefined, 'bag');
+    notifyOperationSuccess(t("Προσθήκη στο καλάθι", "Added to bag"), t(`Το «${localizedName(item, locale) || 'κόσμημα'}» προστέθηκε στο καλάθι.`, `${localizedName(item, locale) || 'Jewelry'} was added to your bag.`), undefined, 'bag');
     setIsCartOpen(true);
   };
 
   const handleRemoveItem = (itemId: string) => {
     setCartItems((prev) => prev.filter((ci) => ci.item.id !== itemId));
-    notifyOperationSuccess(t("Ενημέρωση Καλαθιού", "Bag updated"), t("Το είδος αφαιρέθηκε από το καλάθι.", "The item was removed from your bag."), undefined, 'bag');
+    notifyOperationSuccess(t("Ενημέρωση καλαθιού", "Bag updated"), t("Το είδος αφαιρέθηκε από το καλάθι.", "The item was removed from your bag."), undefined, 'bag');
   };
 
   const handleClearCart = () => {
@@ -395,7 +405,7 @@ const Site: React.FC = () => {
             }}
             className="px-3 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-100 transition flex items-center gap-1.5 border border-stone-600 font-bold text-xs"
           >
-            <span>{t("← Επιστροφή στο Κατάστημα", "← Back to Shop")}</span>
+            <span>{t("← Επιστροφή στο κατάστημα", "← Back to Shop")}</span>
           </button>
         </div>
       )}
@@ -420,10 +430,10 @@ const Site: React.FC = () => {
         {currentMode === 'portfolio' && (
           <React.Suspense
             fallback={
-              <div className="min-h-screen flex items-center justify-center p-8 text-stone-500 font-sans">
+              <div role="status" aria-busy="true" data-state="loading" className="catalog-loading min-h-screen flex items-center justify-center p-8 text-stone-500 font-sans">
                 <div className="flex flex-col items-center gap-3">
-                  <div className="w-8 h-8 border-2 border-stone-800 border-t-transparent rounded-full animate-spin" />
-                  <span className="text-sm font-medium">{t("Φόρτωση Portfolio...", "Loading portfolio…")}</span>
+                  <div aria-hidden="true" className="catalog-skeleton-spinner w-8 h-8 border-2 border-stone-800 border-t-transparent rounded-full animate-spin" />
+                  <span className="text-sm font-medium">{t("Φόρτωση Portfolio…", "Loading portfolio…")}</span>
                 </div>
               </div>
             }
@@ -496,6 +506,8 @@ const Site: React.FC = () => {
         <PaymentSuccessModal
           orderNumber={paymentSuccessData.number}
           total={paymentSuccessData.total}
+          items={paymentSuccessData.items}
+          delivery={paymentSuccessData.delivery}
           onClose={() => setPaymentSuccessData(null)}
         />
       )}
@@ -544,7 +556,7 @@ const Site: React.FC = () => {
               <img src={currentMode === 'portfolio' ? '/logo-portfolio.png' : '/logo.png'} alt="" width="25" height="33" />
               <span>{designStudioContent.brandName}</span>
             </div>
-            <p>{t('Χειροποίητα κοσμήματα και εικαστικές δημιουργίες.', 'Handmade jewelry and visual art.')}</p>
+            <p className="studio-footer-identity-line">{t(ARAM_IDENTITY_EL, ARAM_IDENTITY_EN)}</p>
           </div>
           <div>
             <h2>{t("Σελίδες", "Explore")}</h2>
@@ -569,7 +581,7 @@ const Site: React.FC = () => {
           </div>
         </div>
         <div className="studio-footer-end">
-          <span>© {new Date().getFullYear()} Aram Creations</span>
+          <span>© {new Date().getFullYear()} {designStudioContent.brandName}</span>
           <nav className="studio-footer-social" aria-label={t("Κοινωνικά δίκτυα", "Social media")}>
             <a href="https://www.instagram.com/aram.creations/"><Instagram aria-hidden="true" />Instagram</a>
             <a href="https://www.vinted.gr/member/231329281"><ShoppingBag aria-hidden="true" />Vinted</a>

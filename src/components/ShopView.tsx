@@ -3,7 +3,7 @@ import { getItemMediaList } from '../lib/shop-media';
 import { matchesShopCollectionShortcut, publicMarketplaceLink, type ShopCollectionShortcut } from '../lib/shop-discovery';
 import { closeProductHistory, openProductHistory } from '../lib/shop-product-history';
 import { catalogColorSwatch, catalogLabelKey, colorKey, materialKey, uniqueCatalogLabels } from '../lib/catalog-labels';
-import { localizedName, localizedDescription, localizedTerm, publicTextLanguage } from '../lib/public-copy';
+import { ARAM_BRAND_NAME, PRODUCT_CARE_EL, PRODUCT_CARE_EN, localizedName, localizedDescription, localizedTerm, publicTextLanguage } from '../lib/public-copy';
 import { productIdFromPath, publicPath, storefrontLink } from '../lib/public-locale';
 import { renderPublicProduct } from '../lib/public-seo';
 import { usePublicLanguage } from "../lib/use-public-language";
@@ -563,13 +563,13 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
   const selectedPurchase = selectedItem && (
     <div className="shop-buy-summary">
       <div className="min-w-0">
-      <div className="shop-buy-price flex items-baseline gap-x-3 gap-y-1 flex-wrap">
-        {!isSoldItem(selectedItem) && hasChargeablePrice(selectedItem.price) && <span className="text-base sm:text-xl font-semibold text-stone-900">
+      <div className="shop-buy-price product-detail-price-row flex items-baseline gap-x-3 gap-y-1 flex-wrap">
+        {!isSoldItem(selectedItem) && hasChargeablePrice(selectedItem.price) && <span className="product-detail-price text-base sm:text-xl font-semibold text-stone-900">
           {formatEuro(selectedItem.price, locale)}
         </span>}
         {!isSoldItem(selectedItem) && selectedDiscount !== null && (
           <>
-            <span className="text-sm text-stone-600 line-through font-medium">
+            <span className="product-detail-price-original text-sm text-stone-600 line-through font-medium">
               {formatEuro(selectedItem.originalPrice, locale)}
             </span>
             <span className="text-xs font-black px-2 py-0.5 rounded-full bg-rose-600 text-white shadow-xs">
@@ -577,17 +577,15 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
             </span>
           </>
         )}
-        <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
-          !isAvailableForSale(selectedItem)
-            ? isSoldItem(selectedItem)
-              ? 'bg-rose-100 text-rose-800'
-              : 'bg-amber-100 text-amber-900'
-            : 'bg-emerald-100 text-emerald-800'
-        }`}>
-          {isAvailableForSale(selectedItem) && !isOrderableForSale(selectedItem)
-            ? t('Τιμή μη διαθέσιμη', 'Price unavailable')
-            : localizedTerm(inventoryLabel(selectedItem), locale)}
-        </span>
+        {!isOrderableForSale(selectedItem) && (
+          <span className={`product-detail-status text-xs font-bold px-2.5 py-0.5 rounded-full ${
+            isSoldItem(selectedItem) ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900'
+          }`}>
+            {isAvailableForSale(selectedItem)
+              ? t('Τιμή μη διαθέσιμη', 'Price unavailable')
+              : localizedTerm(inventoryLabel(selectedItem), locale)}
+          </span>
+        )}
       </div>
       </div>
       {isOrderableForSale(selectedItem) && (
@@ -703,18 +701,18 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
 
         {/* Products Grid */}
         {isCatalogLoading ? (
-          <div role="status" aria-busy="true">
+          <div role="status" aria-busy="true" className="catalog-loading" data-state="loading">
             <p className="sr-only">{t("Φόρτωση καταλόγου…", "Loading catalog…")}</p>
-            <div aria-hidden="true" className="studio-product-grid grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4" data-density={shopSettings.catalogDensity}>
-              {Array.from({ length: 8 }, (_, index) => <div key={index} className="space-y-3 pb-6 motion-safe:animate-pulse">
-                <div className="aspect-[4/5] rounded-xl bg-stone-100" />
-                <div className="h-4 w-4/5 rounded bg-stone-100" />
-                <div className="h-4 w-1/3 rounded bg-stone-100" />
+            <div aria-hidden="true" className="catalog-skeleton studio-product-grid grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4" data-density={shopSettings.catalogDensity}>
+              {Array.from({ length: 8 }, (_, index) => <div key={index} className="catalog-skeleton-card space-y-3 pb-6 motion-safe:animate-pulse">
+                <div className="catalog-skeleton-media aspect-[4/5] rounded-xl bg-stone-100" />
+                <div className="catalog-skeleton-title h-4 w-4/5 rounded bg-stone-100" />
+                <div className="catalog-skeleton-price h-4 w-1/3 rounded bg-stone-100" />
               </div>)}
             </div>
           </div>
         ) : catalogOffline ? (
-          <div className="rounded-2xl border border-stone-200 bg-white px-5 py-10 text-center">
+          <div className="catalog-unavailable-state rounded-2xl border border-stone-200 bg-white px-5 py-10 text-center" data-state="unavailable">
             <p role="status" className="text-sm text-stone-800">{t("Η συλλογή δεν είναι προσωρινά διαθέσιμη.", "The collection is temporarily unavailable.")}</p>
             <button type="button" className="studio-primary mt-4 border border-stone-300" onClick={() => {
               setCatalogOffline(false);
@@ -723,7 +721,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
             }}>{t("Δοκιμάστε ξανά", "Try again")}</button>
           </div>
         ) : filteredItems.length === 0 ? (
-          <div className="py-24 text-center bg-white border border-stone-200/90 rounded-2xl p-8 space-y-3">
+          <div className="catalog-empty-state py-24 text-center bg-white border border-stone-200/90 rounded-2xl p-8 space-y-3" data-state="empty">
             <p className="text-base font-bold text-stone-800">
               {showEmptyFavorites ? t("Δεν έχεις προσθέσει ακόμα αγαπημένα κοσμήματα.", "You haven’t added any favorites yet.") : t("Δεν βρέθηκαν δημιουργίες που να ταιριάζουν στα κριτήριά σου.", "No products match your filters.")}
             </p>
@@ -776,7 +774,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
                     ) : (
                       <CatalogPhoto source={activeCardMedia.url}
                         preview={catalogImagePreview(activeCardMedia.url, layout === 'list' ? 'clamp(100px, 26vw, 208px)' : '(max-width: 1023px) calc(50vw - 1.5rem), 30vw')}
-                        alt={localizedName(item, locale) || t("Κόσμημα Aram Creations", "Aram Creations jewelry")}
+                        alt={localizedName(item, locale) || t(`Δημιουργία ${ARAM_BRAND_NAME}`, `${ARAM_BRAND_NAME} creation`)}
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-contain"
                         loading="lazy"
@@ -854,15 +852,15 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
                       <div className="flex items-baseline gap-1.5 flex-wrap">
                         {isSold ? null : discount !== null ? (
                           <>
-                            <span className="text-base font-bold text-stone-900 tracking-tight" style={{ fontFamily: 'inherit' }}>
+                            <span className="catalog-card-price text-base font-bold text-stone-900 tracking-tight" style={{ fontFamily: 'inherit' }}>
                               {formatEuro(item.price, locale)}
                             </span>
-                            <span className="text-xs font-medium text-stone-600 line-through">
+                            <span className="catalog-card-price-original text-xs font-medium text-stone-600 line-through">
                               {formatEuro(item.originalPrice, locale)}
                             </span>
                           </>
                         ) : (
-                          <span className="text-base font-semibold text-stone-900 tracking-tight" style={{ fontFamily: 'inherit' }}>
+                          <span className="catalog-card-price text-base font-semibold text-stone-900 tracking-tight" style={{ fontFamily: 'inherit' }}>
                             {hasChargeablePrice(item.price) ? formatEuro(item.price, locale) : t('Τιμή μη διαθέσιμη', 'Price unavailable')}
                           </span>
                         )}
@@ -938,7 +936,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
 
                 {/* Title & Price */}
                 <div>
-                  <h2 className="catalog-detail-title">
+                  <h2 className="catalog-detail-title product-detail-title">
                     <span lang={publicTextLanguage(localizedName(selectedItem, locale), locale)}>{localizedName(selectedItem, locale)}</span>
                   </h2>
                   <div className="shop-buy-desktop">{selectedPurchase}</div>
@@ -951,65 +949,83 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
                 </div>
 
 
-                {/* Description */}
-                {localizedDescription(selectedItem, locale) && catalogLabelKey(localizedDescription(selectedItem, locale)) !== catalogLabelKey(localizedName(selectedItem, locale)) && (
-                  <p className="text-xs sm:text-sm text-stone-600 leading-relaxed font-sans whitespace-pre-wrap pt-2">
-                    <span lang={publicTextLanguage(localizedDescription(selectedItem, locale), locale)}>{localizedDescription(selectedItem, locale)}</span>
-                  </p>
-                )}
+                {/* Description, materials, care and delivery as accordions.
+                    Care wording is generic (see PRODUCT_CARE_*); no product-specific
+                    facts are invented here. */}
+                <div className="product-detail-accordions">
+                  {localizedDescription(selectedItem, locale) && catalogLabelKey(localizedDescription(selectedItem, locale)) !== catalogLabelKey(localizedName(selectedItem, locale)) && (
+                    <details className="product-accordion" data-accordion="description" open>
+                      <summary className="product-accordion-summary">{t("Περιγραφή", "Description")}</summary>
+                      <p className="product-accordion-body text-xs sm:text-sm text-stone-600 leading-relaxed font-sans whitespace-pre-wrap">
+                        <span lang={publicTextLanguage(localizedDescription(selectedItem, locale), locale)}>{localizedDescription(selectedItem, locale)}</span>
+                      </p>
+                    </details>
+                  )}
 
-                {/* Materials list */}
-                {selectedItem.materials && selectedItem.materials.length > 0 && (
-                  <div className="pt-3 border-t border-stone-100">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-stone-600 block mb-1.5">{t("Υλικά Κατασκευής", "Materials")}</span>
-                    <ul className="catalog-detail-facts">
-                      {uniqueCatalogLabels(selectedItem.materials, materialKey).map((mat, i) => (
-                        <li key={i}>{localizedTerm(mat, locale)}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
+                  {((selectedItem.materials && selectedItem.materials.length > 0) ||
+                    (selectedItem.colors && selectedItem.colors.length > 0) ||
+                    selectedItem.dimensions || selectedItem.weight) && (
+                    <details className="product-accordion" data-accordion="materials">
+                      <summary className="product-accordion-summary">{t("Υλικά κατασκευής", "Materials")}</summary>
+                      <div className="product-accordion-body">
+                        {selectedItem.materials && selectedItem.materials.length > 0 && (
+                          <ul className="catalog-detail-facts product-materials-list">
+                            {uniqueCatalogLabels(selectedItem.materials, materialKey).map((mat, i) => (
+                              <li key={i}>{localizedTerm(mat, locale)}</li>
+                            ))}
+                          </ul>
+                        )}
+                        {selectedItem.colors && selectedItem.colors.length > 0 && (
+                          <div className="product-colors">
+                            <span className="product-accordion-label">{t("Χρώματα", "Colors")}</span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {uniqueCatalogLabels(selectedItem.colors, colorKey).map((col, i) => (
+                                <span key={i} className="text-stone-800 text-xs py-1 pr-3 font-medium">
+                                  <span className="inline-block w-2.5 h-2.5 rounded-full mr-1.5 border border-stone-200 align-middle" style={{ backgroundColor: catalogColorSwatch(col, shopSettings.colorPalette, 'transparent') }} aria-hidden="true" />
+                                  {localizedTerm(col, locale)}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        {(selectedItem.dimensions || selectedItem.weight) && (
+                          <dl className="product-measurements flex gap-6 text-xs text-stone-600">
+                            {selectedItem.dimensions && (
+                              <div>
+                                <dt className="product-accordion-label">{t("Διαστάσεις", "Dimensions")}</dt>
+                                <dd className="font-medium">{selectedItem.dimensions}</dd>
+                              </div>
+                            )}
+                            {selectedItem.weight && (
+                              <div>
+                                <dt className="product-accordion-label">{t("Βάρος", "Weight")}</dt>
+                                <dd className="font-medium">{selectedItem.weight}</dd>
+                              </div>
+                            )}
+                          </dl>
+                        )}
+                      </div>
+                    </details>
+                  )}
 
-                {/* Colors */}
-                {selectedItem.colors && selectedItem.colors.length > 0 && (
-                  <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-stone-600 block mb-1.5">{t("Χρώματα", "Colors")}</span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {uniqueCatalogLabels(selectedItem.colors, colorKey).map((col, i) => (
-                        <span
-                          key={i}
-                          className="text-stone-800 text-xs py-1 pr-3 font-medium"
-                        >
-                          <span className="inline-block w-2.5 h-2.5 rounded-full mr-1.5 border border-stone-200 align-middle" style={{ backgroundColor: catalogColorSwatch(col, shopSettings.colorPalette, 'transparent') }} aria-hidden="true" />
-                          {localizedTerm(col, locale)}
-                        </span>
-                      ))}
+                  <details className="product-accordion" data-accordion="care">
+                    <summary className="product-accordion-summary">{t("Φροντίδα", "Care")}</summary>
+                    <p className="product-accordion-body text-xs sm:text-sm text-stone-600 leading-relaxed">
+                      {t(PRODUCT_CARE_EL, PRODUCT_CARE_EN)}
+                    </p>
+                  </details>
+
+                  <details className="product-accordion" data-accordion="shipping">
+                    <summary className="product-accordion-summary">{t("Αποστολές και επιστροφές", "Shipping and returns")}</summary>
+                    <div className="product-accordion-body text-xs sm:text-sm text-stone-600 leading-relaxed">
+                      <p>{t("Η παράδοση γίνεται μόνο σε θυρίδα BOX NOW ή ACS Smart Locker, την οποία επιλέγεις στο ταμείο. Τα μεταφορικά προστίθενται στο ταμείο.", "Delivery is to a BOX NOW or ACS Smart Locker only, which you select at checkout. Shipping is added at checkout.")}</p>
+                      <button type="button" onClick={onOpenReturns} className="product-accordion-link mt-2 inline-flex min-h-11 items-center text-sm font-medium text-stone-800 underline underline-offset-4">
+                        {t('Δείτε την πολιτική αποστολών και επιστροφών', 'Read the shipping and returns policy')}
+                      </button>
                     </div>
-                  </div>
-                )}
-
-                {/* Dimensions / Weight */}
-                {(selectedItem.dimensions || selectedItem.weight) && (
-                  <div className="flex gap-6 text-xs text-stone-600 pt-2">
-                    {selectedItem.dimensions && (
-                      <div>
-                        <span className="block text-[10px] uppercase font-bold text-stone-600">{t("Διαστάσεις", "Dimensions")}</span>
-                        <span className="font-medium">{selectedItem.dimensions}</span>
-                      </div>
-                    )}
-                    {selectedItem.weight && (
-                      <div>
-                        <span className="block text-[10px] uppercase font-bold text-stone-600">{t("Βάρος", "Weight")}</span>
-                        <span className="font-medium">{selectedItem.weight}</span>
-                      </div>
-                    )}
-                  </div>
-                )}
+                  </details>
+                </div>
               </div>
-
-              <button type="button" onClick={onOpenReturns} className="mt-5 inline-flex min-h-11 items-center text-sm font-medium text-stone-800 underline underline-offset-4">
-                {t('Αποστολές και επιστροφές', 'Shipping and returns')}
-              </button>
 
               <div className="mt-4 space-y-2.5">
                 {/* Vinted and External Purchase Links */}
@@ -1021,7 +1037,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full py-3 rounded-xl bg-white hover:bg-stone-100 border border-stone-300 text-stone-900 font-bold text-xs flex items-center justify-center gap-2 transition"
+                    className="product-external-link w-full py-3 rounded-xl bg-white hover:bg-stone-100 border border-stone-300 text-stone-900 font-medium text-xs flex items-center justify-center gap-2 transition" data-external-purchase="true"
                   >
                     <span>{t("Αγορά μέσω ", "Buy on ")}{link.site || new URL(href, window.location.origin).hostname || t('εξωτερικό σύνδεσμο', 'external link')}</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -1033,7 +1049,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
                   if (!href || (selectedItem.purchaseLinks || []).some(purchase => publicMarketplaceLink(purchase.url, locale, window.location.origin) === href)) return null;
                   return (
                     <a key={idx} href={href} target="_blank" rel="noopener noreferrer"
-                      className="w-full py-3 rounded-xl border border-stone-200 text-stone-800 font-bold text-xs flex items-center justify-center gap-2">
+                      className="product-external-link w-full py-3 rounded-xl border border-stone-200 text-stone-800 font-medium text-xs flex items-center justify-center gap-2" data-external-purchase="true">
                       {t("Δείτε την ανάρτηση στο ", "View listing on ")}{link.site}
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>

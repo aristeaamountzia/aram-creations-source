@@ -119,5 +119,18 @@ export function localizedTerm(term: string, locale: PublicLocale) {
   return Object.hasOwn(terms, key) ? terms[key] : term;
 }
 
+/** Approved general presentation; jewelry is one part of the work, not the whole identity. */
+export const ARAM_IDENTITY_EL = 'Δημιουργός πολλαπλών μέσων — γραφιστική, φωτογραφία, κατασκευή αντικειμένων και χειροποίητα κοσμήματα';
+export const ARAM_IDENTITY_EN = 'Multidisciplinary creator — graphic design, photography, object making and handmade jewelry';
+export const ARAM_BRAND_NAME = 'aram.creations';
+
+/**
+ * Generic care guidance only. It deliberately makes no claim about a specific
+ * product's materials, durability or water resistance; product-specific facts
+ * belong in that product's own description/materials data.
+ */
+export const PRODUCT_CARE_EL = 'Φύλαξε τη δημιουργία σε στεγνό μέρος και καθάρισέ την απαλά με στεγνό, μαλακό πανί. Απόφυγε την παρατεταμένη επαφή με νερό, αρώματα και έντονη θερμότητα, ώστε να διατηρηθεί η εμφάνισή της.';
+export const PRODUCT_CARE_EN = 'Store the piece somewhere dry and clean it gently with a dry, soft cloth. Avoid prolonged contact with water, perfume and strong heat so its appearance is preserved.';
+
 export const publicTextLanguage = (value: string, locale: PublicLocale) =>
   locale === 'en' && isGreekText(value) ? 'el' : undefined;

@@ -184,6 +184,9 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
   }, [reviews]);
 
   const displayedReviews = authenticReviews.slice(0, visibleCount);
+  const filledSummaryStars = stats.ratingScore != null && Number.isFinite(stats.ratingScore)
+    ? Math.min(5, Math.max(0, Math.round(stats.ratingScore)))
+    : 0;
   const hasMore = visibleCount < authenticReviews.length;
   const totalReviewCount = Math.max(Number(stats.feedbackCount) || 0, reviews.length);
   const ratingScore = stats.ratingScore != null && Number.isFinite(stats.ratingScore) && stats.ratingScore >= 0 && stats.ratingScore <= 5 && totalReviewCount > 0
@@ -205,13 +208,19 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900">{t("Αξιολογήσεις", "Reviews")}</h2>
 
           {/* Inline Rating & Boutique Link */}
-          <div className="flex min-w-0 flex-wrap items-center gap-4 sm:gap-6 bg-stone-50 border border-stone-200/80 rounded-2xl px-5 py-3.5 shadow-2xs">
-            <div className="flex items-center gap-3">
-              {ratingScore !== null && <span className="inline-flex items-center gap-1 whitespace-nowrap text-xl font-bold tabular-nums text-stone-900">
-                <Star aria-hidden="true" size={17} className="fill-amber-500 text-amber-600" />
-                {ratingScore}<span className="text-sm font-normal text-stone-600">/5</span>
-              </span>}
-              <span className="text-xs font-medium text-stone-600">{totalReviewCount}{' '}{t("αξιολογήσεις Vinted", "Vinted ratings")}</span>
+          <div className="reviews-summary flex min-w-0 flex-wrap items-center gap-4 sm:gap-6 bg-stone-50 border border-stone-200/80 rounded-2xl px-5 py-3.5 shadow-2xs">
+            <div className="reviews-summary-score flex flex-wrap items-center gap-3">
+              {ratingScore !== null && (
+                <span className="inline-flex items-center gap-2 whitespace-nowrap text-xl font-bold tabular-nums text-stone-900">
+                  <span role="img" aria-label={t(`Συνολική βαθμολογία ${ratingScore} από 5`, `Overall rating ${ratingScore} out of 5`)} className="reviews-summary-stars inline-flex items-center gap-0.5">
+                    {Array.from({ length: 5 }, (_, i) => (
+                      <Star key={i} aria-hidden="true" size={18} className={i < filledSummaryStars ? 'fill-amber-500 text-amber-600' : 'text-stone-300'} strokeWidth={1.5} />
+                    ))}
+                  </span>
+                  <span>{ratingScore}<span className="text-sm font-normal text-stone-600">/5</span></span>
+                </span>
+              )}
+              <span className="reviews-summary-count text-xs font-medium text-stone-600">{totalReviewCount}{' '}{t("αξιολογήσεις Vinted", "Vinted ratings")}</span>
             </div>
 
             <div className="h-8 w-px bg-stone-200 hidden sm:block" />
@@ -220,7 +229,7 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
               href={`https://www.vinted.gr/member/${stats.memberId || '231329281'}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 hover:text-stone-950 transition group"
+              className="reviews-source-link inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-stone-700 hover:text-stone-950 transition group"
             >
               <span>{t("Δείτε τις αξιολογήσεις στο Vinted", "See reviews on Vinted")}</span>
               <ExternalLink className="w-3.5 h-3.5 text-stone-400 group-hover:text-stone-900 transition-colors" strokeWidth={1.5} />
@@ -231,7 +240,7 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
         <h3 className="sr-only">{t("Γραπτά σχόλια πελατών", "Written customer reviews")}</h3>
         <p className="mb-4 text-sm text-stone-600">{t(`Εμφανίζονται ${displayedReviews.length} από ${authenticReviews.length} διαθέσιμα γραπτά σχόλια.`, `Showing ${displayedReviews.length} of ${authenticReviews.length} available written reviews.`)}</p>
         {/* Authentic Reviews Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+        <div className="reviews-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
           {displayedReviews.map((review) => {
             const initialLetter = (review.userLogin?.[0] || 'A').toUpperCase();
             const reviewCopy = localizedVintedReview(review, locale);
@@ -239,7 +248,7 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
             return (
               <div
                 key={review.id}
-                className="bg-white border border-stone-200/90 rounded-2xl p-5 sm:p-6 shadow-2xs hover:shadow-sm hover:border-stone-300 transition-all flex flex-col justify-between relative group"
+                className="review-card bg-white border border-stone-200/90 rounded-2xl p-5 sm:p-6 shadow-2xs hover:shadow-sm hover:border-stone-300 transition-all flex flex-col justify-between relative group"
               >
                 <div>
                   {/* Top user bar */}
@@ -261,7 +270,7 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
                             />
                           </span>
                         </div>
-                        <span className="text-xs text-stone-600 font-sans">
+                        <span className="review-date text-xs text-stone-600 font-sans">
                           {locale === 'en' && Number.isFinite(Date.parse(review.date)) ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'Europe/Athens' }).format(new Date(review.date)) : review.formattedDate}
                         </span>
                       </div>
@@ -275,16 +284,16 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
                       <Star
                         key={i}
                         aria-hidden="true"
-                        className={`w-3 h-3 ${i < Number(review.rating) ? 'fill-amber-500 text-amber-600' : 'text-stone-300'}`}
+                        className={`review-star w-4 h-4 ${i < Number(review.rating) ? 'fill-amber-500 text-amber-600' : 'text-stone-300'}`}
                         strokeWidth={1.5}
                       />
                     ))}
                   </div>}
 
                   {/* Review Text */}
-                  <p lang={reviewCopy.language} className="text-sm sm:text-base text-stone-700 leading-relaxed font-sans font-normal">
+                  <p lang={reviewCopy.language} className="review-text text-sm sm:text-base text-stone-700 leading-relaxed font-sans font-normal">
                     {sanitizeVintedDescription(reviewCopy.text)}
-                    {reviewCopy.showOriginalLanguage && <span className="mt-2 block not-italic text-[10px] text-stone-500">{t("Πρωτότυπο κείμενο στα Ελληνικά", "Original review in Greek")}</span>}
+                    {reviewCopy.showOriginalLanguage && <span className="review-original-note mt-2 block not-italic text-xs text-stone-500">{t("Πρωτότυπο κείμενο στα Ελληνικά", "Original review in Greek")}</span>}
                   </p>
                 </div>
 
@@ -299,7 +308,7 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
             <button
               type="button"
               onClick={() => setVisibleCount((prev) => prev + 6)}
-              className="px-5 py-2.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 text-xs font-bold transition shadow-2xs"
+              className="reviews-show-more inline-flex min-h-11 items-center px-5 py-2.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 text-xs font-bold transition shadow-2xs"
             >{t("Προβολή περισσότερων κριτικών", "Show more reviews")} ({authenticReviews.length - visibleCount}{' '}{t("απομένουν", "remaining")})</button>
           </div>
         )}
