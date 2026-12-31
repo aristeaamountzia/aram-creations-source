@@ -43,6 +43,9 @@ export function CollectionHero({ collection, title, description, posterUrl, appe
   const stillPoster = chosenPoster && chosenPoster !== unavailablePoster ? chosenPoster : scenePoster;
   const poster = ready || !sceneRequested ? stillPoster : scenePoster;
   const showScene = sceneRequested && (!preview || previewVisible);
+  // The Portfolio hero stays clean: no contact/action children are rendered
+  // over or beside the guitar scene.
+  const heroActions = isShop ? children : undefined;
 
   useEffect(() => {
     if (!preview) return;
@@ -112,9 +115,9 @@ export function CollectionHero({ collection, title, description, posterUrl, appe
           <h1 id={titleId} lang={locale === 'en' && /\p{Script=Greek}/u.test(title) ? 'el' : undefined}>{title}</h1>
           {description && <p>{description}</p>}
         </div>
-        <div className="public-scene-actions">
-          {children}
-        </div>
+        {heroActions && <div className="public-scene-actions">
+          {heroActions}
+        </div>}
         {!preview && <a className="public-scene-scroll-cue" href={`#${target}`} aria-label={t('Κύλιση προς τα κάτω', 'Scroll down')}
           onClick={event => {
             const destination = document.getElementById(collectionsTarget);
@@ -156,6 +159,17 @@ export function CollectionHero({ collection, title, description, posterUrl, appe
             sync();
           }}
         />}
+      </div>
+      <div className="public-scene-brand" data-scene-brand={collection}>
+        <img src={isShop ? '/logo.png' : '/logo-portfolio.png'} alt=""
+          className="public-scene-brand-logo" width="30" height="40"
+          decoding="async" referrerPolicy="no-referrer"
+          onError={event => {
+            const img = event.currentTarget;
+            const fallback = isShop ? '/logo.svg' : '/logo-portfolio.svg';
+            if (!img.src.endsWith(fallback)) img.src = fallback;
+          }} />
+        <span className="public-scene-brand-name">aramcreations</span>
       </div>
     </section>
   );

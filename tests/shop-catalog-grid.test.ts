@@ -24,7 +24,10 @@ function renderCatalog(showAll = false, products: number[] = items) {
 test('the first render contains only the first sixteen sorted products and a keyboard-operable load button', () => {
   const { html, rendered } = renderCatalog();
   assert.deepEqual(rendered, items.slice(0, 16));
-  assert.match(html, /<button type="button"[^>]*>Load more products \(16\/49\)<\/button>/);
+  // No repeated total counter: the results header already reports the count.
+  assert.match(html, /<button type="button"[^>]*>Load more products<\/button>/);
+  assert.doesNotMatch(html, /16\/49/);
+  assert.match(html, /grid-cols-2 md:grid-cols-3 2xl:grid-cols-4/);
 });
 
 test('filter results smaller than one batch render in order without a redundant load control', () => {
