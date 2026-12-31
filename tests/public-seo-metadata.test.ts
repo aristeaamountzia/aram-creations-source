@@ -2,6 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderPublicArtwork, renderPublicCollection, renderPublicProduct } from '../src/lib/public-seo';
 
+test('public detail navigation links to the correct localized favorites and bag', () => {
+  const product = renderPublicProduct({ id: 'p-nav', name: 'Test' }, 'en');
+  assert.match(product, /href="\/en\/\?favorites=1"/);
+  assert.match(product, /href="\/en\/\?bag=1"/);
+  const artwork = renderPublicArtwork({ id: 'a-nav', title: 'Test' }, 'el');
+  assert.match(artwork, /href="\/portfolio\/\?favorites=1"/);
+  assert.match(artwork, /href="\/portfolio\/\?bag=1"/);
+});
+
 test('generated product metadata uses product Open Graph type and localized image hints', () => {
   const html = renderPublicProduct({
     id: 'sample-product',
@@ -40,7 +49,7 @@ test('unavailable product detail pages return to the shop without an add-to-bag 
 });
 
 test('only products with a real displayed price emit Product offer markup', () => {
-  const schema = (html: string) => JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]);
+  const schema = (html: string) => JSON.parse(html.match(/<script[^>]*type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]);
   for (const locale of ['el', 'en'] as const) {
     for (const item of [
       { id: 'sold', name: 'Sold item', status: 'Πουλήθηκε', stock: 0, price: 25 },

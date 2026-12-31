@@ -2,7 +2,7 @@ import { usePublicLanguage } from "../lib/use-public-language";
 import React from 'react';
 import { useDialogKeyboard } from '../lib/use-dialog-keyboard';
 import { normalizeShippingSettings, type ShippingSettings } from '../lib/shipping';
-import { X, ShieldCheck, FileText, RotateCcw, Truck } from 'lucide-react';
+import { X, ShieldCheck, FileText, RotateCcw } from 'lucide-react';
 
 export type LegalPolicyType = 'terms' | 'privacy' | 'returns' | null;
 
@@ -33,17 +33,12 @@ export const LegalModal: React.FC<LegalModalProps> = ({
       onClick={onClose}
     >
       <div 
-        className="studio-dialog w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-stone-200 overflow-hidden flex flex-col max-h-[88vh] animate-in zoom-in-95 duration-200"
+        className="studio-dialog legal-dialog w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-stone-200 overflow-hidden flex flex-col max-h-[88vh] animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
         <div className="px-6 py-5 border-b border-stone-200 flex items-center justify-between bg-stone-50/70">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-stone-900 text-white flex items-center justify-center shrink-0">
-              {type === 'terms' && <FileText className="w-4 h-4" />}
-              {type === 'privacy' && <ShieldCheck className="w-4 h-4" />}
-              {type === 'returns' && <RotateCcw className="w-4 h-4" />}
-            </div>
             <div>
               <h3 id="legal-title" className="studio-dialog-title">
                 {type === 'terms' && t("Όροι Χρήσης & Συναλλαγών", "Terms of Use and Sale")}
@@ -58,7 +53,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
           <button
             onClick={onClose}
             aria-label={t("Κλείσιμο παραθύρου", "Close dialog")}
-            className="p-1.5 rounded-lg text-stone-400 hover:text-stone-900 hover:bg-stone-200/60 transition"
+            className="min-w-11 min-h-11 grid place-items-center rounded-lg text-stone-600 hover:text-stone-900 hover:bg-stone-200/60 transition"
           >
             <X className="w-5 h-5" />
           </button>
@@ -107,7 +102,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
         )}
 
         {/* Modal Scrollable Body */}
-        <div key={type} className="p-5 sm:p-6 overflow-y-auto space-y-6 text-sm text-stone-700 leading-relaxed font-sans">
+        <div key={type} className="legal-body p-5 sm:p-6 overflow-y-auto space-y-6 text-sm text-stone-700 leading-relaxed font-sans">
           
           {/* CONTENT: TERMS */}
           {type === 'terms' && (
@@ -187,25 +182,25 @@ export const LegalModal: React.FC<LegalModalProps> = ({
 
               <section className="space-y-2">
                 <h4 className="font-bold text-stone-900 uppercase tracking-wider text-[11px]">{t("Τρόποι Παράδοσης & Κόστη", "Delivery methods and costs")}</h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-1">
-                    <div className="flex items-center gap-2 font-bold text-stone-900 text-[11px]">
-                      <Truck className="w-3.5 h-3.5 text-stone-800" />
-                      <span>BOX NOW Locker 24/7</span>
-                    </div>
-                    <p className="text-[11px] text-stone-600">{shipping.boxnowPrice === 0 ? t("Δωρεάν αποστολή • Παραλαβή 24/7 σε θυρίδα της επιλογής σας σε όλη την Ελλάδα.", "Free delivery · Pick up 24/7 at a locker of your choice in Greece.") : t(`Βασικό κόστος ${formatPrice(shipping.boxnowPrice)} • Παραλαβή 24/7 σε θυρίδα της επιλογής σας σε όλη την Ελλάδα.`, `Base rate ${formatPrice(shipping.boxnowPrice)} · Pick up 24/7 at a locker of your choice in Greece.`)}</p>
-                    {shipping.boxnowFreeThreshold > 0 && <p className="text-[11px] font-bold text-emerald-700">{t(`Δωρεάν για παραγγελίες από ${formatPrice(shipping.boxnowFreeThreshold)} και άνω.`, `Free for orders of ${formatPrice(shipping.boxnowFreeThreshold)} or more.`)}</p>}
-                  </div>
-
-                  <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-1">
-                    <div className="flex items-center gap-2 font-bold text-stone-900 text-[11px]">
-                      <Truck className="w-3.5 h-3.5 text-stone-800" />
-                      <span>Courier (ACS / Speedex) · ACS Smartpoint Locker</span>
-                    </div>
-                    <p className="text-[11px] text-stone-600">{shipping.courierPrice === 0 ? t("Δωρεάν παράδοση στη διεύθυνση ή στη θυρίδα ACS που επιλέγετε.", "Free delivery to your address or selected ACS locker.") : t(`Βασικό κόστος ${formatPrice(shipping.courierPrice)} • Παράδοση στη διεύθυνση ή στη θυρίδα ACS που επιλέγετε.`, `Base rate ${formatPrice(shipping.courierPrice)} · Delivery to your address or selected ACS locker.`)}</p>
-                    {shipping.courierFreeThreshold > 0 && <p className="text-[11px] font-bold text-emerald-700">{t(`Δωρεάν για παραγγελίες από ${formatPrice(shipping.courierFreeThreshold)} και άνω.`, `Free for orders of ${formatPrice(shipping.courierFreeThreshold)} or more.`)}</p>}
-                  </div>
-                </div>
+                <table className="legal-shipping-table">
+                  <caption className="sr-only">{t("Χρεώσεις αποστολής", "Shipping rates")}</caption>
+                  <thead><tr>
+                    <th scope="col">{t("Υπηρεσία", "Service")}</th>
+                    <th scope="col">{t("Κόστος", "Rate")}</th>
+                    <th scope="col">{t("Δωρεάν από", "Free from")}</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr><th scope="row">BOX NOW Locker 24/7</th>
+                      <td>{shipping.boxnowPrice === 0 ? t("Δωρεάν", "Free") : formatPrice(shipping.boxnowPrice)}</td>
+                      <td>{shipping.boxnowFreeThreshold > 0 ? formatPrice(shipping.boxnowFreeThreshold) : '—'}</td>
+                    </tr>
+                    <tr><th scope="row">ACS Smart Locker</th>
+                      <td>{shipping.courierPrice === 0 ? t("Δωρεάν", "Free") : formatPrice(shipping.courierPrice)}</td>
+                      <td>{shipping.courierFreeThreshold > 0 ? formatPrice(shipping.courierFreeThreshold) : '—'}</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p>{t("Παραλαβή από τη θυρίδα που επιλέγετε στην Ελλάδα. Το BOX NOW είναι διαθέσιμο 24/7.", "Collect from your selected locker in Greece. BOX NOW is available 24/7.")}</p>
                 <p>{t("Πριν από την πληρωμή βλέπετε το τελικό ποσό για την επιλογή σας. Κάθε πρόσθετη χρέωση απαιτεί προηγούμενη συμφωνία.", "Your delivery charge is shown before payment. Any additional charge requires your prior agreement.")}</p>
               </section>
 
@@ -249,9 +244,9 @@ export const LegalModal: React.FC<LegalModalProps> = ({
           <div className="text-[11px] text-stone-500 font-sans">{t("Επικοινωνία: aristeaamnta@gmail.com • Ελλάδα", "Contact: aristeaamnta@gmail.com · Greece")}</div>
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs transition"
+            className="min-h-11 px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs transition"
           >
-            {t("Εντάξει, κατάλαβα", "OK, got it")}
+            {t("Κλείσιμο", "Close")}
           </button>
         </div>
       </div>

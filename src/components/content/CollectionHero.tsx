@@ -22,7 +22,9 @@ export function CollectionHero({ collection, title, description, posterUrl, appe
   const phoneQuery = '(max-width: 639px)';
   const [isPhone, setIsPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia(phoneQuery).matches);
   const [userChoice, setUserChoice] = useState<boolean | null>(null);
-  const sceneRequested = userChoice ?? (!reducedMotion && !preview);
+  const [previewVisible, setPreviewVisible] = useState(!preview);
+  const heroRef = useRef<HTMLElement>(null);
+  const sceneRequested = userChoice ?? (!reducedMotion && (!preview || previewVisible));
   const observer = useRef<MutationObserver | null>(null);
   const [scene, setScene] = useState('');
   const [ready, setReady] = useState(false);
@@ -30,6 +32,7 @@ export function CollectionHero({ collection, title, description, posterUrl, appe
   const isShop = collection === 'shop';
   const base = isShop ? '/aram-hero-scenes/' : '/aram-hero-scenes/portfolio/';
   const target = isShop ? 'shop-catalog' : 'portfolio-catalog';
+  const collectionsTarget = isShop ? 'shop-collections' : 'portfolio-collections';
   const scenePoster = isShop ? `${base}poster.webp` : `${base}media/front.webp`;
   // The still shown while the scene loads must be the scene's own poster.
   // A catalog photo here reads as a broken hero on first load.
@@ -37,7 +40,20 @@ export function CollectionHero({ collection, title, description, posterUrl, appe
   const chosenPoster = posterUrl?.trim();
   const stillPoster = chosenPoster && chosenPoster !== unavailablePoster ? chosenPoster : scenePoster;
   const poster = ready || !sceneRequested ? stillPoster : scenePoster;
-  const showScene = sceneRequested;
+  const showScene = sceneRequested && (!preview || previewVisible);
+
+  useEffect(() => {
+    if (!preview) return;
+    const element = heroRef.current;
+    if (!element) return;
+    if (!('IntersectionObserver' in window)) {
+      setPreviewVisible(true);
+      return;
+    }
+    const visibility = new IntersectionObserver(entries => setPreviewVisible(entries.some(entry => entry.isIntersecting)));
+    visibility.observe(element);
+    return () => visibility.disconnect();
+  }, [preview]);
 
   useEffect(() => {
     const query = window.matchMedia(phoneQuery);
@@ -87,7 +103,7 @@ export function CollectionHero({ collection, title, description, posterUrl, appe
   }, [showScene, ready, base, locale]);
 
   return (
-    <section className="public-scene" data-collection={collection} data-preview={preview} data-expanded={isPhone && sceneRequested}
+    <section ref={heroRef} className="public-scene" data-collection={collection} data-preview={preview} data-expanded={isPhone && sceneRequested}
       aria-labelledby={titleId} style={galleryHeroCss(appearance) as CSSProperties}>
       <div className="public-scene-intro">
         <div>
@@ -95,19 +111,16 @@ export function CollectionHero({ collection, title, description, posterUrl, appe
           {description && <p>{description}</p>}
         </div>
         <div className="public-scene-actions">
-          {preview ? <span className="studio-primary">{isShop ? t('Δες τη συλλογή', 'Explore the collection') : t('Δες τα έργα', 'View the work')}</span> : <a className="studio-primary" href={`#${target}`} onClick={event => {
-            const catalog = document.getElementById(target);
-            if (!catalog) return;
-            event.preventDefault();
-            catalog.focus({ preventScroll: true });
-            catalog.scrollIntoView({ block: 'start' });
-          }}>{isShop ? t('Δες τη συλλογή', 'Explore the collection') : t('Δες τα έργα', 'View the work')}</a>}
           {children}
-          <p className="public-scene-note">{isShop
-            ? t('Αποστολή σε όλη την Ελλάδα · Κάθε κομμάτι μοναδικό', 'Shipping across Greece · Every piece unique')
-            : t('Επιλεγμένα έργα και πειράματα', 'Selected works and experiments')}</p>
         </div>
-        {!preview && <a className="public-scene-scroll-cue" href={`#${target}`} aria-label={t('Κύλιση προς τα κάτω', 'Scroll down')}>
+        {!preview && <a className="public-scene-scroll-cue" href={`#${target}`} aria-label={t('Κύλιση προς τα κάτω', 'Scroll down')}
+          onClick={event => {
+            const destination = document.getElementById(collectionsTarget);
+            if (destination) {
+              event.preventDefault();
+              destination.scrollIntoView({ block: 'start' });
+            }
+          }}>
           <span>{t('Δες παρακάτω', 'Scroll')}</span>
           <span aria-hidden="true" className="public-scene-scroll-arrow">↓</span>
         </a>}

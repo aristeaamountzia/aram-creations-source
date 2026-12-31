@@ -19,7 +19,7 @@ interface MediaGridProps {
 
 export function MediaGrid(props: MediaGridProps) {
   return (
-    <div className={props.variant === 'portfolio' ? 'grid grid-cols-2 sm:grid-cols-3 gap-3' : 'grid grid-cols-3 sm:grid-cols-4 gap-3'}>
+    <div className={props.variant === 'portfolio' ? 'grid grid-cols-2 sm:grid-cols-3 gap-3' : 'grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-4 gap-3'}>
       {props.items.map((media, index) => (
         <MediaCard
           key={`${media.url}-${index}`}

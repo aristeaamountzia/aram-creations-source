@@ -22,8 +22,8 @@ interface CreateSessionParams {
 }
 
 const SHIPPING_LABELS: Record<string, string> = {
-  boxnow: 'BoxNow Locker 24/7',
-  'acs-locker': 'ACS Smartpoint Locker',
+  boxnow: 'BOX NOW Locker 24/7',
+  'acs-locker': 'ACS Smart Locker',
   courier: 'Courier (ACS / Speedex)'
 };
 

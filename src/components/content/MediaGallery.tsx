@@ -1,6 +1,6 @@
 import { CatalogPhoto } from './CatalogPhoto';
 import { usePublicLanguage } from "../../lib/use-public-language";
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Maximize2, Play } from 'lucide-react';
 import { VideoPlayer } from '../VideoPlayer';
 import { wixImagePreview } from '../../lib/wix-image-url';
@@ -31,9 +31,57 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
   const current = media[activeIndex] || media[0];
   const currentIndex = Math.max(0, media.indexOf(current));
   const [unavailablePhoto, setUnavailablePhoto] = useState<string>();
+  const thumbnailStrip = useRef<HTMLDivElement>(null);
+  const thumbnailRow = useRef<HTMLDivElement>(null);
+  const [thumbnailOverflow, setThumbnailOverflow] = useState(false);
+  const [thumbnailStripWidth, setThumbnailStripWidth] = useState<number>();
+
+  useEffect(() => {
+    const strip = thumbnailStrip.current;
+    const row = thumbnailRow.current;
+    if (!strip || !row) return;
+    const update = () => {
+      const button = strip.querySelector<HTMLElement>('.media-gallery-thumbnail');
+      if (!button) return;
+      const style = getComputedStyle(strip);
+      const gap = parseFloat(style.columnGap) || 0;
+      const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+      const step = button.getBoundingClientRect().width + gap;
+      if (!step || !row.clientWidth) return;
+      const withoutArrows = Math.max(1, Math.floor((row.clientWidth - padding + gap) / step));
+      const overflow = media.length > withoutArrows;
+      const arrowSpace = overflow ? 96 : 0;
+      const slots = Math.min(media.length, Math.max(1, Math.floor((row.clientWidth - arrowSpace - padding + gap) / step)));
+      setThumbnailOverflow(overflow);
+      setThumbnailStripWidth(slots * step - gap + padding);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [media.length]);
+
+  useEffect(() => {
+    const strip = thumbnailStrip.current;
+    const selected = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!strip || !selected) return;
+    const left = selected.offsetLeft - strip.offsetLeft;
+    if (left < strip.scrollLeft || left + selected.offsetWidth > strip.scrollLeft + strip.clientWidth) {
+      strip.scrollTo({ left, behavior: 'instant' });
+    }
+  }, [currentIndex, media.length, thumbnailStripWidth]);
   const canZoom = Boolean(current?.url && current.url !== '/logo.svg' && current.url !== unavailablePhoto);
   const isVideo = current?.type === 'video';
+  const videoPoster = media.find(item => item.type !== 'video' && item.url && item.url !== '/logo.svg')?.url;
   const caption = current?.title ? localizedTerm(portfolioMediaCaption(current.title, locale), locale) : '';
+  const scrollThumbnails = (direction: -1 | 1) => {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const strip = thumbnailStrip.current;
+    const button = strip?.querySelector<HTMLElement>('.media-gallery-thumbnail');
+    if (!strip || !button) return;
+    const step = button.getBoundingClientRect().width + (parseFloat(getComputedStyle(strip).columnGap) || 0);
+    strip.scrollTo({ left: (Math.round(strip.scrollLeft / step) + direction * 3) * step, behavior: reducedMotion ? 'instant' : 'smooth' });
+  };
   const move = (direction: -1 | 1) => {
     if (media.length < 2) return;
     onActiveIndex((currentIndex + direction + media.length) % media.length);
@@ -49,7 +97,7 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
     }}>
       <div className="media-gallery-stage group relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl border bg-stone-100">
         {current && isVideo ? (
-          <VideoPlayer url={current.url} title={caption || title} autoPlay={autoPlayVideo} />
+          <VideoPlayer url={current.url} title={caption || title} poster={videoPoster} autoPlay={autoPlayVideo} />
         ) : (
           <CatalogPhoto
             key={current?.url}
@@ -76,7 +124,7 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
           <>
             <button type="button" onClick={() => move(-1)} aria-label={t("Προηγούμενο πολυμέσο", "Previous media")} className="media-gallery-arrow media-gallery-arrow--previous"><ChevronLeft aria-hidden="true" /></button>
             <button type="button" onClick={() => move(1)} aria-label={t("Επόμενο πολυμέσο", "Next media")} className="media-gallery-arrow media-gallery-arrow--next"><ChevronRight aria-hidden="true" /></button>
-            <span className="media-gallery-count" aria-live="polite">{currentIndex + 1} / {media.length}</span>
+            <span className="media-gallery-count" data-video={isVideo} aria-live="polite">{currentIndex + 1} / {media.length}</span>
           </>
         )}
       </div>
@@ -84,7 +132,11 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
       {caption && <p className="media-gallery-caption" lang={sourceTextLanguage(caption)}>{caption}</p>}
 
       {media.length > 1 && (
-        <div className="media-gallery-thumbnails horizontal-scrollbar" aria-label={t("Επιλογή media", "Choose media")}>
+        <div ref={thumbnailRow} className="media-gallery-thumbnail-row">
+          {thumbnailOverflow && <button type="button" className="media-gallery-thumbnail-arrow"
+            aria-label={t("Προηγούμενες μικρογραφίες", "Previous thumbnails")}
+            onClick={() => scrollThumbnails(-1)}><ChevronLeft aria-hidden="true" /></button>}
+          <div ref={thumbnailStrip} className="media-gallery-thumbnails" style={thumbnailStripWidth ? { flex: `0 0 ${thumbnailStripWidth}px` } : undefined} aria-label={t("Επιλογή media", "Choose media")}>
           {media.map((item, index) => (
             <button
               key={`${item.url}-${index}`}
@@ -95,12 +147,16 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
               className="media-gallery-thumbnail"
             >
               {item.type === 'video' ? (
-                <span className="flex h-full w-full items-center justify-center bg-stone-900 text-white"><Play className="h-4 w-4 fill-current" aria-hidden="true" /></span>
+                <span className="relative flex h-full w-full items-center justify-center bg-stone-900 text-white">{videoPoster && <CatalogPhoto source={videoPoster} preview={wixImagePreview(videoPoster, 96)} alt="" decorativePlaceholder className="absolute inset-0 h-full w-full object-cover opacity-60" />}<Play className="relative h-4 w-4 fill-current" aria-hidden="true" /></span>
               ) : (
                 <CatalogPhoto source={item.url} preview={wixImagePreview(item.url, 96)} alt="" decorativePlaceholder className="h-full w-full object-cover" />
               )}
             </button>
           ))}
+          </div>
+          {thumbnailOverflow && <button type="button" className="media-gallery-thumbnail-arrow"
+            aria-label={t("Επόμενες μικρογραφίες", "Next thumbnails")}
+            onClick={() => scrollThumbnails(1)}><ChevronRight aria-hidden="true" /></button>}
         </div>
       )}
     </div>

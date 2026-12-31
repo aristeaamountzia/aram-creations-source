@@ -9,7 +9,8 @@ import mediaHandler from "./netlify/functions/media";
 import wixProjectHandler from "./netlify/functions/wix-project";
 import vintedReviewsHandler from "./netlify/functions/vinted-reviews";
 import shopMetricsHandler from "./netlify/functions/shop-metrics";
-import publicContentHandler, { config as publicContentRoutes } from "./netlify/functions/public-content";
+import { createPublicContentHandler, config as publicContentRoutes } from "./netlify/functions/public-content";
+import { readFileSync } from 'node:fs';
 import { authorizeVideoTranscode, handleVideoTranscode } from "./server/video-transcode";
 import {
   wrapLocalWebHandler,
@@ -44,6 +45,18 @@ import {
 } from "./server/ai-suggestion";
 
 const app = express();
+
+// The standalone server uses the same built storefront entry as the Netlify
+// function. During a fresh dev setup without dist, the readable SEO fallback
+// remains available until a production bundle exists.
+let localProductAssets: { script: string; styles: string[] } | undefined;
+try {
+  const shell = readFileSync(path.resolve(process.cwd(), 'dist/index.html'), 'utf8');
+  const script = shell.match(/<script\s+type="module"[^>]*\ssrc="(\/assets\/[A-Za-z0-9._-]+\.js)"/i)?.[1];
+  const styles = [...shell.matchAll(/<link\s+rel="stylesheet"[^>]*\shref="(\/assets\/[A-Za-z0-9._-]+\.css)"/gi)].map(match => match[1]);
+  if (script && styles.length) localProductAssets = { script, styles };
+} catch { /* No built client is available yet. */ }
+const publicContentHandler = createPublicContentHandler(undefined, localProductAssets);
 
 const stripeWebhookPaths = ["/api/stripe-webhook", "/.netlify/functions/stripe-webhook"];
 app.post(stripeWebhookPaths, express.raw({ type: "application/json", limit: "25mb" }));

@@ -1,5 +1,5 @@
 import { CatalogPhoto } from './content/CatalogPhoto';
-import { localizedArt, localizedCategory, localizedCategoryTitle } from '../lib/portfolio-copy';
+import { localizedArt, localizedArtDimensions, localizedCategory, localizedCategoryTitle } from '../lib/portfolio-copy';
 import { localizedTerm, publicTextLanguage } from '../lib/public-copy';
 import { portfolioItemId, portfolioItemPath } from '../lib/public-locale';
 import { usePublicLanguage } from "../lib/use-public-language";
@@ -11,6 +11,7 @@ import { catalogImagePreview } from '../lib/catalog-image-preview';
 import { ImageLightbox } from './ImageLightbox';
 import { pickHeroSnapshot } from '../lib/hero-media';
 import { CollectionHero } from './content/CollectionHero';
+import { CollectionCircles } from './content/CollectionCircles';
 import { ContentCard } from './content/ContentCard';
 import { DetailView } from './content/DetailView';
 import { FilterBar } from './content/FilterBar';
@@ -25,7 +26,7 @@ import { CATEGORIES } from '../data';
 import { sortPortfolio } from '../lib/portfolio-order';
 import { db } from '../firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
-import { Palette, Mail, ArrowUpRight, Filter, Search, Heart, Share2, X, Play, Compass, Check, Info } from 'lucide-react';
+import { Palette, Mail, ArrowUpRight, Filter, Search, Heart, Share2, X, Play, Compass, Check, Info, LayoutGrid, List as ListIcon } from 'lucide-react';
 interface PortfolioViewProps {
     onContactArtist: (item?: ArtItem) => void;
 }
@@ -227,6 +228,26 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
             }
         }
     };
+    useEffect(() => {
+        const showFavorites = () => {
+            setSelectedCatId('all');
+            setSearchTerm('');
+            setFilterMode('favorites');
+            requestAnimationFrame(() => {
+                const catalog = document.getElementById('portfolio-catalog');
+                catalog?.scrollIntoView({ block: 'start', behavior: 'instant' });
+                catalog?.focus({ preventScroll: true });
+            });
+        };
+        window.addEventListener('aram:show-favorites', showFavorites);
+        const url = new URL(window.location.href);
+        if (url.searchParams.get('favorites') === '1') {
+            url.searchParams.delete('favorites');
+            window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+            showFavorites();
+        }
+        return () => window.removeEventListener('aram:show-favorites', showFavorites);
+    }, []);
     const activeCategoryMeta = artCategories.find((c) => c.id === selectedCatId);
     const zoomImages = (selectedItem ? getItemMediaList(selectedItem) : [])
         .map((media, index) => ({ ...media, mediaIndex: index }));
@@ -248,18 +269,41 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
         </button>
       </CollectionHero>
 
+      <CollectionCircles id="portfolio-collections" catalogId="portfolio-catalog" selected={selectedCatId}
+        items={artCategories.slice().sort((a, b) => {
+          const featured = ['sculptures', 'custom-objects', 'drawings', 'photography'];
+          const rank = (id: string) => {
+            const index = featured.indexOf(id);
+            return index < 0 ? featured.length : index;
+          };
+          return rank(a.id) - rank(b.id);
+        }).flatMap(category => {
+          const item = items.find(art => art.category === category.id
+            && (portfolioMedia(art).some(media => media.type === 'image' && media.url) || art.image));
+          const image = item && (portfolioMedia(item).find(media => media.type === 'image')?.url || item.image);
+          return image ? [{ id: category.id, label: localizedCategoryTitle(category, locale), image }] : [];
+        }).slice(0, 4)}
+        onSelect={category => setSelectedCatId(category as CategoryId)} />
+
       <div id="portfolio-catalog" tabIndex={-1} className="catalog-content public-catalog portfolio-gallery">
         <h2 className="catalog-heading">{t("Τα έργα", "Selected work")}</h2>
         <FilterBar label={t("Φίλτρα Portfolio", "Portfolio filters")} search={searchTerm} onSearch={setSearchTerm}
           placeholder={t("Αναζήτηση έργων", "Search works")}
-          activeFilters={filterMode === 'favorites' || sortBy !== 'default'}
+          activeFilterCount={filterMode === 'favorites' ? 1 : 0}
           categories={[{ id: 'all', label: t("Όλες οι κατηγορίες", "All categories") }, ...artCategories.map(category => ({ id: category.id, label: localizedCategoryTitle(category, locale), count: catalogState === 'ready' ? items.filter(item => item.category === category.id).length : undefined }))]}
           selectedCategory={selectedCatId} onCategory={id => setSelectedCatId(id as CategoryId | 'all')}
+          onClear={() => { setSelectedCatId('all'); setSearchTerm(''); setFilterMode('all'); setSortBy('default'); }}
+          sortControl={<select aria-label={t("Ταξινόμηση Portfolio", "Sort portfolio")} value={sortBy} onChange={event => setSortBy(event.target.value as any)}>
+            <option value="default">{t("Προτεινόμενα", "Featured")}</option>
+            <option value="newest">{t("Νεότερα", "Newest")}</option>
+            <option value="title">{t("Αλφαβητικά (Α-Ω)", "Alphabetical (A–Z)")}</option>
+            <option value="category">{t("Ανά Κατηγορία", "By category")}</option>
+          </select>}
           actions={<>
-            <button type="button" aria-pressed={filterMode === 'favorites'} onClick={() => setFilterMode(filterMode === 'favorites' ? 'all' : 'favorites')}><Heart aria-hidden="true" />{t("Αγαπημένα (", "Favorites (")}{favorites.length})</button>
-            <div className="catalog-sort"><span>{t("Ταξινόμηση:", "Sort:")}</span><select aria-label={t("Ταξινόμηση Portfolio", "Sort portfolio")} value={sortBy} onChange={event => setSortBy(event.target.value as any)}>
-              <option value="default">{t("Προτεινόμενα", "Featured")}</option><option value="newest">{t("Νεότερα", "Newest")}</option><option value="title">{t("Αλφαβητικά (Α-Ω)", "Alphabetical (A–Z)")}</option><option value="category">{t("Ανά Κατηγορία", "By category")}</option>
-            </select></div>
+            <label className="public-filter-choice">
+              <input type="checkbox" checked={filterMode === 'favorites'} onChange={event => setFilterMode(event.target.checked ? 'favorites' : 'all')} />
+              <span>{t("Αγαπημένα", "Favorites")} ({favorites.length})</span>
+            </label>
           </>}>
           {activeCategoryMeta && <p className="catalog-category-note"><strong>{localizedCategoryTitle(activeCategoryMeta, locale)}:</strong> <span lang={publicTextLanguage(localizedCategory(activeCategoryMeta, locale), locale)}>{localizedCategory(activeCategoryMeta, locale)}</span></p>}
         </FilterBar>
@@ -272,8 +316,8 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
         <div className="gallery-results flex flex-wrap items-center justify-between gap-2 text-xs font-sans font-bold text-stone-500">
           <span aria-live="polite">{catalogState === 'loading' ? t('Φόρτωση έργων…', 'Loading works…') : catalogState === 'ready' ? t(`Έργα: ${filteredAndSortedItems.length}`, `Showing ${filteredAndSortedItems.length} ${filteredAndSortedItems.length === 1 ? 'work' : 'works'}`) : null}</span>
           <div className="portfolio-layout" role="group" aria-label={t("Προβολή έργων", "Work layout")}>
-            <button type="button" aria-pressed={layout === 'grid'} onClick={() => selectLayout('grid')}>{t("Πλέγμα", "Grid")}</button>
-            <button type="button" aria-pressed={layout === 'list'} onClick={() => selectLayout('list')}>{t("Λίστα", "List")}</button>
+            <button type="button" aria-label={t("Προβολή πλέγματος", "Grid view")} title={t("Πλέγμα", "Grid")} aria-pressed={layout === 'grid'} onClick={() => selectLayout('grid')}><LayoutGrid size={18} aria-hidden="true" /></button>
+            <button type="button" aria-label={t("Προβολή λίστας", "List view")} title={t("Λίστα", "List")} aria-pressed={layout === 'list'} onClick={() => selectLayout('list')}><ListIcon size={18} aria-hidden="true" /></button>
           </div>
           {searchTerm && (<button onClick={() => setSearchTerm('')} className={`underline underline-offset-4 ${'hover:text-stone-950'}`}>{t("Καθαρισμός αναζήτησης", "Clear search")}</button>)}
         </div>
@@ -330,7 +374,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                           } : undefined}
                           alt={item.title}
                           referrerPolicy="no-referrer"
-                          className={`w-full h-full object-cover ${isSold ? 'grayscale-[15%] opacity-90' : ''}`}
+                          className="w-full h-full object-contain"
                           loading="lazy"
                           decoding="async"
                         />
@@ -338,7 +382,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
 
                       {/* Discreet Luxury Sold Overlay for Portfolio */}
                       {isSold && (
-                        <div className="absolute inset-0 bg-stone-950/30 backdrop-blur-[1px] z-10 flex items-center justify-center pointer-events-none transition-all duration-300 group-hover:bg-stone-950/20">
+                        <div className="absolute top-2.5 left-2.5 z-10 pointer-events-none">
                           <StatusBadge className="px-3.5 py-1.5 tracking-[0.2em]">{t("Πουλήθηκε", "Sold")}</StatusBadge>
                         </div>
                       )}
@@ -369,7 +413,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                           </span>
                           {(item.year || item.dimensions) && (
                             <span className="catalog-card-year">
-                              {item.year || item.dimensions}
+                              {item.year || localizedArtDimensions(item, locale)}
                             </span>
                           )}
                         </div>
@@ -427,7 +471,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                 activeIndex={activeMediaIdx}
                 onActiveIndex={setActiveMediaIdx}
                 title={selectedItem.title}
-                onOpen={() => setIsZoomOpen(true)}
+                onOpen={getItemMediaList(selectedItem)[activeMediaIdx]?.type === 'video' ? undefined : () => setIsZoomOpen(true)}
               />
             </div>
 
@@ -462,12 +506,12 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
 
                 {selectedItem.dimensions && (<div className="mt-1 text-xs font-sans flex items-center gap-1.5 text-stone-500">
                     <Compass className="w-3.5 h-3.5"/>
-                    <span>{t(design.labels.dimensions, 'Dimensions')}: {selectedItem.dimensions}</span>
+                    <span>{t(design.labels.dimensions, 'Dimensions')}: {localizedArtDimensions(selectedItem, locale)}</span>
                   </div>)}
 
                 {/* Curatorial Description */}
                 <div className="mt-5">
-                  <h4 className="text-[11px] font-sans uppercase tracking-wider mb-1 text-stone-500">{t("Επιμελητική Περιγραφή", "About the work")}</h4>
+                  <h4 className="text-sm font-semibold mb-1 text-stone-700">{t("Σχετικά με το έργο", "About the work")}</h4>
                   <p className="text-sm leading-relaxed text-stone-600">
                     <span lang={publicTextLanguage(selectedItem.description, locale)}>{sanitizeVintedDescription(selectedItem.description)}</span>
                   </p>
@@ -476,11 +520,11 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                 {/* Curatorial Highlights / Details */}
                 {selectedItem.details && selectedItem.details.length > 0 && (<div className="mt-5">
                     <h4 className="text-[11px] font-sans uppercase tracking-wider mb-2 text-stone-500">{t("Χαρακτηριστικά & Τεχνική", "Details and technique")}</h4>
-                    <div className="flex flex-wrap gap-2">
-                      {selectedItem.details.map((detail, idx) => (<span key={idx} className="text-[11px] px-2.5 py-1 rounded font-sans bg-stone-100 text-stone-700 border border-stone-200">
-                          • <span lang={publicTextLanguage(detail, locale)}>{detail}</span>
-                        </span>))}
-                    </div>
+                    <ul className="catalog-detail-facts">
+                      {selectedItem.details.map((detail, idx) => (<li key={idx}>
+                          <span lang={publicTextLanguage(detail, locale)}>{detail}</span>
+                        </li>))}
+                    </ul>
                   </div>)}
 
                 {/* Wix Provenance Strip removed as requested */}
@@ -489,14 +533,14 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
               {/* Bottom Actions Bar */}
               <div className="mt-8 pt-5 border-t flex flex-wrap items-center justify-between gap-3 border-stone-200">
                 <div className="flex items-center gap-2">
-                  <button onClick={() => toggleFavorite(selectedItem.id)} aria-pressed={favorites.includes(selectedItem.id)} aria-label={favorites.includes(selectedItem.id) ? t("Αφαίρεση από τα αγαπημένα", "Remove from favorites") : t("Προσθήκη στα αγαπημένα", "Add to favorites")} className={`px-3 py-2 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition ${favorites.includes(selectedItem.id)
+                  <button onClick={() => toggleFavorite(selectedItem.id)} aria-pressed={favorites.includes(selectedItem.id)} aria-label={favorites.includes(selectedItem.id) ? t("Αφαίρεση από τα αγαπημένα", "Remove from favorites") : t("Προσθήκη στα αγαπημένα", "Add to favorites")} className={`min-h-11 px-3 py-2 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition ${favorites.includes(selectedItem.id)
                 ? 'bg-rose-50 border-rose-200 text-rose-700'
                 : 'bg-white border-stone-200 text-stone-700 hover:text-stone-900'}`}>
                     <Heart className={`w-3.5 h-3.5 ${favorites.includes(selectedItem.id) ? 'fill-current' : ''}`}/>
                     <span>{favorites.includes(selectedItem.id) ? t("Στα Αγαπημένα", "In favorites") : t("Αγαπημένο", "Favorite")}</span>
                   </button>
 
-                  <button onClick={() => handleShare(selectedItem)} className="px-3 py-2 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition bg-white hover:bg-stone-100 border-stone-200 text-stone-700 hover:text-stone-900" title={t("Κοινοποίηση", "Share")}>
+                  <button onClick={() => handleShare(selectedItem)} className="min-h-11 px-3 py-2 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition bg-white hover:bg-stone-100 border-stone-200 text-stone-700 hover:text-stone-900" title={t("Κοινοποίηση", "Share")}>
                     <Share2 className="w-3.5 h-3.5"/>
                     <span>{t("Κοινοποίηση", "Share")}</span>
                   </button>
@@ -509,7 +553,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
                     closeItemDetail();
                     onContactArtist(it);
                   }}
-                  className="px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm flex items-center gap-2 transition shadow-sm bg-stone-900 hover:bg-stone-800 text-white cursor-pointer active:scale-95"
+                  className="min-h-11 px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm flex items-center gap-2 transition shadow-sm bg-stone-900 hover:bg-stone-800 text-white cursor-pointer"
                 >
                   <Mail className="w-4 h-4 text-white" />
                   <span className="text-white font-semibold">{t("Εκδήλωση Ενδιαφέροντος", "Enquire about this work")}</span>

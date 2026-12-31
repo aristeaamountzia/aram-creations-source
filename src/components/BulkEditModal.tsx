@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X } from 'lucide-react';
+import { useDialogKeyboard } from '../lib/use-dialog-keyboard';
 
 export interface BulkEditModalProps {
   open: boolean;
@@ -38,15 +39,7 @@ export const BulkEditModal: React.FC<BulkEditModalProps> = ({
   const [stock, setStock] = useState('');
   const [year, setYear] = useState(String(new Date().getFullYear()));
 
-  // Close on Escape key
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
+  const dialog = useDialogKeyboard(open && selectedCount > 0, onClose);
 
   if (!open || selectedCount === 0) return null;
 
@@ -77,13 +70,15 @@ export const BulkEditModal: React.FC<BulkEditModalProps> = ({
 
   return (
     <div
+      ref={dialog}
       role="dialog"
       aria-modal="true"
+      tabIndex={-1}
       aria-label="Μαζική Επεξεργασία"
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto cursor-pointer"
+      className="bulk-edit-dialog fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto cursor-pointer"
     >
       <form
         onSubmit={handleSubmit}

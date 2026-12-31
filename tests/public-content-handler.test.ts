@@ -31,6 +31,20 @@ const handler = createPublicContentHandler(() => ({ db } as unknown as ReturnTyp
 const origin = 'https://aramcreationsofficial.netlify.app';
 const request = (path: string, method = 'GET') => handler(new Request(origin + path, { method }));
 
+test('product SEO response includes the matching storefront entry and retains crawlable metadata and fallback', async () => {
+    const withApp = createPublicContentHandler(() => ({ db } as unknown as ReturnType<Connect>), { script: '/assets/index-qa.js', styles: ['/assets/index-qa.css'] });
+    const response = await withApp(new Request(origin + '/en/product/qa-necklace'));
+    const page = await response.text();
+    assert.match(page, /<div id="root" data-seo-product-shell>/);
+    assert.match(page, /<script type="module" src="\/assets\/index-qa\.js"><\/script>/);
+    assert.match(page, /<link rel="stylesheet" href="\/assets\/index-qa\.css">/);
+    assert.match(page, /rel="canonical" href="https:\/\/aramcreationsofficial\.netlify\.app\/en\/product\/qa-necklace"/);
+    assert.match(page, /"@type":"Product"/);
+    assert.match(page, /QA necklace/);
+    const art = await withApp(new Request(origin + '/en/portfolio/qa-artwork'));
+    assert.doesNotMatch(await art.text(), /data-seo-product-shell/);
+});
+
 test('public Function responses carry the same browser protections as the static storefront', async () => {
     for (const [path, method, status] of [
         ['/en/product/qa-necklace', 'GET', 200],

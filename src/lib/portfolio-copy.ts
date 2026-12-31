@@ -57,9 +57,40 @@ const categoryCopy: Record<string, string> = {
 
 type ArtworkSource = Pick<ArtItem, 'id' | 'title' | 'description' | 'medium' | 'titleEn' | 'descriptionEn' | 'mediumEn' | 'details'>;
 
+const translatedSeedTitles = new Set([
+  'sculpt-01', 'sculpt-02', 'mem-01', 'mem-02', 'obj-01', 'obj-02', 'obj-03',
+  'drw-01', 'drw-04', 'drw-05', 'pht-03', 'artp-01', 'artp-02', 'artp-03',
+]);
+
+const greekSeedDimensions: Record<string, string> = {
+  'obj-01': 'Θήκες αναπτήρων τυπικού μεγέθους',
+  'obj-02': 'Θήκες κινητών προσαρμοσμένες στη συσκευή',
+  'obj-03': 'Κιθάρα κανονικού μεγέθους',
+  '3d-01': 'Τρισδιάστατη γλυπτική μορφή',
+  '3d-02': 'Τρισδιάστατα εκτυπωμένο πρωτότυπο',
+  'grp-02': 'Σχεδιασμός εκθεσιακού καταλόγου',
+  'grp-03': 'Εκδοτική έκδοση',
+  'grp-04': 'Εγχειρίδιο και εφαρμογές εταιρικής ταυτότητας',
+  'grp-05': 'Σειρά αφισών και τετραδίων',
+  'grp-06': 'Έκδοση fanzine και αφίσες',
+};
+
+export function localizedArtDimensions(item: Pick<ArtItem, 'id' | 'dimensions'>, locale: PublicLocale) {
+  return locale === 'el' && item.dimensions === seed.get(item.id)?.dimensions
+    ? greekSeedDimensions[item.id] || item.dimensions
+    : item.dimensions;
+}
+
 export function localizedArt<T extends ArtworkSource>(item: T, locale: PublicLocale): T {
-  if (locale === 'el') return item;
   const original = seed.get(item.id);
+  if (locale === 'el') {
+    const suffix = item.title.match(/\(([^()]*)\)\s*$/)?.[1];
+    const knownTitle = item.title === original?.title || Boolean(matchCopy(item.title, current[item.id]?.title));
+    if (knownTitle && translatedSeedTitles.has(item.id) && suffix && isGreekText(suffix)) {
+      return { ...item, title: suffix };
+    }
+    return item;
+  }
   const entry = english[item.id];
   const saved = current[item.id];
   const title = item.title.replace(/\s*\(([^()]*)\)\s*$/, (match, suffix) => isGreekText(suffix) ? '' : match);

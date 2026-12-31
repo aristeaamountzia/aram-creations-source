@@ -5,7 +5,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
   Star,
   BadgeCheck,
-  Quote,
   ExternalLink
 } from 'lucide-react';
 import { doc, onSnapshot } from 'firebase/firestore';
@@ -262,13 +261,12 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
                             />
                           </span>
                         </div>
-                        <span className="text-[11px] text-stone-600 font-sans">
+                        <span className="text-xs text-stone-600 font-sans">
                           {locale === 'en' && Number.isFinite(Date.parse(review.date)) ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'Europe/Athens' }).format(new Date(review.date)) : review.formattedDate}
                         </span>
                       </div>
                     </div>
 
-                    <Quote className="w-4 h-4 text-stone-300 group-hover:text-stone-400 transition-colors shrink-0" strokeWidth={1.5} />
                   </div>
 
                   {/* Rating Stars */}
@@ -284,8 +282,8 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
                   </div>}
 
                   {/* Review Text */}
-                  <p lang={reviewCopy.language} className="text-xs sm:text-[13px] text-stone-700 leading-relaxed font-sans font-normal italic">
-                    "{sanitizeVintedDescription(reviewCopy.text)}"
+                  <p lang={reviewCopy.language} className="text-sm sm:text-base text-stone-700 leading-relaxed font-sans font-normal">
+                    {sanitizeVintedDescription(reviewCopy.text)}
                     {reviewCopy.showOriginalLanguage && <span className="mt-2 block not-italic text-[10px] text-stone-500">{t("Πρωτότυπο κείμενο στα Ελληνικά", "Original review in Greek")}</span>}
                   </p>
                 </div>

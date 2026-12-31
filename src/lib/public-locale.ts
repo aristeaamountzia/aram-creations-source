@@ -43,6 +43,13 @@ export const portfolioItemPath = (locale: PublicLocale, id: string) =>
 export const shopProductDialogPath = (locale: PublicLocale, id: string) =>
   `${publicPath(locale)}?${new URLSearchParams({ product: id })}`;
 
+export function productIdFromPath(path: string): string | null {
+  const match = path.match(/^\/(?:en\/)?product\/([^/]+)\/?$/);
+  if (!match) return null;
+  try { const id = decodeURIComponent(match[1]); return id && !id.includes('/') ? id : null; }
+  catch { return null; }
+}
+
 export function modeFromLocation(path: string, hash: string): PublicSection | 'admin' {
   if (hash === '#admin') return 'admin';
   if (hash === '#shop') return 'shop';

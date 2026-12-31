@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readdir } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
@@ -6,6 +6,10 @@ import { build } from "esbuild";
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const source = join(root, "netlify", "functions");
 const output = join(root, ".netlify", "functions-dist");
+const shell = await readFile(join(root, 'dist', 'index.html'), 'utf8');
+const script = shell.match(/<script\s+type="module"[^>]*\ssrc="(\/assets\/[A-Za-z0-9._-]+\.js)"/i)?.[1];
+const styles = [...shell.matchAll(/<link\s+rel="stylesheet"[^>]*\shref="(\/assets\/[A-Za-z0-9._-]+\.css)"/gi)].map(match => match[1]);
+if (!script || !styles.length) throw new Error('Built storefront entry assets are missing from dist/index.html.');
 
 await mkdir(output, { recursive: true });
 await copyFile(join(source, "api.ts"), join(output, "api.ts"));
@@ -39,7 +43,7 @@ await build({
 
 for (const name of ['artist-profile', 'shop-metrics', 'contact', 'catalog-backups', 'catalog-backup-schedule', 'catalog-backup-daily-schedule', 'catalog-backup-worker', 'order-email-retry', 'withdrawals', 'order-email-test', 'wix-project', 'stripe-confirm', 'stripe-webhook', 'vinted-reviews', 'public-content']) {
   const define = name === 'public-content'
-    ? { 'process.env.CONTEXT': JSON.stringify(process.env.CONTEXT || '') }
+    ? { 'process.env.CONTEXT': JSON.stringify(process.env.CONTEXT || ''), '__ARAM_PRODUCT_APP_ASSETS__': JSON.stringify({ script, styles }) }
     : undefined;
   await build({ entryPoints: [join(source, `${name}.ts`)], outfile: join(output, `${name}.mjs`), bundle: true, define, platform: 'node', format: 'esm', packages: 'bundle', target: 'node20', external: ['firebase-admin'], banner: { js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' } });
 }

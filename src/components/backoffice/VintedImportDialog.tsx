@@ -36,7 +36,7 @@ export function VintedImportDialog(props: VintedImportDialogProps) {
                         <h2 id="vinted-import-title" className="text-xl font-black text-stone-900">Vinted Import</h2>
                         <p className="text-xs md:text-sm font-bold text-stone-500 mt-1">Φέρε, έλεγξε και επεξεργάσου τα στοιχεία πριν τα αποθηκεύσεις στον κατάλογο.</p>
                     </div>
-                    <button type="button" aria-label="Κλείσιμο εισαγωγής Vinted" disabled={isVintedImportWorking} onClick={closeDialog} className="text-stone-500 hover:text-stone-900 bg-white p-1 rounded-lg border border-stone-200"><IconX /></button>
+                    <button type="button" aria-label="Κλείσιμο εισαγωγής Vinted" disabled={isVintedImportWorking} onClick={closeDialog} className="flex min-h-11 min-w-11 items-center justify-center text-stone-500 hover:text-stone-900 bg-white p-1 rounded-lg border border-stone-200"><IconX /></button>
                 </div>
 
                 <div className="p-5 overflow-y-auto space-y-5">
@@ -76,17 +76,9 @@ export function VintedImportDialog(props: VintedImportDialogProps) {
                                     type="button"
                                     onClick={() => { setVintedImportItems([]); setVintedImportStatus(''); setVintedImportError(''); }}
                                     disabled={isVintedImportWorking || !vintedImportItems.length}
-                                    className="px-4 py-2.5 bg-white border border-stone-200 text-stone-700 rounded-lg text-xs font-black hover:bg-stone-100 transition disabled:opacity-50"
+                                    className="col-span-2 px-4 py-2.5 bg-white border border-stone-200 text-stone-700 rounded-lg text-xs font-black hover:bg-stone-100 transition disabled:opacity-50"
                                 >
                                     Καθαρισμός preview
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleImportVintedItems}
-                                    disabled={isVintedImportWorking || !vintedImportItems.length}
-                                    className="px-4 py-2.5 bg-teal-700 text-white rounded-lg text-xs font-black hover:bg-teal-800 transition disabled:opacity-50"
-                                >
-                                    Import
                                 </button>
                             </div>
                         </div>

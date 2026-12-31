@@ -104,7 +104,7 @@ export function ProductEditorDialog(props: ProductEditorDialogProps) {
                     closeItemEditor();
                 }
             }}
-            className="fixed inset-0 bg-stone-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 z-50 cursor-pointer overflow-y-auto"
+            className="product-editor-dialog fixed inset-0 bg-stone-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 z-50 cursor-pointer overflow-y-auto"
         >
 
             {isSaving && (
@@ -189,7 +189,7 @@ export function ProductEditorDialog(props: ProductEditorDialogProps) {
                                     type="button"
                                     disabled={mediaPreparing || isSaving}
                                     onClick={closeItemEditor}
-                                    className="text-stone-400 hover:text-stone-800 bg-white p-2 rounded-lg border border-stone-200 transition shadow-sm"
+                                    className="flex min-h-11 min-w-11 items-center justify-center text-stone-400 hover:text-stone-800 bg-white p-2 rounded-lg border border-stone-200 transition shadow-sm"
                                     title="Κλείσιμο (Esc)"
                                 >
                                     <IconX />
@@ -214,7 +214,7 @@ export function ProductEditorDialog(props: ProductEditorDialogProps) {
                             aria-pressed={activeFormTab === id}
                             onClick={() => {
                                 setActiveFormTab(id);
-                                document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
                             }}
                             className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition border shadow-xs ${
                                 activeFormTab === id
@@ -254,7 +254,7 @@ export function ProductEditorDialog(props: ProductEditorDialogProps) {
                                             <div className="relative">
                                                 <input
                                                     type={showAiAccessCode ? 'text' : 'password'}
-                                                    className="w-full border border-stone-200 rounded-lg pl-3 pr-10 py-2 bg-white focus:border-stone-400 outline-none text-sm"
+                                                    className="min-h-11 w-full border border-stone-200 rounded-lg pl-3 pr-12 py-2 bg-white focus:border-stone-400 outline-none text-sm"
                                                     value={aiAccessCode}
                                                     onChange={e => handleAiAccessCodeChange(e.target.value)}
                                                     placeholder="AI access code"
@@ -516,13 +516,13 @@ export function ProductEditorDialog(props: ProductEditorDialogProps) {
                                     ))}
                                 </div>
                                 <div className="flex gap-2 mb-2">
-                                    <input id="shop-product-new-colour" type="text" className="flex-1 border border-stone-200 rounded-lg px-3 py-2 text-sm bg-stone-50 focus:bg-white outline-none" placeholder="Νέο χρώμα..." value={newColorInput} onChange={e => setNewColorInput(e.target.value)} onKeyDown={(e) => { if(e.key === 'Enter') { e.preventDefault(); handleAddColor(newColorInput, newColorHex); } }} />
-                                    <input type="color" className="h-10 w-12 rounded-lg border border-stone-200 bg-white p-1 cursor-pointer" value={newColorHex} onChange={e => setNewColorHex(e.target.value)} title="Επίλεξε ακριβή απόχρωση" aria-label="Επίλεξε ακριβή απόχρωση" />
-                                    <button type="button" onClick={() => handleAddColor(newColorInput, newColorHex)} className="bg-stone-800 text-white px-4 rounded-lg text-xs font-bold">Προσθήκη</button>
+                                    <input id="shop-product-new-colour" type="text" className="min-w-0 flex-1 border border-stone-200 rounded-lg px-3 py-2 text-sm bg-stone-50 focus:bg-white outline-none" placeholder="Νέο χρώμα..." value={newColorInput} onChange={e => setNewColorInput(e.target.value)} onKeyDown={(e) => { if(e.key === 'Enter') { e.preventDefault(); handleAddColor(newColorInput, newColorHex); } }} />
+                                    <input type="color" className="h-11 w-12 shrink-0 rounded-lg border border-stone-200 bg-white p-1 cursor-pointer" value={newColorHex} onChange={e => setNewColorHex(e.target.value)} title="Επίλεξε ακριβή απόχρωση" aria-label="Επίλεξε ακριβή απόχρωση" />
+                                    <button type="button" onClick={() => handleAddColor(newColorInput, newColorHex)} className="shrink-0 bg-stone-800 text-white px-4 rounded-lg text-xs font-bold">Προσθήκη</button>
                                 </div>
                                 <div className="flex flex-wrap gap-2 p-2 bg-indigo-50/30 rounded-lg min-h-[44px] border border-indigo-50">
                                     {formColorsArr.map((col, idx) => (
-                                        <span key={idx} draggable onDragStart={(e) => handleDragTagStart(e, idx, 'color')} onDragOver={(e) => e.preventDefault()} onDrop={(e) => handleDropTag(e, idx, 'color')} className="bg-white border border-indigo-200 text-xs px-2 py-1 rounded-md flex items-center gap-1.5 font-bold text-indigo-800 shadow-sm uppercase cursor-grab"><span className="w-3 h-3 rounded-full border border-stone-300" style={{ backgroundColor: getColorSwatch(col) }}></span>{col} <button type="button" onClick={() => setFormColorsArr(formColorsArr.filter((_, i) => i !== idx))} className="text-red-500"><IconX /></button></span>
+                                        <span key={idx} draggable onDragStart={(e) => handleDragTagStart(e, idx, 'color')} onDragOver={(e) => e.preventDefault()} onDrop={(e) => handleDropTag(e, idx, 'color')} className="bg-white border border-indigo-200 text-xs px-2 py-1 rounded-md flex items-center gap-1.5 font-bold text-indigo-800 shadow-sm uppercase cursor-grab"><span className="w-3 h-3 rounded-full border border-stone-300" style={{ backgroundColor: getColorSwatch(col) }}></span>{col} <button type="button" aria-label={`Αφαίρεση χρώματος ${col}`} onClick={() => setFormColorsArr(formColorsArr.filter((_, i) => i !== idx))} className="text-red-500"><IconX /></button></span>
                                     ))}
                                 </div>
                             </div>
@@ -535,12 +535,12 @@ export function ProductEditorDialog(props: ProductEditorDialogProps) {
                                     ))}
                                 </div>
                                 <div className="flex gap-2 mb-2">
-                                    <input id="shop-product-new-material" type="text" className="flex-1 border border-stone-200 rounded-lg px-3 py-2 text-sm bg-stone-50 focus:bg-white outline-none" placeholder="Νέο υλικό..." value={newMaterialInput} onChange={e => setNewMaterialInput(e.target.value)} onKeyDown={(e) => { if(e.key === 'Enter') { e.preventDefault(); handleAddMaterial(newMaterialInput); } }} />
-                                    <button type="button" onClick={() => handleAddMaterial(newMaterialInput)} className="bg-stone-800 text-white px-4 rounded-lg text-xs font-bold">Προσθήκη</button>
+                                    <input id="shop-product-new-material" type="text" className="min-w-0 flex-1 border border-stone-200 rounded-lg px-3 py-2 text-sm bg-stone-50 focus:bg-white outline-none" placeholder="Νέο υλικό..." value={newMaterialInput} onChange={e => setNewMaterialInput(e.target.value)} onKeyDown={(e) => { if(e.key === 'Enter') { e.preventDefault(); handleAddMaterial(newMaterialInput); } }} />
+                                    <button type="button" onClick={() => handleAddMaterial(newMaterialInput)} className="shrink-0 bg-stone-800 text-white px-4 rounded-lg text-xs font-bold">Προσθήκη</button>
                                 </div>
                                 <div className="flex flex-wrap gap-2 p-2 bg-stone-50 rounded-lg min-h-[44px] border border-stone-100">
                                     {formMaterials.map((mat, idx) => (
-                                        <span key={idx} draggable onDragStart={(e) => handleDragTagStart(e, idx, 'material')} onDragOver={(e) => e.preventDefault()} onDrop={(e) => handleDropTag(e, idx, 'material')} className="bg-white border border-stone-200 text-xs px-2 py-1 rounded-md flex items-center gap-1 font-medium shadow-sm cursor-grab">{mat} <button type="button" onClick={() => setFormMaterials(formMaterials.filter((_, i) => i !== idx))} className="text-red-500"><IconX /></button></span>
+                                        <span key={idx} draggable onDragStart={(e) => handleDragTagStart(e, idx, 'material')} onDragOver={(e) => e.preventDefault()} onDrop={(e) => handleDropTag(e, idx, 'material')} className="bg-white border border-stone-200 text-xs px-2 py-1 rounded-md flex items-center gap-1 font-medium shadow-sm cursor-grab">{mat} <button type="button" aria-label={`Αφαίρεση υλικού ${mat}`} onClick={() => setFormMaterials(formMaterials.filter((_, i) => i !== idx))} className="text-red-500"><IconX /></button></span>
                                     ))}
                                 </div>
                             </div>
@@ -568,15 +568,15 @@ export function ProductEditorDialog(props: ProductEditorDialogProps) {
                                     )}
 
                                     <input id="shop-product-purchase-url" type="url" className="flex-1 border border-stone-200 rounded-lg px-3 py-2 text-sm bg-stone-50 focus:bg-white outline-none transition" placeholder="Επικόλληση Link (https://...)" value={newPurchaseUrl} onChange={e => setNewPurchaseUrl(e.target.value)} onKeyDown={(e) => { if(e.key === 'Enter') { e.preventDefault(); handleAddPurchaseLink(); } }} />
-                                    <button type="button" onClick={handleAddPurchaseLink} className="bg-stone-800 hover:bg-stone-700 text-white px-5 py-2 rounded-lg text-sm font-bold whitespace-nowrap transition">Προσθήκη</button>
+                                    <button type="button" onClick={handleAddPurchaseLink} className="min-h-11 bg-stone-800 hover:bg-stone-700 text-white px-5 py-2 rounded-lg text-sm font-bold whitespace-nowrap transition">Προσθήκη</button>
                                 </div>
                                 <div className="flex flex-wrap gap-2 p-2 bg-blue-50/30 rounded-lg min-h-[44px] border border-blue-50">
                                     {formPurchaseLinks.length === 0 && <span className="text-xs text-stone-400 italic flex items-center">Κανένα link αγοράς δεν έχει προστεθεί.</span>}
                                     {formPurchaseLinks.map((linkObj, idx) => (
-                                        <span key={idx} className="bg-white border border-blue-200 text-xs px-2 py-1 rounded-md flex items-center gap-1.5 font-bold text-blue-800 shadow-sm max-w-full">
+                                        <span key={idx} className="bg-white border border-blue-200 text-xs px-2 py-1 rounded-md flex items-center gap-1.5 font-bold text-blue-800 shadow-sm max-w-full flex-wrap">
                                             {linkObj.site}
-                                            {linkObj.url && <a href={linkObj.url} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:text-blue-700" title={linkObj.url}><IconExternalLink /></a>}
-                                            <button type="button" onClick={() => setFormPurchaseLinks(formPurchaseLinks.filter((_, i) => i !== idx))} className="text-red-500 ml-1"><IconX /></button>
+                                            {linkObj.url && <a href={linkObj.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center text-blue-500 hover:text-blue-700" title={linkObj.url}><IconExternalLink /></a>}
+                                            <button type="button" onClick={() => setFormPurchaseLinks(formPurchaseLinks.filter((_, i) => i !== idx))} aria-label={`Αφαίρεση συνδέσμου αγοράς ${linkObj.site}`} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center text-red-500 ml-1"><IconX /></button>
                                         </span>
                                     ))}
                                 </div>
@@ -603,21 +603,21 @@ export function ProductEditorDialog(props: ProductEditorDialogProps) {
 
                                     <input id="shop-product-post-url" type="url" className="w-full lg:flex-1 border border-stone-200 rounded-lg px-3 py-2 text-sm bg-stone-50 focus:bg-white outline-none transition" placeholder="Link ανάρτησης (προαιρετικό)..." value={newPostedUrl} onChange={e => setNewPostedUrl(e.target.value)} onKeyDown={(e) => { if(e.key === 'Enter') { e.preventDefault(); handleAddPostedPlatform(); } }} />
 
-                                    <div className="flex gap-2 w-full lg:w-auto">
-                                        <label className="flex items-center justify-center gap-2 text-sm font-medium text-stone-700 cursor-pointer flex-1 lg:flex-none bg-stone-50 border border-stone-200 px-3 py-2 rounded-lg hover:bg-white transition whitespace-nowrap">
+                                    <div className="flex flex-col sm:flex-row gap-2 w-full lg:w-auto">
+                                        <label className="flex min-h-11 min-w-0 items-center justify-start gap-2 text-sm font-medium text-stone-700 cursor-pointer flex-1 lg:flex-none bg-stone-50 border border-stone-200 px-3 py-2 rounded-lg hover:bg-white transition sm:whitespace-nowrap">
                                             <input type="checkbox" className="w-4 h-4 text-emerald-600 rounded border-stone-300 focus:ring-emerald-500 cursor-pointer" checked={newPostedVisible} onChange={e => setNewPostedVisible(e.target.checked)} />
                                             Εμφάνιση συνδέσμου στο Shop
                                         </label>
-                                        <button type="button" onClick={handleAddPostedPlatform} className="bg-stone-800 hover:bg-stone-700 text-white px-5 py-2 rounded-lg text-sm font-bold whitespace-nowrap transition">Προσθήκη</button>
+                                        <button type="button" onClick={handleAddPostedPlatform} className="min-h-11 bg-stone-800 hover:bg-stone-700 text-white px-5 py-2 rounded-lg text-sm font-bold whitespace-nowrap transition">Προσθήκη</button>
                                     </div>
                                 </div>
 
                                 <div className="flex flex-wrap gap-2 p-2 bg-stone-50 rounded-lg min-h-[44px] border border-stone-100">
                                     {formPostedPlatforms.length === 0 && <span className="text-xs text-stone-400 italic flex items-center">Δεν έχει σημειωθεί πού αναρτήθηκε.</span>}
                                     {formPostedPlatforms.map((platObj, idx) => (
-                                        <span key={idx} className="bg-white border border-stone-200 text-xs px-2 py-1 rounded-md flex items-center gap-1.5 font-bold text-stone-700 shadow-sm max-w-full">
+                                        <span key={idx} className="bg-white border border-stone-200 text-xs px-2 py-1 rounded-md flex items-center gap-1.5 font-bold text-stone-700 shadow-sm max-w-full flex-wrap">
                                             {platObj.site}
-                                            {platObj.url && <a href={platObj.url} target="_blank" rel="noopener noreferrer" className="text-stone-500 hover:text-stone-800" title={platObj.url}><IconExternalLink /></a>}
+                                            {platObj.url && <a href={platObj.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center text-stone-500 hover:text-stone-800" title={platObj.url}><IconExternalLink /></a>}
                                             <label className="flex items-center gap-1 text-stone-600">
                                                 <input type="checkbox" checked={platObj.showInShop === true} disabled={!platObj.url}
                                                     onChange={e => setFormPostedPlatforms(previous => previous.map((entry, i) =>
@@ -625,7 +625,7 @@ export function ProductEditorDialog(props: ProductEditorDialogProps) {
                                                     ))} />
                                                 Εμφάνιση συνδέσμου στο Shop
                                             </label>
-                                            <button type="button" onClick={() => setFormPostedPlatforms(formPostedPlatforms.filter((_, i) => i !== idx))} className="text-red-500 ml-1"><IconX /></button>
+                                            <button type="button" onClick={() => setFormPostedPlatforms(formPostedPlatforms.filter((_, i) => i !== idx))} aria-label={`Αφαίρεση ανάρτησης ${platObj.site}`} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center text-red-500 ml-1"><IconX /></button>
                                         </span>
                                     ))}
                                 </div>

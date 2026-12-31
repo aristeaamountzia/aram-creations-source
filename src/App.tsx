@@ -4,7 +4,7 @@ import { initialHeroSnapshot } from './lib/hero-media';
 import React, { useState, useEffect, useCallback } from 'react';
 import { SectionMode, ArtItem, JewelryItem, CartItem } from './types';
 import { searchPage, SITE_URL, searchStructuredData } from './lib/search-content';
-import { localeFromPath, modeFromLocation, publicPath } from './lib/public-locale';
+import { localeFromPath, modeFromLocation, productIdFromPath, publicPath } from './lib/public-locale';
 import { localizedName } from './lib/public-copy';
 import { PublicLanguage, usePublicLanguage } from './lib/use-public-language';
 import { Header } from './components/Header';
@@ -26,7 +26,7 @@ import { WithdrawalDialog } from './components/WithdrawalDialog';
 import { shopStatisticsEnabled, setShopStatistics, forgetShopVisitor } from './lib/shop-metrics';
 import { PaymentSuccessModal } from './components/PaymentSuccessModal';
 import { LegalModal, LegalPolicyType } from './components/LegalModal';
-import { Lock, X } from 'lucide-react';
+import { Facebook, Instagram, Link2, Lock, Music2, ShoppingBag, X } from 'lucide-react';
 import { onSnapshot, doc } from 'firebase/firestore';
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
 import { app, db } from './firebase';
@@ -100,6 +100,8 @@ const Site: React.FC = () => {
   }, [locale]);
 
   useEffect(() => {
+    const updateLandingMetadata = () => {
+    if (productIdFromPath(window.location.pathname)) return;
     const section = currentMode === 'portfolio' ? 'portfolio' : 'shop';
     const page = searchPage(section, locale);
     document.documentElement.lang = currentMode === 'admin' ? 'el' : locale;
@@ -108,6 +110,7 @@ const Site: React.FC = () => {
     for (const selector of ['meta[name="description"]', 'meta[property="og:description"]', 'meta[name="twitter:description"]']) document.querySelector(selector)?.setAttribute('content', page.description);
     for (const selector of ['meta[property="og:title"]', 'meta[name="twitter:title"]']) document.querySelector(selector)?.setAttribute('content', page.title);
     document.querySelector('meta[property="og:url"]')?.setAttribute('content', SITE_URL + page.path);
+    document.querySelector('meta[property="og:type"]')?.setAttribute('content', 'website');
     document.querySelector('meta[property="og:locale"]')?.setAttribute('content', locale === 'en' ? 'en_GB' : 'el_GR');
     for (const link of document.querySelectorAll<HTMLLinkElement>('link[hreflang]')) {
       link.href = SITE_URL + publicPath(link.hreflang === 'en' ? 'en' : 'el', section);
@@ -116,6 +119,14 @@ const Site: React.FC = () => {
     for (const selector of ['meta[property="og:image:alt"]', 'meta[name="twitter:image:alt"]']) document.querySelector(selector)?.setAttribute('content', page.imageAlt);
     const schema = document.getElementById('aram-schema-jsonld');
     if (schema) schema.textContent = JSON.stringify(searchStructuredData(page, locale));
+    };
+    updateLandingMetadata();
+    window.addEventListener('popstate', updateLandingMetadata);
+    window.addEventListener('aram:locationchange', updateLandingMetadata);
+    return () => {
+      window.removeEventListener('popstate', updateLandingMetadata);
+      window.removeEventListener('aram:locationchange', updateLandingMetadata);
+    };
   }, [currentMode, locale]);
 
   // Cart state persisted in localStorage
@@ -129,6 +140,14 @@ const Site: React.FC = () => {
     }
   });
   const [isCartOpen, setIsCartOpen] = useState(false);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('bag') === '1') {
+      url.searchParams.delete('bag');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+      setIsCartOpen(true);
+    }
+  }, []);
   const [shopSettingsData, setShopSettingsData] = useState<ShopSettings>(DEFAULT_SHOP_SETTINGS);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const closeAbout = useCallback(() => {
@@ -388,7 +407,6 @@ const Site: React.FC = () => {
           onSelectMode={selectMode}
           cartCount={totalCartCount}
           onOpenCart={() => setIsCartOpen(true)}
-          onContactArtist={() => handleContactArtist()}
           design={designStudioContent}
         />
       )}
@@ -522,8 +540,11 @@ const Site: React.FC = () => {
       <footer className="studio-footer">
         <div className="studio-footer-grid">
           <div className="studio-footer-brand">
-            <span>{designStudioContent.brandName}</span>
-            <p>{currentMode === 'portfolio' ? t(designStudioContent.portfolioCaption, 'Art and design') : t(designStudioContent.shopCaption, 'Handmade jewelry')}</p>
+            <div className="studio-footer-identity">
+              <img src={currentMode === 'portfolio' ? '/logo-portfolio.png' : '/logo.png'} alt="" width="25" height="33" />
+              <span>{designStudioContent.brandName}</span>
+            </div>
+            <p>{t('Χειροποίητα κοσμήματα και εικαστικές δημιουργίες.', 'Handmade jewelry and visual art.')}</p>
           </div>
           <div>
             <h2>{t("Σελίδες", "Explore")}</h2>
@@ -550,12 +571,12 @@ const Site: React.FC = () => {
         <div className="studio-footer-end">
           <span>© {new Date().getFullYear()} Aram Creations</span>
           <nav className="studio-footer-social" aria-label={t("Κοινωνικά δίκτυα", "Social media")}>
-            <a href="https://www.instagram.com/aram.creations/">Instagram</a>
-            <a href="https://www.vinted.gr/member/231329281">Vinted</a>
-            <a href="https://www.jamjar.gr/store/aRaM">Jamjar</a>
-            <a href="https://www.tiktok.com/@aram.creations">TikTok</a>
-            <a href="https://www.facebook.com/share/1DmHHwXCMC/">Facebook</a>
-            <a href="https://linktr.ee/aristeaamnt">{t("Όλα τα κανάλια", "All links")}</a>
+            <a href="https://www.instagram.com/aram.creations/"><Instagram aria-hidden="true" />Instagram</a>
+            <a href="https://www.vinted.gr/member/231329281"><ShoppingBag aria-hidden="true" />Vinted</a>
+            <a href="https://www.jamjar.gr/store/aRaM"><ShoppingBag aria-hidden="true" />Jamjar</a>
+            <a href="https://www.tiktok.com/@aram.creations"><Music2 aria-hidden="true" />TikTok</a>
+            <a href="https://www.facebook.com/share/1DmHHwXCMC/"><Facebook aria-hidden="true" />Facebook</a>
+            <a href="https://linktr.ee/aristeaamnt"><Link2 aria-hidden="true" />{t("Όλα τα κανάλια", "All links")}</a>
           </nav>
           {isAdmin && <button type="button" onClick={() => selectMode('admin')}><Lock size={14} aria-hidden="true" /> Back Office</button>}
         </div>

@@ -9,14 +9,13 @@ import { useDialogKeyboard } from '../lib/use-dialog-keyboard';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CartItem, OrderCustomerInfo } from '../types';
 import { ShippingSettings } from '../shopSettings';
-import { freeShippingRemaining, normalizeShippingSettings } from '../lib/shipping';
+import { normalizeShippingSettings } from '../lib/shipping';
 import { formatEuro, hasChargeablePrice, moneyFromCents, moneyToCents } from '../lib/money';
 import { DISMISS_BAG_NOTIFICATIONS, notifyOperationSuccess } from '../lib/sound-notifications';
 import {
   X,
   Trash2,
   CheckCircle2,
-  Truck,
   Package,
   CreditCard,
   ChevronLeft,
@@ -51,18 +50,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     return [
     {
       id: 'boxnow',
-      label: 'BoxNow Locker 24/7',
+      label: 'BOX NOW Locker 24/7',
       price: settings.boxnowPrice,
       freeThreshold: settings.boxnowFreeThreshold
     },
     {
-      id: 'courier',
-      label: 'Courier (ACS / Speedex)',
-      price: settings.courierPrice,
-      freeThreshold: settings.courierFreeThreshold
-    },
-    {
-      id: 'acs-locker', label: 'ACS Smartpoint Locker', price: settings.courierPrice, freeThreshold: settings.courierFreeThreshold
+      id: 'acs-locker', label: 'ACS Smart Locker', price: settings.courierPrice, freeThreshold: settings.courierFreeThreshold
     }
     ];
   }, [shippingSettings]);
@@ -77,6 +70,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [website, setWebsite] = useState('');
   const [copiedField, setCopiedField] = useState<'number' | 'phone' | null>(null);
   const [locker, setLocker] = useState<Locker | null>(null);
+  const [lockerError, setLockerError] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<'name' | 'phone' | 'email', string>>>({});
 
   // Customer form state
   const [customer, setCustomer] = useState<OrderCustomerInfo>({
@@ -96,12 +91,36 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     setIsCheckoutStep(false);
     setCompletedOrderNumber(null);
     setOrderError('');
+    setLockerError(false);
+    setFieldErrors({});
     onClose();
   };
   const dialog = useDialogKeyboard(isOpen, handleClose);
   const panelRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+
+  const markInvalid = (field: 'name' | 'phone' | 'email', input: HTMLInputElement) => {
+    const message = field === 'name' ? t('Συμπλήρωσε το ονοματεπώνυμό σου.', 'Enter your full name.')
+      : field === 'phone' ? t('Συμπλήρωσε το τηλέφωνό σου.', 'Enter your phone number.')
+      : input.validity.valueMissing ? t('Συμπλήρωσε το email σου.', 'Enter your email address.')
+      : t('Συμπλήρωσε έγκυρη διεύθυνση email.', 'Enter a valid email address.');
+    setFieldErrors(previous => ({ ...previous, [field]: message }));
+  };
+  const handleFieldInvalid = (field: 'name' | 'phone' | 'email', event: React.FormEvent<HTMLInputElement>) => {
+    event.preventDefault(); // Keep the inline message visible instead of a browser tooltip covering it.
+    const input = event.currentTarget;
+    markInvalid(field, input);
+    if (input.form?.querySelector(':invalid') === input) requestAnimationFrame(() => input.focus());
+  };
+  const clearFieldError = (field: 'name' | 'phone' | 'email') => {
+    setFieldErrors(previous => previous[field] ? { ...previous, [field]: undefined } : previous);
+  };
+  useEffect(() => {
+    if (!isOpen || !lockerError) return;
+    const frame = requestAnimationFrame(() => document.getElementById('checkout-locker-error')?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [isOpen, lockerError]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -118,7 +137,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   }, 0);
   const activeShippingObj = shippingOptions.find((s) => s.id === selectedShipping) || shippingOptions[0];
   const freeThresholdCents = moneyToCents(activeShippingObj.freeThreshold);
-  const remainingForFreeShipping = freeShippingRemaining(subtotalCents, activeShippingObj.freeThreshold);
   const shippingCents = activeShippingObj.freeThreshold > 0 && subtotalCents >= freeThresholdCents ? 0 : moneyToCents(activeShippingObj.price);
   const resolvedShippingCents = Number.isFinite(shippingCents) ? shippingCents : 0;
   const totalCents = subtotalCents + resolvedShippingCents;
@@ -150,7 +168,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       return;
     }
     if (isLocker && !locker) {
-      setOrderError(t('Επίλεξε συγκεκριμένη θυρίδα πριν συνεχίσεις στην πληρωμή.', 'Select a locker before continuing to payment.'));
+      setOrderError('');
+      setLockerError(true);
       return;
     }
     const deliveryCustomer = isLocker && locker ? { ...customer, address: locker.address, city: locker.city, postalCode: locker.postalCode } : customer;
@@ -241,7 +260,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             {isCheckoutStep && !completedOrderNumber && (
               <button
                 onClick={() => setIsCheckoutStep(false)}
-                className="p-1 rounded-lg text-stone-500 hover:text-stone-900"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-stone-500 hover:text-stone-900"
                 title={t("Επιστροφή στο καλάθι", "Back to bag")}
                 aria-label={t("Επιστροφή στο καλάθι", "Back to bag")}
               >
@@ -262,7 +281,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           <button
             onClick={handleClose}
             aria-label={t("Κλείσιμο καλαθιού", "Close bag")}
-            className="p-1.5 rounded-lg text-stone-400 hover:text-stone-900 hover:bg-stone-100 transition"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-stone-400 hover:text-stone-900 hover:bg-stone-100 transition"
           >
             <X className="w-5 h-5" />
           </button>
@@ -289,7 +308,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     <button
                       type="button"
                       onClick={() => handleCopy(completedOrderNumber, 'number')}
-                      className="p-1 rounded-md hover:bg-stone-200 text-stone-600 transition"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md hover:bg-stone-200 text-stone-600 transition"
                       title={t("Αντιγραφή κωδικού", "Copy order number")}
                     >
                       {copiedField === 'number' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
@@ -331,10 +350,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   type="text"
                   required
                   id="checkout-name" autoComplete="name" value={customer.name}
-                  onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
+                  pattern=".*\S.*"
+                  aria-invalid={Boolean(fieldErrors.name)} aria-describedby={fieldErrors.name ? 'checkout-name-error' : undefined}
+                  onInvalid={e => handleFieldInvalid('name', e)}
+                  onChange={(e) => { setCustomer({ ...customer, name: e.target.value }); clearFieldError('name'); }}
                   placeholder={t("π.χ. Μαρία Παπαδοπούλου", "e.g. Maria Smith")}
                   className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs text-stone-900 outline-none focus:border-stone-900 focus:bg-white transition"
                 />
+                {fieldErrors.name && <p id="checkout-name-error" className="checkout-field-error mt-1 text-sm">{fieldErrors.name}</p>}
               </div>
 
               <div className="checkout-contact-grid grid grid-cols-2 gap-3">
@@ -344,10 +367,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     type="tel"
                     required
                     id="checkout-phone" autoComplete="tel" value={customer.phone}
-                    onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
+                    pattern=".*\S.*"
+                    aria-invalid={Boolean(fieldErrors.phone)} aria-describedby={fieldErrors.phone ? 'checkout-phone-error' : undefined}
+                    onInvalid={e => handleFieldInvalid('phone', e)}
+                    onChange={(e) => { setCustomer({ ...customer, phone: e.target.value }); clearFieldError('phone'); }}
                     placeholder="69XXXXXXXX"
                     className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs text-stone-900 outline-none focus:border-stone-900 focus:bg-white transition"
                   />
+                  {fieldErrors.phone && <p id="checkout-phone-error" className="checkout-field-error mt-1 text-sm">{fieldErrors.phone}</p>}
                 </div>
                 <div>
                   <label htmlFor="checkout-email" className="block text-xs uppercase tracking-wider text-stone-500 mb-1 font-bold">
@@ -357,15 +384,21 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     type="email"
                     required
                     id="checkout-email" autoComplete="email" value={customer.email}
-                    onChange={(e) => setCustomer({ ...customer, email: e.target.value })}
+                    aria-invalid={Boolean(fieldErrors.email)} aria-describedby={fieldErrors.email ? 'checkout-email-error' : undefined}
+                    onInvalid={e => handleFieldInvalid('email', e)}
+                    onChange={(e) => { setCustomer({ ...customer, email: e.target.value }); clearFieldError('email'); }}
                     placeholder="name@example.com"
                     className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs text-stone-900 outline-none focus:border-stone-900 focus:bg-white transition"
                   />
+                  {fieldErrors.email && <p id="checkout-email-error" className="checkout-field-error mt-1 text-sm">{fieldErrors.email}</p>}
                 </div>
               </div>
 
               {isLocker ? (
-                <LockerPicker key={selectedShipping} method={selectedShipping} value={locker} onChange={row=>{setLocker(row);setOrderError('');}} />
+                <>
+                  <LockerPicker key={selectedShipping} method={selectedShipping} value={locker} errorId={lockerError ? 'checkout-locker-error' : undefined} onChange={row=>{setLocker(row);setLockerError(false);setOrderError('');}} />
+                  {lockerError && <p id="checkout-locker-error" role="alert" tabIndex={-1} className="checkout-field-error text-sm font-semibold">{t('Επίλεξε συγκεκριμένη θυρίδα πριν συνεχίσεις στην πληρωμή.', 'Select a locker before continuing to payment.')}</p>}
+                </>
               ) : <>
               <div>
                 <label htmlFor="checkout-address" className="block text-xs uppercase tracking-wider text-stone-500 mb-1 font-bold">{t("Διεύθυνση & Αριθμός *", "Street address and number *")}</label>
@@ -437,7 +470,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     key={item.id}
                     className="flex items-center gap-3.5 p-3.5 bg-stone-50 rounded-2xl border border-stone-200 shadow-sm"
                   >
-                    <div className="h-[4.5rem] w-[4.5rem] shrink-0 overflow-hidden rounded-xl border border-stone-200 bg-stone-100">
+                    <div className="h-24 w-20 shrink-0 overflow-hidden rounded-xl border border-stone-200 bg-stone-100">
                       <CatalogPhoto source={photo} alt="" decorativePlaceholder className="h-full w-full object-contain" />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -461,7 +494,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       type="button"
                       onClick={() => onRemoveItem(item.id)}
                       aria-label={removeLabel}
-                      className="text-stone-400 hover:text-rose-600 p-1.5 transition"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center text-stone-400 hover:text-rose-600 transition"
                       title={removeLabel}
                     >
                       <Trash2 aria-hidden="true" className="w-4 h-4" />
@@ -475,7 +508,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               {/* Shipping method selector */}
               <div className="pt-4 border-t border-stone-200">
                 <label className="text-xs uppercase tracking-wider text-stone-500 font-bold mb-2.5 block flex items-center gap-1.5">
-                  <Truck className="w-3.5 h-3.5 text-stone-800" />
+                  <Package className="w-3.5 h-3.5 text-stone-800" />
                   <span>{t("Επιλογή Τρόπου Αποστολής", "Delivery method")}</span>
                 </label>
                 <div className="space-y-2">
@@ -488,7 +521,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         key={opt.id}
                         type="button"
                         aria-pressed={opt.id === selectedShipping}
-                        onClick={() => { if (opt.id !== selectedShipping) { setSelectedShipping(opt.id); setLocker(null); setOrderError(''); } }}
+                        onClick={() => { if (opt.id !== selectedShipping) { setSelectedShipping(opt.id); setLocker(null); setLockerError(false); setOrderError(''); } }}
                         className={`w-full p-2.5 rounded-xl border text-sm flex items-center justify-between gap-2 transition ${
                           selectedShipping === opt.id
                             ? 'border-stone-900 bg-stone-100 text-stone-900 font-bold'
@@ -496,11 +529,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         }`}
                       >
                         <div className="flex items-center gap-2">
-                          {opt.id === 'courier' ? <Truck aria-hidden="true" size={18} /> : <Package aria-hidden="true" size={18} />}
+                          <Package aria-hidden="true" size={18} />
                           <span className="text-left">{opt.label}
-                            <span className="block text-xs font-normal text-stone-600">{opt.id === 'courier'
-                              ? t('Παράδοση στη διεύθυνσή σου', 'Delivery to your address')
-                              : t('Παραλαβή από θυρίδα', 'Collect from a locker')}</span>
+                            <span className="block text-xs font-normal text-stone-600">{t('Παραλαβή από θυρίδα', 'Collect from a locker')}</span>
+                            {opt.freeThreshold > 0 && <span className="block text-xs font-normal text-stone-600">
+                              {t(`Δωρεάν για παραγγελίες από ${formatEuro(opt.freeThreshold, locale)}`, `Free for orders from ${formatEuro(opt.freeThreshold, locale)}`)}
+                            </span>}
                           </span>
                         </div>
                         <span className={`font-bold ${isFree || opt.price === 0 ? 'text-emerald-700' : 'text-stone-900'}`}>
@@ -510,16 +544,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     );
                   })}
                 </div>
-                {remainingForFreeShipping !== null && (
-                  <p className="mt-2 text-xs font-medium text-stone-700" aria-live="polite">
-                    {remainingForFreeShipping === 0
-                      ? t("Δωρεάν αποστολή", "Free shipping")
-                      : t(
-                          `Ακόμα ${formatEuro(moneyFromCents(remainingForFreeShipping), 'el')} για δωρεάν αποστολή με ${activeShippingObj.label}`,
-                          `${formatEuro(moneyFromCents(remainingForFreeShipping), 'en')} away from free shipping with ${activeShippingObj.label}`
-                        )}
-                  </p>
-                )}
                 {shippingSettings?.customNotes ? (
                   <p className="text-[11px] text-amber-800 bg-amber-50/70 p-2.5 rounded-lg border border-amber-200/80 mt-2 leading-relaxed">
                     {shippingSettings.customNotes}
@@ -584,19 +608,19 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenLegal('terms')}
-                      className="inline-flex min-h-8 items-center underline underline-offset-2 text-stone-800 hover:text-stone-950 font-semibold cursor-pointer"
+                      className="inline-flex min-h-11 items-center underline underline-offset-2 text-stone-800 hover:text-stone-950 font-semibold cursor-pointer"
                     >{t("Όρους Χρήσης", "Terms of Use")}</button>
                     {', '}
                     <button
                       type="button"
                       onClick={() => onOpenLegal('privacy')}
-                      className="inline-flex min-h-8 items-center underline underline-offset-2 text-stone-800 hover:text-stone-950 font-semibold cursor-pointer"
+                      className="inline-flex min-h-11 items-center underline underline-offset-2 text-stone-800 hover:text-stone-950 font-semibold cursor-pointer"
                     >{t("Πολιτική Απορρήτου", "Privacy Policy")}</button>
                     {' & '}
                     <button
                       type="button"
                       onClick={() => onOpenLegal('returns')}
-                      className="inline-flex min-h-8 items-center underline underline-offset-2 text-stone-800 hover:text-stone-950 font-semibold cursor-pointer"
+                      className="inline-flex min-h-11 items-center underline underline-offset-2 text-stone-800 hover:text-stone-950 font-semibold cursor-pointer"
                     >{t("Επιστροφών", "Returns Policy")}</button>
                     .
                   </p>
