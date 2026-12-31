@@ -1283,6 +1283,15 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
   .studio-shell .site-header > div { padding-inline: .75rem; }
 }
 
+@media (min-width: 356px) and (max-width: 375px) {
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .header-row { column-gap: 0; }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .header-brand { gap: .2rem; }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .header-brand img { width: 18px; height: 25px; }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .header-brand .brand-name { font-size: .68rem; letter-spacing: -.04em; white-space: nowrap; }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .section-entrances { gap: 0; }
+  .studio-shell:is([data-section="shop"], [data-section="portfolio"]) .section-entrance { padding-inline: .2rem; font-size: .7rem; }
+}
+
 @media (min-width: 900px) {
   .public-scene-scroll-cue { grid-column: 1 / -1; justify-self: center; padding: 0; }
 }
