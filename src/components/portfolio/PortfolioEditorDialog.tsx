@@ -4,6 +4,7 @@ import { VideoUploadStatus } from '../VideoUploadStatus';
 import { VIDEO_UPLOAD_HELP } from '../../lib/video-policy';
 import { replacePortfolioImage } from '../../lib/portfolio-record';
 import { CategoryId } from '../../types';
+import { useDialogKeyboard } from '../../lib/use-dialog-keyboard';
 
 import type { PortfolioMediaActions } from './createPortfolioMediaActions';
 import type { PortfolioAi } from './usePortfolioAi';
@@ -29,16 +30,21 @@ export function PortfolioEditorDialog(props: Props) {
     setImageEditorTarget, setNewMediaUrl, setOrderMessage, upload, uploading, videoAbort, videoCompressing,
     videoProgress
   } = props;
+  const dialog = useDialogKeyboard(Boolean(form), () => {
+    if (!saving && !uploading) void closeEditor();
+  });
   if (!form) return null;
   return (
     <div
+      ref={dialog}
       role="dialog"
       aria-modal="true"
+      tabIndex={-1}
       aria-label={form.id ? 'Επεξεργασία έργου' : 'Νέο έργο'}
       onClick={e => {
         if (e.target === e.currentTarget && !saving && !uploading) void closeEditor();
       }}
-      className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm p-4 flex items-center justify-center cursor-pointer"
+      className="portfolio-editor-dialog fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm p-4 flex items-center justify-center cursor-pointer"
     >
       <form
         onSubmit={save}

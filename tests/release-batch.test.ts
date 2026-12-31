@@ -33,7 +33,7 @@ test('missing archive override cannot restore the curated record', () => {
   assert.equal(restored[0]?.title, 'QA restored');
 });
 
-test('legal acknowledgement and related dialog labels use the selected language for every policy', () => {
+test('legal close button and related dialog labels use the selected language for every policy', () => {
   for (const type of ['terms', 'privacy', 'returns'] as const) {
     const render = (locale: 'el' | 'en') => renderToStaticMarkup(
       React.createElement(PublicLanguage.Provider, { value: locale },
@@ -44,11 +44,11 @@ test('legal acknowledgement and related dialog labels use the selected language 
       assert.equal((markup.match(/aria-pressed="true"/g) || []).length, 1);
       assert.equal((markup.match(/aria-pressed="false"/g) || []).length, 2);
     }
-    assert.match(english, /OK, got it/);
+    assert.match(english, />Close<\/button>/);
     assert.match(english, /Close dialog/);
     assert.match(english, /Terms of Use/);
     assert.doesNotMatch(english, /[\u0370-\u03ff\u1f00-\u1fff]/u);
-    assert.match(greek, /Εντάξει, κατάλαβα/);
+    assert.match(greek, />Κλείσιμο<\/button>/);
     assert.doesNotMatch(greek, /OK, got it/);
   }
 });

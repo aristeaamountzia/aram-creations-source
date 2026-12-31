@@ -60,24 +60,30 @@ html[data-embedded] { overflow: hidden; }
 [data-embedded] :is(#orchid, #guitar) { min-height: 0; --safe: 7px; }
 [data-embedded] .discover { display: none; }
 #guitar #sound {
-  position: static;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: .45rem;
-  width: auto;
-  min-height: 44px;
-  min-width: 44px;
-  max-width: 100%;
-  white-space: nowrap;
-  margin: .3rem 0 0;
-  padding-inline: .7rem;
+  position: absolute;
+  right: max(.75rem, env(safe-area-inset-right));
+  bottom: calc(var(--dock) + var(--safe) + .75rem);
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 1px solid #bca3be;
   border-radius: .4rem;
   background: #241a29e8;
   color: #fff8f5;
-  font-size: .8rem;
-  pointer-events: auto;
+}
+#guitar #sound-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 #guitar #sound svg { width: 1rem; height: 1rem; flex-shrink: 0; }
 #guitar #sound:hover { background: #3a2942; }
@@ -101,4 +107,8 @@ html[data-embedded] { overflow: hidden; }
 @media (max-width:690px) {
   [data-embedded] .player { width: calc(100% - 1.5rem); }
   [data-embedded] .player nav button { font-size: clamp(.62rem, 2.8vw, .78rem); padding-inline: .1rem; }
+}
+
+@media (max-width: 690px) {
+  [data-embedded] #guitar .caption { left: 1rem; right: 4.25rem; }
 }

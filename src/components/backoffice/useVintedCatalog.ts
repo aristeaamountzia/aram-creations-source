@@ -5,7 +5,7 @@ import { notifyOperationSuccess, notifyOperationError } from '../../lib/sound-no
 import { validateMediaFile, verifyStoredMedia } from '../../lib/media-validation';
 import { vintedSourceUrl } from '../../lib/vinted-refresh';
 import { parseVintedMoney, verifiedVintedSellerPrice, vintedSellerPricing } from '../../lib/vinted-pricing';
-import { findVintedImportDuplicate, vintedImportMetrics } from '../../lib/vinted-import';
+import { findVintedImportDuplicate, vintedImportAvailability, vintedImportMetrics } from '../../lib/vinted-import';
 import { resolveVintedApiBase, vintedImagePreviewUrl } from '../../lib/vinted-local-server';
 import { db } from '../../firebase';
 import { storage } from '../../firebase-storage';
@@ -58,7 +58,7 @@ export function useVintedCatalog(dependencies: VintedCatalogDependencies) {
         const description = String(row.description || '').trim();
         const imageUrls = uniqueVintedUrls([...(Array.isArray(row.photos) ? row.photos : []), ...(Array.isArray(row.images) ? row.images : []), ...splitVintedList(row.image_urls)])
             .filter(url => !/logo|avatar|icon|placeholder|blur|thumbnail|sprite/i.test(url));
-        const normalizedStatus = String(row.status || 'Διαθέσιμο').trim();
+        const importAvailability = vintedImportAvailability(row);
         const mediaList = imageUrls.map(imageUrl => ({
             url: imageUrl,
             type: 'image',
@@ -72,14 +72,15 @@ export function useVintedCatalog(dependencies: VintedCatalogDependencies) {
             description,
             category: String(row.category || 'Άλλα').trim(),
             collection: '',
-            status: String(row.status || 'Διαθέσιμο').trim(),
+            status: importAvailability.status,
+            availabilityKnown: importAvailability.availabilityKnown,
             creationDate: new Date().toISOString().split('T')[0],
             price: normalizeVintedPrice(row.price),
             vintedBasePrice: normalizeVintedPrice(row.vintedBasePrice ?? row.price),
             vintedPricing: row.vintedPricing || null,
             ...vintedImportMetrics(row),
             cost: 0,
-            stock: normalizedStatus === 'Πουλήθηκε' ? 0 : Number(row.stock ?? 1),
+            stock: importAvailability.stock,
             shopOrder: 0,
             weight: '',
             dimensions: '',

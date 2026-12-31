@@ -13,9 +13,15 @@ const toneClasses = {
   danger: 'bg-rose-50 text-rose-800 border-rose-200'
 };
 
+/**
+ * Informational status label (for example "Πουλήθηκε"). It is not a control,
+ * so it is styled as a quiet label rather than a pill button; available
+ * products should not carry a badge at all.
+ */
 export function StatusBadge({ children, tone = 'neutral', className = '' }: StatusBadgeProps) {
   return (
-    <span className={`status-badge inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider ${toneClasses[tone]} ${className}`}>
+    <span data-status-badge="" data-tone={tone}
+      className={`status-badge status-badge--${tone} inline-flex items-center rounded-md border px-2 py-1 text-[11px] font-semibold leading-none ${toneClasses[tone]} ${className}`}>
       {children}
     </span>
   );

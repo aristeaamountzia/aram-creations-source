@@ -1,7 +1,6 @@
 import { usePublicLanguage } from "../../lib/use-public-language";
 import React, { useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { shopProductDialogPath, type PublicLocale } from '../../lib/public-locale';
 
 interface DetailViewProps {
   title: string;
@@ -12,7 +11,6 @@ interface DetailViewProps {
   nextLabel?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
-  headerAction?: React.ReactNode;
   className?: string;
 }
 
@@ -25,7 +23,6 @@ export function DetailView({
   nextLabel,
   children,
   footer,
-  headerAction,
   className = ''
 }: DetailViewProps) {
   const { t } = usePublicLanguage();
@@ -116,7 +113,6 @@ export function DetailView({
           className="absolute top-3 right-3 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-stone-300 bg-white text-stone-600 shadow-sm transition hover:bg-stone-100 hover:text-stone-900">
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
-        {headerAction}
         <div ref={bodyRef} className="detail-view-body">{children}</div>
         {(onPrevious || onNext) && (
           <nav className="detail-view-navigation" aria-label={t('Περιήγηση στον κατάλογο', 'Browse the catalog')}>
@@ -138,14 +134,4 @@ export function DetailView({
       </div>
     </div>
   );
-}
-
-/** Shop-only language control stays inside the modal focus trap. */
-export function ProductLanguageLink({ locale, productId }: { locale: PublicLocale; productId: string }) {
-  const alternate = locale === 'el' ? 'en' : 'el';
-  return <a href={shopProductDialogPath(alternate, productId)} hrefLang={alternate} lang={alternate}
-    aria-label={locale === 'el' ? 'Προβολή προϊόντος στα αγγλικά' : 'View this product in Greek'}
-    className="absolute top-3 right-16 z-40 flex h-11 min-w-11 items-center justify-center rounded-full border border-stone-300 bg-white px-2 text-sm font-semibold text-stone-900 shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-    {alternate === 'en' ? 'EN' : 'ΕΛ'}
-  </a>;
 }

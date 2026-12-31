@@ -36,7 +36,7 @@ export function VintedImportDialog(props: VintedImportDialogProps) {
                         <h2 id="vinted-import-title" className="text-xl font-black text-stone-900">Vinted Import</h2>
                         <p className="text-xs md:text-sm font-bold text-stone-500 mt-1">Φέρε, έλεγξε και επεξεργάσου τα στοιχεία πριν τα αποθηκεύσεις στον κατάλογο.</p>
                     </div>
-                    <button type="button" aria-label="Κλείσιμο εισαγωγής Vinted" disabled={isVintedImportWorking} onClick={closeDialog} className="text-stone-500 hover:text-stone-900 bg-white p-1 rounded-lg border border-stone-200"><IconX /></button>
+                    <button type="button" aria-label="Κλείσιμο εισαγωγής Vinted" disabled={isVintedImportWorking} onClick={closeDialog} className="flex min-h-11 min-w-11 items-center justify-center text-stone-500 hover:text-stone-900 bg-white p-1 rounded-lg border border-stone-200"><IconX /></button>
                 </div>
 
                 <div className="p-5 overflow-y-auto space-y-5">
@@ -76,17 +76,9 @@ export function VintedImportDialog(props: VintedImportDialogProps) {
                                     type="button"
                                     onClick={() => { setVintedImportItems([]); setVintedImportStatus(''); setVintedImportError(''); }}
                                     disabled={isVintedImportWorking || !vintedImportItems.length}
-                                    className="px-4 py-2.5 bg-white border border-stone-200 text-stone-700 rounded-lg text-xs font-black hover:bg-stone-100 transition disabled:opacity-50"
+                                    className="col-span-2 px-4 py-2.5 bg-white border border-stone-200 text-stone-700 rounded-lg text-xs font-black hover:bg-stone-100 transition disabled:opacity-50"
                                 >
                                     Καθαρισμός preview
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleImportVintedItems}
-                                    disabled={isVintedImportWorking || !vintedImportItems.length}
-                                    className="px-4 py-2.5 bg-teal-700 text-white rounded-lg text-xs font-black hover:bg-teal-800 transition disabled:opacity-50"
-                                >
-                                    Import
                                 </button>
                             </div>
                         </div>
@@ -198,10 +190,11 @@ export function VintedImportDialog(props: VintedImportDialogProps) {
                                                         </label>
                                                         <label className="block">
                                                             <span className="block text-[11px] font-black uppercase tracking-wider text-stone-500 mb-1">Κατάσταση</span>
-                                                            <select value={item.status || 'Διαθέσιμο'} onChange={e => updateVintedPreviewItem(index, { status: e.target.value, stock: e.target.value === 'Πουλήθηκε' ? 0 : Math.max(1, Number(item.stock) || 1) })} className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-stone-50 outline-none focus:bg-white">
+                                                            <select value={item.status || 'Διαθέσιμο'} onChange={e => updateVintedPreviewItem(index, { status: e.target.value, availabilityKnown: true, stock: ['Πουλήθηκε', 'Μη διαθέσιμο'].includes(e.target.value) ? 0 : Math.max(1, Number(item.stock) || 1) })} className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-stone-50 outline-none focus:bg-white">
                                                                 {[...new Set([...BASE_STATUSES, item.status].filter(Boolean))].map(status => <option key={status} value={status}>{status}</option>)}
                                                             </select>
                                                         </label>
+                                                        {item.availabilityKnown === false && <p className="md:col-span-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">Η διαθεσιμότητα δεν επιβεβαιώθηκε από το Vinted. Το προϊόν μένει μη διαθέσιμο με απόθεμα 0· επιβεβαίωσε την αγγελία πριν επιλέξεις «Διαθέσιμο».</p>}
                                                         <label className="block md:col-span-2">
                                                             <span className="block text-[11px] font-black uppercase tracking-wider text-stone-500 mb-1">Περιγραφή</span>
                                                             <textarea value={item.description || ''} onChange={e => updateVintedPreviewItem(index, { description: e.target.value })} className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-stone-50 outline-none focus:bg-white min-h-24 resize-y" />

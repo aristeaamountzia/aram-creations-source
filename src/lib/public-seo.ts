@@ -5,6 +5,7 @@ import { isAvailableForSale, isOrderableForSale, isSoldItem } from './stock-edit
 import { isPublicCollectionSlug, PUBLIC_SHOP_LANDINGS, publicCollectionPath, publicPath, type PublicCollectionSlug, type PublicLocale } from './public-locale';
 import { wixImageFitUrl, wixImagePreview } from './wix-image-url';
 import { formatEuro, moneyFromCents, moneyToCents } from './money';
+import { compatibleVideoUrl } from './video-links';
 
 export const SITE_URL = 'https://aramcreationsofficial.netlify.app';
 
@@ -151,26 +152,34 @@ function localizedArtwork(item: PublicSeoItem, locale: PublicLocale) {
   };
 }
 
-function htmlPage({ locale, path, title, description, image, imageAlt, schema, body, alternateQuery = '', type = 'website' }: {
-  locale: PublicLocale; path: string; title: string; description: string; image: string; imageAlt: string; schema: unknown; body: string; alternateQuery?: string; type?: 'website' | 'product';
+export type ProductAppAssets = { script: string; styles: string[] };
+
+function htmlPage({ locale, path, title, description, image, imageAlt, schema, body, alternateQuery = '', type = 'website', appAssets }: {
+  locale: PublicLocale; path: string; title: string; description: string; image: string; imageAlt: string; schema: unknown; body: string; alternateQuery?: string; type?: 'website' | 'product'; appAssets?: ProductAppAssets;
 }) {
   const elPath = path.replace(/^\/en(?=\/)/, '');
   const enPath = `/en${elPath}`;
   const alternateLocale = locale === 'en' ? 'el' : 'en';
   const alternatePath = locale === 'en' ? elPath : enPath;
   const languageLabel = locale === 'en' ? 'Language' : 'Γλώσσα';
-  const alternateLabel = locale === 'en' ? 'Ελληνικά' : 'English';
+  const alternateLabel = locale === 'en' ? 'ΕΛ' : 'EN';
   const isPortfolio = elPath.startsWith('/portfolio/');
+  const home = publicPath(locale, isPortfolio ? 'portfolio' : undefined);
   const nav = `<header class="site-header"><div class="header-inner">
-    <a class="brand" href="${publicPath(locale)}" aria-label="Aram Creations"><img src="/logo.svg" alt="Aram Creations" width="100" height="43"></a>
+    <a class="brand" href="${publicPath(locale)}" aria-label="Aram Creations"><img src="/logo.svg" alt="" width="32" height="32"><span>aramcreations</span></a>
     <nav aria-label="${locale === 'en' ? 'Main navigation' : 'Κεντρική πλοήγηση'}">
       <a href="${publicPath(locale)}#shop-catalog"${isPortfolio ? '' : ' aria-current="true"'}>Shop</a>
       <a href="${publicPath(locale, 'portfolio')}#portfolio-catalog"${isPortfolio ? ' aria-current="true"' : ''}>Portfolio</a>
     </nav>
-    <nav class="locale-nav" aria-label="${languageLabel}"><a href="${escapeHtml(alternatePath + alternateQuery)}" hreflang="${alternateLocale}" lang="${alternateLocale}">${alternateLabel}</a></nav>
+    <nav class="locale-nav" aria-label="${languageLabel}"><a href="${escapeHtml(alternatePath + alternateQuery)}" hreflang="${alternateLocale}" lang="${alternateLocale}" aria-label="${locale === 'en' ? 'Ελληνικά' : 'English'}">${alternateLabel}</a><a href="${home}?favorites=1" aria-label="${locale === 'en' ? 'Favorites' : 'Αγαπημένα'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></a><a href="${home}?bag=1" aria-label="${locale === 'en' ? 'Shopping bag' : 'Τσάντα αγορών'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-1 13H5L4 8Zm4 0V6a4 4 0 0 1 8 0v2"/></svg></a></nav>
   </div></header>`;
   const imageUrl = image || `${SITE_URL}/logo.png`;
-  return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow,max-image-preview:large"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}"><link rel="canonical" href="${escapeHtml(SITE_URL + path)}"><link rel="alternate" hreflang="el" href="${escapeHtml(SITE_URL + elPath)}"><link rel="alternate" hreflang="en" href="${escapeHtml(SITE_URL + enPath)}"><link rel="alternate" hreflang="x-default" href="${escapeHtml(SITE_URL + elPath)}"><meta property="og:type" content="${type}"><meta property="og:locale" content="${locale === 'en' ? 'en_GB' : 'el_GR'}"><meta property="og:site_name" content="Aram Creations"><meta property="og:url" content="${escapeHtml(SITE_URL + path)}"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:image" content="${escapeHtml(imageUrl)}"><meta property="og:image:alt" content="${escapeHtml(imageAlt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(title)}"><meta name="twitter:description" content="${escapeHtml(description)}"><meta name="twitter:image" content="${escapeHtml(imageUrl)}"><meta name="twitter:image:alt" content="${escapeHtml(imageAlt)}"><script type="application/ld+json">${jsonForScript(schema)}</script><link rel="stylesheet" href="/assets/public-detail.css"><script defer src="/assets/public-detail-media.js"></script></head><body>${nav}<main class="wrap">${body}</main><footer class="wrap public-policy-links"><a href="${publicPath(locale)}#returns">${locale === 'en' ? 'Shipping and returns' : 'Αποστολές και επιστροφές'}</a><a href="${publicPath(locale)}#withdrawal">${locale === 'en' ? 'Withdraw from contract here' : 'Υπαναχώρηση από τη σύμβαση εδώ'}</a><a href="${publicPath(locale)}#privacy">${locale === 'en' ? 'Privacy policy' : 'Πολιτική απορρήτου'}</a></footer></body></html>`;
+  const validAsset = (value: string) => /^\/assets\/[A-Za-z0-9._-]+\.(?:js|css)$/.test(value);
+  const app = appAssets && validAsset(appAssets.script) && appAssets.styles.length && appAssets.styles.every(validAsset) ? appAssets : undefined;
+  const appHead = app ? `${app.styles.map(href => `<link rel="stylesheet" href="${escapeHtml(href)}">`).join('')}<script type="module" src="${escapeHtml(app.script)}"></script>` : '';
+  const rootStart = app ? '<div id="root" data-seo-product-shell>' : '';
+  const rootEnd = app ? '</div>' : '';
+  return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow,max-image-preview:large"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}"><link rel="canonical" href="${escapeHtml(SITE_URL + path)}"><link rel="alternate" hreflang="el" href="${escapeHtml(SITE_URL + elPath)}"><link rel="alternate" hreflang="en" href="${escapeHtml(SITE_URL + enPath)}"><link rel="alternate" hreflang="x-default" href="${escapeHtml(SITE_URL + elPath)}"><meta property="og:type" content="${type}"><meta property="og:locale" content="${locale === 'en' ? 'en_GB' : 'el_GR'}"><meta property="og:site_name" content="Aram Creations"><meta property="og:url" content="${escapeHtml(SITE_URL + path)}"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:image" content="${escapeHtml(imageUrl)}"><meta property="og:image:alt" content="${escapeHtml(imageAlt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(title)}"><meta name="twitter:description" content="${escapeHtml(description)}"><meta name="twitter:image" content="${escapeHtml(imageUrl)}"><meta name="twitter:image:alt" content="${escapeHtml(imageAlt)}"><script id="aram-schema-jsonld" type="application/ld+json">${jsonForScript(schema)}</script><link id="public-detail-style" rel="stylesheet" href="/assets/public-detail.css"><script defer src="/assets/public-detail-media.js"></script>${appHead}</head><body>${rootStart}${nav}<main class="wrap">${body}</main><footer class="wrap public-policy-links"><a href="${publicPath(locale)}#returns">${locale === 'en' ? 'Shipping and returns' : 'Αποστολές και επιστροφές'}</a><a href="${publicPath(locale)}#withdrawal">${locale === 'en' ? 'Withdraw from contract here' : 'Υπαναχώρηση από τη σύμβαση εδώ'}</a><a href="${publicPath(locale)}#privacy">${locale === 'en' ? 'Privacy policy' : 'Πολιτική απορρήτου'}</a></footer>${rootEnd}</body></html>`;
 }
 
 function noPhoto(locale: PublicLocale, hidden = false) {
@@ -187,7 +196,7 @@ function purchaseStatus(item: PublicSeoItem, locale: PublicLocale) {
   return locale === 'en' ? 'Unavailable' : 'Μη διαθέσιμο';
 }
 
-export function renderPublicProduct(item: PublicSeoItem, locale: PublicLocale, fromCollection?: string | null) {
+export function renderPublicProduct(item: PublicSeoItem, locale: PublicLocale, fromCollection?: string | null, appAssets?: ProductAppAssets) {
   const path = publicProductPath(locale, item.id);
   const { name, description } = localizedProduct(item, locale);
   const images = mediaUrls(item, true);
@@ -196,7 +205,7 @@ export function renderPublicProduct(item: PublicSeoItem, locale: PublicLocale, f
     .filter(entry => entry?.type === 'video' && entry.showInShop !== false)
     .map(entry => safeHttpUrl(entry.url)).filter(Boolean);
   const videoLabel = locale === 'en' ? 'Product video' : 'Βίντεο προϊόντος';
-  const videoMarkup = (url: string) => `<video controls playsinline preload="none" aria-label="${videoLabel}"><source src="${escapeHtml(url)}">${videoLabel}</video>`;
+  const videoMarkup = (url: string) => `<video controls playsinline preload="none" aria-label="${videoLabel}"><source src="${escapeHtml(compatibleVideoUrl(url))}">${videoLabel}</video>`;
   const rawPrice = item.price;
   const priceCents = rawPrice === null || rawPrice === undefined || (typeof rawPrice === 'string' && !rawPrice.trim())
     ? Number.NaN
@@ -236,7 +245,7 @@ export function renderPublicProduct(item: PublicSeoItem, locale: PublicLocale, f
     ${description ? `<p class="product-description">${escapeHtml(description)}</p>` : ''}
   </article>
   ${images.length > 1 || videos.length > (image ? 0 : 1) ? `<div class="gallery">${images.slice(1).map(url => publicPhoto(`<img src="${escapeHtml(url)}" alt="${escapeHtml(name)}" loading="lazy" decoding="async">`, locale)).join('')}${videos.slice(image ? 0 : 1).map(videoMarkup).join('')}</div>` : ''}`;
-  return htmlPage({ locale, path, title: `${name} | Aram Creations`, description: description || name, image, imageAlt: name, schema, body, alternateQuery: collection ? `?from=${collection.slug}` : '', type: 'product' });
+  return htmlPage({ locale, path, title: `${name} | Aram Creations`, description: description || name, image, imageAlt: name, schema, body, alternateQuery: collection ? `?from=${collection.slug}` : '', type: 'product', appAssets });
 }
 
 const collectionCopy: Record<string, { titleEl: string; titleEn: string; descriptionEl: string; descriptionEn: string }> = {

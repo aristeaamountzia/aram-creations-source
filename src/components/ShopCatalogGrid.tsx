@@ -45,12 +45,12 @@ export function ShopCatalogGrid<Item>({ items, density, showAll, loadMoreLabel, 
 
   return (
     <>
-      <div ref={grid} tabIndex={-1} className="studio-product-grid grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4" data-density={density}>
+      <div ref={grid} tabIndex={-1} className="studio-product-grid shop-catalog-grid catalog-grid grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-4" data-density={density} data-batch-size={CARDS_PER_BATCH}>
         {(showAll ? items : items.slice(0, limit)).map(children)}
       </div>
       {hasMore && (
-        <div className="flex justify-center py-6">
-          <button ref={more} type="button" className="studio-primary" onClick={loadNextBatch}>{loadMoreLabel} ({Math.min(limit, items.length)}/{items.length})</button>
+        <div className="catalog-grid-load-more flex justify-center py-6">
+          <button ref={more} type="button" className="studio-primary catalog-grid-load-more-button min-h-11" onClick={loadNextBatch}>{loadMoreLabel}</button>
         </div>
       )}
     </>

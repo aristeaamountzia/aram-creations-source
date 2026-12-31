@@ -26,7 +26,7 @@ export function MediaStudioDialog(props: MediaStudioDialogProps) {
 
     return (
         <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="shop-image-editor-title" tabIndex={-1}
-            className="fixed inset-0 bg-stone-950/75 backdrop-blur-sm flex items-center justify-center p-2 md:p-4 z-[80]">
+            className="media-studio-dialog fixed inset-0 bg-stone-950/75 backdrop-blur-sm flex items-center justify-center p-2 md:p-4 z-[80]">
             <div className="bg-white rounded-2xl w-full max-w-5xl shadow-2xl overflow-hidden max-h-[calc(100dvh-1rem)] sm:max-h-[94dvh] flex flex-col">
                 <div className="p-4 border-b border-stone-100 flex items-center justify-between gap-3">
                     <div>
@@ -37,7 +37,7 @@ export function MediaStudioDialog(props: MediaStudioDialogProps) {
                     </button>
                 </div>
 
-                <div className="min-h-0 flex-1 p-3 md:p-5 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(240px,300px)] gap-4 overflow-y-auto">
+                <div className="min-h-0 flex-1 p-3 md:p-5 grid auto-rows-max grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(240px,300px)] gap-4 overflow-y-auto">
                     <div className="min-h-40 self-start bg-stone-100 rounded-xl border border-stone-200 overflow-hidden flex items-center justify-center p-3">
                         <div
                             className="relative w-full bg-white overflow-hidden rounded-xl border-2 border-stone-900/80 shadow-sm cursor-grab active:cursor-grabbing select-none touch-none"

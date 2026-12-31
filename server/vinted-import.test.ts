@@ -1,11 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findVintedImportDuplicate, vintedImportIdentityKeys, vintedImportMetrics } from '../src/lib/vinted-import';
+import { findVintedImportDuplicate, vintedImportAvailability, vintedImportIdentityKeys, vintedImportMetrics } from '../src/lib/vinted-import';
 
 test('import keeps listing counts and distinguishes zero from unavailable', () => {
   assert.deepEqual(vintedImportMetrics({ vintedFavorites: 47, vintedViews: 201 }), { vintedFavorites: 47, vintedViews: 201 });
   assert.deepEqual(vintedImportMetrics({ vintedFavorites: 0, vintedViews: null }), { vintedFavorites: 0, vintedViews: null });
   assert.deepEqual(vintedImportMetrics({ favoritesCount: 9, viewCount: 0 }), { vintedFavorites: 9, vintedViews: 0 });
+});
+
+test('import keeps unverified Vinted availability unavailable until the seller confirms it', () => {
+  assert.deepEqual(vintedImportAvailability({ status: 'Διαθέσιμο', availabilityKnown: false, stock: 1 }), {
+    availabilityKnown: false,
+    status: 'Μη διαθέσιμο',
+    stock: 0,
+  });
+  assert.deepEqual(vintedImportAvailability({ status: 'Πουλήθηκε', availabilityKnown: true, stock: 1 }), {
+    availabilityKnown: true,
+    status: 'Πουλήθηκε',
+    stock: 0,
+  });
+  assert.deepEqual(vintedImportAvailability({ status: 'Διαθέσιμο', availabilityKnown: true, stock: 2 }), {
+    availabilityKnown: true,
+    status: 'Διαθέσιμο',
+    stock: 2,
+  });
 });
 
 test('matches the same Vinted listing across slugs, query strings and legacy link fields', () => {

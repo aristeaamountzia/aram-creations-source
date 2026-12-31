@@ -8,6 +8,7 @@ import {
   renderPublicArtwork,
   renderPublicCollection,
   renderPublicProduct,
+  type ProductAppAssets,
   type PublicSeoItem,
 } from '../../src/lib/public-seo';
 import { isPublicCollectionSlug } from '../../src/lib/public-locale';
@@ -37,6 +38,8 @@ export const config = {
 };
 
 const errorHeaders = { ...headers, 'Cache-Control': 'no-store', 'Netlify-CDN-Cache-Control': 'no-store' };
+declare const __ARAM_PRODUCT_APP_ASSETS__: ProductAppAssets | undefined;
+const builtProductAssets = typeof __ARAM_PRODUCT_APP_ASSETS__ === 'undefined' ? undefined : __ARAM_PRODUCT_APP_ASSETS__;
 
 function html(body: string, status = 200) {
   return new Response(body, { status, headers: {
@@ -73,7 +76,7 @@ async function readPublicItem(db: PublicContentDatabase, resource: string, id: s
   return projectPublicPortfolio(remote, id)[0] || null;
 }
 
-export function createPublicContentHandler(connect: () => { db: PublicContentDatabase } = adminDatabase) {
+export function createPublicContentHandler(connect: () => { db: PublicContentDatabase } = adminDatabase, productAssets = builtProductAssets) {
   // Per-instance cache: warm function instances and the CDN share one
   // collection read per TTL window instead of one per visitor. Concurrent
   // requests coalesce on the same promise; failures are never cached.
@@ -117,7 +120,7 @@ export function createPublicContentHandler(connect: () => { db: PublicContentDat
       if (resource === 'product' || resource === 'artwork') {
         const item = await readPublicItem(connect().db, resource, id);
         if (!item || item.isDeleted || item.deletedAt) return missingPage(locale);
-        return html(resource === 'product' ? renderPublicProduct(item, locale, url.searchParams.get('from')) : renderPublicArtwork(item, locale));
+        return html(resource === 'product' ? renderPublicProduct(item, locale, url.searchParams.get('from'), productAssets) : renderPublicArtwork(item, locale));
       }
       if (resource === 'collection' && isPublicCollectionSlug(id)) {
         const items = (await catalog()).filter(item => !item.isDeleted && !item.deletedAt && matchesPublicSeoLanding(item, id));

@@ -21,7 +21,7 @@ export async function sendOrderEmail(id: string, payload: any, send = fetch) {
   const customer = payload.customer || {};
   const items = Array.isArray(payload.items) ? payload.items : [];
   const itemsText = items.map((it: any) => `• ${it.name || 'Χειροποίητο κόσμημα'} (x${it.quantity || 1}) — €${Number(it.price || 0).toFixed(2)}${it.customInscription ? ` [Χάραξη: ${it.customInscription}]` : ''}`).join('\n');
-  const shippingLabel = payload.shippingMethod === 'boxnow' ? 'BoxNow Locker 24/7' : payload.shippingMethod === 'courier' ? 'Courier (ACS / Speedex)' : payload.shippingMethod === 'acs-locker' ? 'ACS Smartpoint Locker' : (payload.shippingMethod || 'Standard');
+  const shippingLabel = payload.shippingMethod === 'boxnow' ? 'BOX NOW Locker 24/7' : payload.shippingMethod === 'courier' ? 'Courier (ACS / Speedex)' : payload.shippingMethod === 'acs-locker' ? 'ACS Smart Locker' : (payload.shippingMethod || 'Standard');
   const paymentLabel = payload.paymentMethod === 'stripe' ? 'Stripe (Κάρτα / Apple Pay / Google Pay / Revolut)' : payload.paymentMethod === 'iris' ? 'IRIS Payments' : payload.paymentMethod === 'bank' ? 'Τραπεζική Κατάθεση' : (payload.paymentMethod || '-');
 
   const textLines = [
@@ -88,7 +88,7 @@ export async function sendCustomerConfirmation(id: string, order: any, send = fe
   const title = en ? 'Order confirmation' : 'Επιβεβαίωση παραγγελίας';
   const paid = order.paymentMethod === 'stripe';
   const payment = paid ? 'Stripe' : order.paymentMethod === 'iris' ? 'IRIS' : en ? 'Bank transfer' : 'Τραπεζική κατάθεση';
-  const shipping = order.shippingMethod === 'boxnow' ? 'BOX NOW' : order.shippingMethod === 'acs-locker' ? 'ACS Smartpoint Locker' : 'Courier';
+  const shipping = order.shippingMethod === 'boxnow' ? 'BOX NOW' : order.shippingMethod === 'acs-locker' ? 'ACS Smart Locker' : 'Courier';
   const lines = [
     en ? 'Thank you for your order from Aram Creations.' : 'Ευχαριστούμε για την παραγγελία σου στο Aram Creations.',
     en ? `Order number: ${order.number}` : `Αριθμός παραγγελίας: ${order.number}`,

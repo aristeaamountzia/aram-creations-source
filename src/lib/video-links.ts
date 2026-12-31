@@ -1,5 +1,17 @@
 import { ArtItem, ArtMediaItem } from '../types';
 
+/** A compatible copy of one existing HEVC product video; the stored source stays untouched. */
+export function compatibleVideoUrl(raw: string) {
+  try {
+    const url = new URL(raw);
+    const sourcePath = '/v0/b/aramcreations-e1529.firebasestorage.app/o/jewelry/1782992553303_zx7i3j_2026-05-24-223758758.mp4';
+    if (url.protocol === 'https:' && url.hostname === 'firebasestorage.googleapis.com' && decodeURIComponent(url.pathname) === sourcePath) {
+      return '/assets/compatible/geranium-process-h264.mp4';
+    }
+  } catch { /* Leave unrecognised and relative URLs unchanged. */ }
+  return raw;
+}
+
 export function videoLink(raw: string) {
   let url: URL;
   try { url = new URL(raw.trim()); } catch { return null; }

@@ -92,7 +92,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
       aria-modal="true"
       tabIndex={-1}
       aria-label="Επεξεργασία Εικόνας"
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 backdrop-blur-sm p-2 sm:p-4"
+      className="portfolio-image-editor-dialog fixed inset-0 z-[80] flex items-center justify-center bg-black/75 backdrop-blur-sm p-2 sm:p-4"
     >
       <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[calc(100dvh-1rem)] sm:max-h-[92dvh] flex flex-col overflow-hidden border border-stone-200">
         {/* Header */}
@@ -120,9 +120,9 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
         )}
 
         {/* Content Body: Preview + Controls */}
-        <div className="min-h-0 flex-1 overflow-y-auto grid content-start grid-cols-1 md:grid-cols-[1.4fr_1fr] gap-4 p-3 sm:p-5">
+        <div className="min-h-0 flex-1 overflow-y-auto grid auto-rows-max content-start grid-cols-1 md:grid-cols-[1.4fr_1fr] gap-4 p-3 sm:p-5">
           {/* Visual Preview Box */}
-          <div className="flex flex-col items-center justify-center bg-stone-900 rounded-xl p-3 pb-9 md:pb-10 overflow-hidden min-h-40 md:min-h-72 relative shadow-inner">
+          <div className="flex self-start flex-col items-center justify-center bg-stone-900 rounded-xl p-3 pb-9 md:pb-10 overflow-hidden min-h-40 relative shadow-inner">
             <div
               className="relative shrink-0 overflow-hidden bg-white"
               style={{ aspectRatio: ratio, width: `min(100%, calc(min(38dvh, 420px) * ${ratio}))` }}
@@ -167,7 +167,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
               <label className="block text-xs font-black uppercase tracking-wider text-stone-500 mb-2">
                 Αναλογία Διαστάσεων (Crop)
               </label>
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-1.5">
                 {(
                   [
                     ['free', 'Ελεύθερο'],

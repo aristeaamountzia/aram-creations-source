@@ -19,7 +19,7 @@ export function normalizeOrder(raw: any) {
   if (typeof raw.expectedTotal !== 'number' || !Number.isFinite(raw.expectedTotal) || raw.expectedTotal <= 0) throw new OrderError('Μη έγκυρο σύνολο παραγγελίας.');
   const expectedTotalCents = moneyToCents(raw.expectedTotal);
   if (!Number.isSafeInteger(expectedTotalCents) || expectedTotalCents <= 0) throw new OrderError('Μη έγκυρο σύνολο παραγγελίας.');
-  if (!Object.hasOwn(shipping, raw.shippingMethod) || !['iris', 'bank', 'stripe'].includes(raw.paymentMethod)) throw new OrderError('Επίλεξε BoxNow ή courier και πληρωμή με κάρτα (Stripe), IRIS ή κατάθεση.');
+  if (!['boxnow', 'acs-locker'].includes(raw.shippingMethod) || !['iris', 'bank', 'stripe'].includes(raw.paymentMethod)) throw new OrderError('Επίλεξε θυρίδα BOX NOW ή ACS Smart Locker και πληρωμή με κάρτα (Stripe), IRIS ή κατάθεση.');
   if (!Array.isArray(raw.items) || raw.items.length < 1 || raw.items.length > 20) throw new OrderError('Επίλεξε από 1 έως 20 διαφορετικά προϊόντα.');
   const ids = new Set<string>();
   const items = raw.items.map((item: any) => {

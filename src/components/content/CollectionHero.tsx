@@ -1,8 +1,8 @@
 import { usePublicLanguage } from "../../lib/use-public-language";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Play, X } from 'lucide-react';
-import { useReducedMotion } from 'motion/react';
 import { galleryHeroCss, type HeroAppearance } from '../../lib/hero-appearance';
+import { shouldRequestHeroScene } from '../../lib/hero-scene';
 
 interface CollectionHeroProps {
   collection: 'shop' | 'portfolio';
@@ -16,13 +16,17 @@ interface CollectionHeroProps {
 
 export function CollectionHero({ collection, title, description, posterUrl, appearance, preview = false, children }: CollectionHeroProps) {
   const { locale, t } = usePublicLanguage();
-  const reducedMotion = useReducedMotion();
   const titleId = useId();
   const sceneId = useId();
   const phoneQuery = '(max-width: 639px)';
   const [isPhone, setIsPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia(phoneQuery).matches);
   const [userChoice, setUserChoice] = useState<boolean | null>(null);
-  const sceneRequested = userChoice ?? (!reducedMotion && !preview);
+  const [previewVisible, setPreviewVisible] = useState(!preview);
+  const heroRef = useRef<HTMLElement>(null);
+  // The 3D scene is the default hero. Each scene honors reduced-motion by
+  // rendering its opening frame without autoplay; keep the selectable still
+  // image as the fallback when the scene cannot load.
+  const sceneRequested = shouldRequestHeroScene(userChoice, preview, previewVisible);
   const observer = useRef<MutationObserver | null>(null);
   const [scene, setScene] = useState('');
   const [ready, setReady] = useState(false);
@@ -30,6 +34,7 @@ export function CollectionHero({ collection, title, description, posterUrl, appe
   const isShop = collection === 'shop';
   const base = isShop ? '/aram-hero-scenes/' : '/aram-hero-scenes/portfolio/';
   const target = isShop ? 'shop-catalog' : 'portfolio-catalog';
+  const collectionsTarget = isShop ? 'shop-collections' : 'portfolio-collections';
   const scenePoster = isShop ? `${base}poster.webp` : `${base}media/front.webp`;
   // The still shown while the scene loads must be the scene's own poster.
   // A catalog photo here reads as a broken hero on first load.
@@ -37,7 +42,23 @@ export function CollectionHero({ collection, title, description, posterUrl, appe
   const chosenPoster = posterUrl?.trim();
   const stillPoster = chosenPoster && chosenPoster !== unavailablePoster ? chosenPoster : scenePoster;
   const poster = ready || !sceneRequested ? stillPoster : scenePoster;
-  const showScene = sceneRequested;
+  const showScene = sceneRequested && (!preview || previewVisible);
+  // The Portfolio hero stays clean: no contact/action children are rendered
+  // over or beside the guitar scene.
+  const heroActions = isShop ? children : undefined;
+
+  useEffect(() => {
+    if (!preview) return;
+    const element = heroRef.current;
+    if (!element) return;
+    if (!('IntersectionObserver' in window)) {
+      setPreviewVisible(true);
+      return;
+    }
+    const visibility = new IntersectionObserver(entries => setPreviewVisible(entries.some(entry => entry.isIntersecting)));
+    visibility.observe(element);
+    return () => visibility.disconnect();
+  }, [preview]);
 
   useEffect(() => {
     const query = window.matchMedia(phoneQuery);
@@ -87,27 +108,24 @@ export function CollectionHero({ collection, title, description, posterUrl, appe
   }, [showScene, ready, base, locale]);
 
   return (
-    <section className="public-scene" data-collection={collection} data-preview={preview} data-expanded={isPhone && sceneRequested}
+    <section ref={heroRef} className="public-scene" data-collection={collection} data-preview={preview} data-expanded={isPhone && sceneRequested}
       aria-labelledby={titleId} style={galleryHeroCss(appearance) as CSSProperties}>
       <div className="public-scene-intro">
         <div>
           <h1 id={titleId} lang={locale === 'en' && /\p{Script=Greek}/u.test(title) ? 'el' : undefined}>{title}</h1>
           {description && <p>{description}</p>}
         </div>
-        <div className="public-scene-actions">
-          {preview ? <span className="studio-primary">{isShop ? t('Δες τη συλλογή', 'Explore the collection') : t('Δες τα έργα', 'View the work')}</span> : <a className="studio-primary" href={`#${target}`} onClick={event => {
-            const catalog = document.getElementById(target);
-            if (!catalog) return;
-            event.preventDefault();
-            catalog.focus({ preventScroll: true });
-            catalog.scrollIntoView({ block: 'start' });
-          }}>{isShop ? t('Δες τη συλλογή', 'Explore the collection') : t('Δες τα έργα', 'View the work')}</a>}
-          {children}
-          <p className="public-scene-note">{isShop
-            ? t('Αποστολή σε όλη την Ελλάδα · Κάθε κομμάτι μοναδικό', 'Shipping across Greece · Every piece unique')
-            : t('Επιλεγμένα έργα και πειράματα', 'Selected works and experiments')}</p>
-        </div>
-        {!preview && <a className="public-scene-scroll-cue" href={`#${target}`} aria-label={t('Κύλιση προς τα κάτω', 'Scroll down')}>
+        {heroActions && <div className="public-scene-actions">
+          {heroActions}
+        </div>}
+        {!preview && <a className="public-scene-scroll-cue" href={`#${target}`} aria-label={t('Κύλιση προς τα κάτω', 'Scroll down')}
+          onClick={event => {
+            const destination = document.getElementById(collectionsTarget);
+            if (destination) {
+              event.preventDefault();
+              destination.scrollIntoView({ block: 'start' });
+            }
+          }}>
           <span>{t('Δες παρακάτω', 'Scroll')}</span>
           <span aria-hidden="true" className="public-scene-scroll-arrow">↓</span>
         </a>}
@@ -141,6 +159,17 @@ export function CollectionHero({ collection, title, description, posterUrl, appe
             sync();
           }}
         />}
+      </div>
+      <div className="public-scene-brand" data-scene-brand={collection}>
+        <img src={isShop ? '/logo.png' : '/logo-portfolio.png'} alt=""
+          className="public-scene-brand-logo" width="30" height="40"
+          decoding="async" referrerPolicy="no-referrer"
+          onError={event => {
+            const img = event.currentTarget;
+            const fallback = isShop ? '/logo.svg' : '/logo-portfolio.svg';
+            if (!img.src.endsWith(fallback)) img.src = fallback;
+          }} />
+        <span className="public-scene-brand-name">aramcreations</span>
       </div>
     </section>
   );

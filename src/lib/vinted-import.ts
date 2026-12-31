@@ -15,6 +15,18 @@ export function vintedImportMetrics(row: VintedImportLike) {
   };
 }
 
+/** Do not make an imported listing orderable when Vinted did not expose its status. */
+export function vintedImportAvailability(row: VintedImportLike) {
+  const availabilityKnown = row.availabilityKnown !== false;
+  const reportedStatus = String(row.status || '').trim();
+  const status = availabilityKnown ? reportedStatus || 'Διαθέσιμο' : 'Μη διαθέσιμο';
+  const reportedStock = Number(row.stock ?? 1);
+  const stock = status === 'Πουλήθηκε' || status === 'Μη διαθέσιμο'
+    ? 0
+    : Number.isSafeInteger(reportedStock) && reportedStock >= 0 ? reportedStock : 1;
+  return { availabilityKnown, status, stock };
+}
+
 export interface VintedDuplicateMatch {
   item: VintedImportLike;
   key: string;

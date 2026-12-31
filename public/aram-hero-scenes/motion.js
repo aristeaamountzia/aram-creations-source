@@ -123,7 +123,8 @@
     root.dataset.sceneError='webgl';
   }
   try{
-    const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true,preserveDrawingBuffer:false,failIfMajorPerformanceCaveat:true});
+    const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true,preserveDrawingBuffer:false,failIfMajorPerformanceCaveat:true})
+      || canvas.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:false});
     if(!gl){no3D();return;}
     let unloading=false;
     window.addEventListener('pagehide',event=>{

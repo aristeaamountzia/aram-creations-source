@@ -42,7 +42,14 @@ test('search landing pages include readable content and distinct portfolio metad
   plugin.generateBundle.call({ emitFile: (asset: any) => emitted.push(asset) }, {}, {
     'index.html': { type: 'asset', source: html },
   });
-  assert.deepEqual(emitted.map(asset => asset.fileName).sort(), ['en/index.html', 'en/portfolio/index.html', 'portfolio/index.html']);
+  const expectedFiles = process.env.CONTEXT === 'deploy-preview'
+    ? ['_headers', 'en/index.html', 'en/portfolio/index.html', 'portfolio/index.html']
+    : ['en/index.html', 'en/portfolio/index.html', 'portfolio/index.html'];
+  assert.deepEqual(emitted.map(asset => asset.fileName).sort(), expectedFiles);
+  if (process.env.CONTEXT === 'deploy-preview') {
+    const headersAsset = emitted.find(asset => asset.fileName === '_headers');
+    assert.match(String(headersAsset.source), /Content-Security-Policy-Report-Only:/);
+  }
   const portfolio = emitted.find(asset => asset.fileName === 'portfolio/index.html').source;
   const englishShop = emitted.find(asset => asset.fileName === 'en/index.html').source;
   const englishPortfolio = emitted.find(asset => asset.fileName === 'en/portfolio/index.html').source;
@@ -162,11 +169,11 @@ test('SEO detail pages preserve seed content, honor portfolio tombstones, and es
   assert.deepEqual(artwork, [{ id: 'work', title: 'Seed', titleEn: 'English title' }]);
   const productPage = renderPublicProduct({ id: 'p1', name: '<Necklace>', description: 'A & B', price: 18 }, 'en');
   assert.match(productPage, /<html lang="en">/);
-  assert.match(productPage, /<nav class="locale-nav" aria-label="Language"><a href="\/product\/p1" hreflang="el" lang="el">Ελληνικά<\/a><\/nav>/);
+  assert.match(productPage, /<a href="\/product\/p1" hreflang="el" lang="el" aria-label="Ελληνικά">ΕΛ<\/a>/);
   assert.match(productPage, /&lt;Necklace&gt;/);
   assert.match(productPage, /"@type":"Product"/);
   const greekProductPage = renderPublicProduct({ id: 'p1', name: 'Κολιέ', price: 18 }, 'el');
-  assert.match(greekProductPage, /<nav class="locale-nav" aria-label="Γλώσσα"><a href="\/en\/product\/p1" hreflang="en" lang="en">English<\/a><\/nav>/);
+  assert.match(greekProductPage, /<a href="\/en\/product\/p1" hreflang="en" lang="en" aria-label="English">EN<\/a>/);
   const artworkPage = renderPublicArtwork({ id: 'work', title: 'Blue', titleEn: 'Blue work' }, 'en');
   assert.match(artworkPage, /"@type":"CreativeWork"/);
   assert.match(artworkPage, /canonical" href="https:\/\/aramcreationsofficial\.netlify\.app\/en\/portfolio\/work"/);

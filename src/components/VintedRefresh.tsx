@@ -1,9 +1,10 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { applyVintedRefresh } from '../lib/vinted-storage';
 import { db } from '../firebase';
 import { vintedRefreshPatch, chooseRefreshPatch, RefreshChoice, vintedRetryDelayMs, VINTED_REFRESH_DELAY_MS, VINTED_REFRESH_MAX_RETRIES } from '../lib/vinted-refresh';
 import { moneyFromCents, moneyToCents } from '../lib/money';
+import { useDialogKeyboard } from '../lib/use-dialog-keyboard';
 
 type Row = {
   choices?: RefreshChoice;
@@ -55,17 +56,9 @@ export function VintedRefresh({
     const abort = useRef<AbortController | null>(null);
   const candidates = items.filter(item => sourceUrl(item));
 
-  // Close on Escape key
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !busy && !applying) {
-        setOpen(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, busy, applying]);
+  const dialog = useDialogKeyboard(open, () => {
+    if (!busy && !applying) setOpen(false);
+  });
   async function inspect(retryFailed = false) {
     const selected = (retryFailed ? rows.filter(row => row.errorStage === 'check').map(row => row.item) : candidates).slice(0, 50).map(item => structuredClone(item));
     if (!selected.length) return;
@@ -246,9 +239,11 @@ export function VintedRefresh({
 
       {open && (
         <div
-          className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto cursor-pointer"
+          ref={dialog}
+          className="vinted-refresh-dialog fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto cursor-pointer"
           role="dialog"
           aria-modal="true"
+          tabIndex={-1}
           aria-labelledby="vinted-refresh-heading"
           onClick={e => {
             if (e.target === e.currentTarget && !busy && !applying) setOpen(false);
@@ -299,6 +294,7 @@ export function VintedRefresh({
                 type="button"
                 disabled={busy || applying}
                 onClick={() => setOpen(false)}
+                aria-label="Κλείσιμο ανανέωσης Vinted"
                 className="p-1.5 text-stone-400 hover:text-stone-800 bg-white border border-stone-200 rounded-lg hover:bg-stone-100 transition disabled:opacity-40"
                 title="Κλείσιμο (Escape)"
               ><X className="w-4 h-4" /></button>
@@ -310,6 +306,7 @@ export function VintedRefresh({
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
+                    aria-pressed={activeTab === 'changes'}
                     onClick={() => setActiveTab('changes')}
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
                       activeTab === 'changes' ? 'bg-emerald-700 text-white shadow-sm' : 'bg-white text-stone-700 border border-stone-200 hover:bg-stone-50'
@@ -323,6 +320,7 @@ export function VintedRefresh({
 
                   <button
                     type="button"
+                    aria-pressed={activeTab === 'all'}
                     onClick={() => setActiveTab('all')}
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
                       activeTab === 'all' ? 'bg-stone-900 text-white shadow-sm' : 'bg-white text-stone-700 border border-stone-200 hover:bg-stone-50'
@@ -336,6 +334,7 @@ export function VintedRefresh({
 
                   <button
                     type="button"
+                    aria-pressed={activeTab === 'unchanged'}
                     onClick={() => setActiveTab('unchanged')}
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
                       activeTab === 'unchanged' ? 'bg-stone-700 text-white shadow-sm' : 'bg-white text-stone-700 border border-stone-200 hover:bg-stone-50'
@@ -350,6 +349,7 @@ export function VintedRefresh({
                   {withErrors.length > 0 && (
                     <button
                       type="button"
+                      aria-pressed={activeTab === 'errors'}
                       onClick={() => setActiveTab('errors')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
                         activeTab === 'errors' ? 'bg-rose-700 text-white shadow-sm' : 'bg-white text-rose-700 border border-rose-200 hover:bg-rose-50'
@@ -690,7 +690,7 @@ export function VintedRefresh({
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
                 {!busy && rows.some(row => row.errorStage === 'check') && (
                   <button type="button" disabled={applying} onClick={() => inspect(true)} className="px-4 py-2.5 border border-rose-300 bg-white hover:bg-rose-50 rounded-xl text-xs font-bold text-rose-800 disabled:opacity-40">
                     Επανάληψη μόνο αποτυχημένων ({rows.filter(row => row.errorStage === 'check').length})

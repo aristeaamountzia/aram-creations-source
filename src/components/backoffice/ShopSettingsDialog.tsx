@@ -6,6 +6,7 @@ import { VintedReviewsSettings } from './VintedReviewsSettings';
 import { PortfolioDesignSettings } from '../PortfolioDesignSettings';
 import { DesignStudioSettings } from '../DesignStudioSettings';
 import { CollectionHero } from '../content/CollectionHero';
+import { usePublicLanguage } from '../../lib/use-public-language';
 import { Check, X } from 'lucide-react';
 import type { ShopSettingsController } from './useShopSettings';
 import type { ProductAi } from './useProductAi';
@@ -40,6 +41,7 @@ type ShopSettingsDialogProps = Pick<
     Pick<BackOfficeSharedState, 'vintedReviews' | 'vintedReviewsData'>;
 
 export function ShopSettingsDialog(props: ShopSettingsDialogProps) {
+    const { t } = usePublicLanguage();
     const {
         activeFieldFilter, activeSettingsTab, assistantSettings, categoryUsageCounts, collectionUsageCounts,
         colorUsageCounts, draggedCategoryIdx, selectHeroImage, removeHeroImage, handleSaveSettings, heroImagePreviewUrl, portfolioHeroImagePreviewUrl, heroImageUploadStatus,
@@ -96,15 +98,15 @@ export function ShopSettingsDialog(props: ShopSettingsDialogProps) {
                 onClick={(e) => e.stopPropagation()}
                 className="studio-dialog bg-white rounded-2xl w-full max-w-5xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh] border border-stone-200 cursor-default animate-fade-in"
             >
-                <div className="p-5 border-b border-stone-100 flex justify-between items-center bg-stone-50">
+                <div className="studio-settings-heading p-5 border-b border-stone-100 flex justify-between items-center bg-stone-50">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-stone-900 text-white flex items-center justify-center shadow-sm">
+                        <div className="studio-settings-icon w-10 h-10 rounded-xl bg-stone-900 text-white flex items-center justify-center shadow-sm">
                             <IconSettings />
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
                                 <h2 id="shop-settings-title" className="text-lg font-semibold text-stone-900 leading-tight">Διαχείριση Συστήματος & Εμφάνισης</h2>
-                                <span className="text-[10px] bg-stone-200 text-stone-700 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">Aram Admin</span>
+                                <span className="studio-settings-badge text-[10px] bg-stone-200 text-stone-700 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">Aram Admin</span>
                             </div>
                             <p className="text-xs text-stone-500 mt-0.5">Ενιαίο Design Studio, περιεχόμενο Shop, Portfolio, προτάσεις πεδίων και AI Back Office.</p>
                         </div>
@@ -119,7 +121,7 @@ export function ShopSettingsDialog(props: ShopSettingsDialogProps) {
                     </button>
                 </div>
 
-                <div role="group" aria-label="Καρτέλες ρυθμίσεων" className="flex flex-wrap border-b border-stone-200 bg-stone-50 px-4 pt-2 gap-1.5">
+                <div role="group" aria-label="Καρτέλες ρυθμίσεων" className="studio-settings-tabs flex flex-wrap border-b border-stone-200 bg-stone-50 px-4 pt-2 gap-1.5">
                     <button
                         type="button"
                         onClick={() => setActiveSettingsTab('design')}
@@ -293,8 +295,8 @@ export function ShopSettingsDialog(props: ShopSettingsDialogProps) {
                             <details className="overflow-hidden rounded-xl border border-stone-200">
                                 <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Προεπισκόπηση βιτρίνας Shop</summary>
                                 <CollectionHero preview collection="shop"
-                                    title={shopSettings.heroTitle.trim() || 'Χειροποίητα κοσμήματα'}
-                                    description={shopSettings.heroSubtitle.trim()} appearance={shopSettings.heroAppearance}
+                                    title={t(shopSettings.heroTitle.trim() || 'Κοσμήματα με αληθινά άνθη', 'Jewelry with real flowers')}
+                                    description={t(shopSettings.heroSubtitle.trim(), 'Handmade necklaces, earrings and sets with real flowers preserved in clear resin.')} appearance={shopSettings.heroAppearance}
                                     posterUrl={heroImagePreviewUrl} />
                             </details>
 
@@ -434,7 +436,7 @@ export function ShopSettingsDialog(props: ShopSettingsDialogProps) {
                                 <div className="border-b border-stone-100 pb-3">
                                     <h3 className="text-sm font-black text-stone-900 uppercase tracking-wider">7. Έξοδα Αποστολής & Μεταφορικά (Checkout)</h3>
                                     <p className="text-xs text-stone-500 mt-0.5">
-                                        Ρυθμίστε τα κόστη και τα όρια δωρεάν αποστολής που εφαρμόζονται στο ταμείο για BoxNow και Courier.
+                                        Ρυθμίστε τα κόστη και τα όρια δωρεάν αποστολής που εφαρμόζονται στο ταμείο για BOX NOW και ACS Smart Locker.
                                     </p>
                                 </div>
 
@@ -482,12 +484,12 @@ export function ShopSettingsDialog(props: ShopSettingsDialogProps) {
                                     </div>
 
                                     <div className="p-4 bg-stone-50 rounded-xl border border-stone-200 space-y-3">
-                                        <h4 className="text-xs font-black text-stone-900 uppercase tracking-wider">Courier (ACS / Speedex)</h4>
+                                        <h4 className="text-xs font-black text-stone-900 uppercase tracking-wider">ACS Smart Locker</h4>
                                         <div className="grid grid-cols-2 gap-3">
                                             <div>
                                                 <label className="block text-[11px] font-bold text-stone-700 mb-1">Βασικό Κόστος (€)</label>
                                                 <input
-                                                    aria-label="Βασικό κόστος αποστολής courier σε ευρώ"
+                                                    aria-label="Βασικό κόστος αποστολής ACS Smart Locker σε ευρώ"
                                                     type="number"
                                                     min="0"
                                                     step="0.10"
@@ -505,7 +507,7 @@ export function ShopSettingsDialog(props: ShopSettingsDialogProps) {
                                             <div>
                                                 <label className="block text-[11px] font-bold text-stone-700 mb-1">Όριο Δωρεάν (€)</label>
                                                 <input
-                                                    aria-label="Όριο δωρεάν αποστολής courier σε ευρώ"
+                                                    aria-label="Όριο δωρεάν αποστολής ACS Smart Locker σε ευρώ"
                                                     type="number"
                                                     min="0"
                                                     step="1"
@@ -576,8 +578,8 @@ export function ShopSettingsDialog(props: ShopSettingsDialogProps) {
                                 </div>
                                 <div className="overflow-hidden rounded-xl border border-stone-200 shadow-xs">
                                     <CollectionHero preview collection="portfolio"
-                                        title={shopSettings.portfolioDesign.title}
-                                        description={shopSettings.portfolioDesign.subtitle}
+                                        title={t(shopSettings.portfolioDesign.title, 'Portfolio')}
+                                        description={t(shopSettings.portfolioDesign.subtitle, 'Sculpture, drawing, photography and digital work.')}
                                         appearance={shopSettings.portfolioDesign.heroAppearance}
                                         posterUrl={portfolioHeroImagePreviewUrl} />
                                 </div>

@@ -1,29 +1,24 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { closeProductHistory, openProductHistory } from '../src/lib/shop-product-history';
-import { languageSwitchPath } from '../src/lib/public-locale';
+import { languageSwitchPath, productIdFromPath } from '../src/lib/public-locale';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { DetailView, ProductLanguageLink } from '../src/components/content/DetailView';
+import { DetailView } from '../src/components/content/DetailView';
 
-test('product language link is inside the dialog and points to the same product in both languages', () => {
-  for (const [locale, href, label] of [
-    ['el', '/en/?product=flower+one', 'Προβολή προϊόντος στα αγγλικά'],
-    ['en', '/?product=flower+one', 'View this product in Greek'],
-  ] as const) {
-    const markup = renderToStaticMarkup(React.createElement(DetailView, {
-      title: 'Product', onClose: () => {},
-      headerAction: React.createElement(ProductLanguageLink, { locale, productId: 'flower one' }),
-      children: 'Details',
-    }));
-    assert.match(markup, /role="dialog"/);
-    assert.ok(markup.indexOf(`href="${href}"`) > markup.indexOf('role="dialog"'));
-    assert.ok(markup.includes(`aria-label="${label}"`));
-    assert.ok(markup.includes('data-detail-close'));
-  }
+test('product dialog has a close control without a repeated language selector', () => {
+  const markup = renderToStaticMarkup(React.createElement(DetailView, {
+    title: 'Product', onClose: () => {}, children: 'Details',
+  }));
+  assert.match(markup, /role="dialog"/);
+  assert.ok(markup.includes('data-detail-close'));
+  assert.doesNotMatch(markup, /hreflang=/i);
 });
 
 test('switching languages from a product dialog reopens the same product in the Shop', () => {
+  assert.equal(productIdFromPath('/en/product/flower%20one'), 'flower one');
+  assert.equal(productIdFromPath('/product/one%2Ftwo'), null);
+  assert.equal(productIdFromPath('/product/%E0%A4%A'), null);
   assert.equal(languageSwitchPath('en', 'shop', '', '', '/product/flower%20one'), '/en/?product=flower+one');
   assert.equal(languageSwitchPath('el', 'shop', '', '', '/en/product/flower%20one'), '/?product=flower+one');
   assert.equal(languageSwitchPath('el', 'shop', '?product=flower+one', '', '/en/'), '/?product=flower+one');
