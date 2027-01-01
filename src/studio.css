@@ -689,7 +689,6 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
 .shop-portfolio-template[data-layout="list"] .catalog-card h3 { white-space: normal; overflow-wrap: anywhere; -webkit-line-clamp: unset; }
 .gallery-results { flex-wrap: wrap; gap: .5rem; }
 @media (max-width: 767.98px) {
-  .shop-detail-media .media-gallery-stage { max-height: 29dvh; }
   .public-scene-stage { height: clamp(20rem, 45svh, 26rem); }
 }
 @media (max-width: 520px) {
@@ -1689,7 +1688,7 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
   color: var(--studio-muted);
 }
 .studio-shell:is([data-section="shop"], [data-section="portfolio"]) :is(.catalog-product-media, .portfolio-card-media) img {
-  object-fit: contain;
+  object-fit: cover;
   object-position: var(--catalog-object-position, center);
 }
 .media-gallery-thumbnail img { object-fit: contain !important; object-position: center; }

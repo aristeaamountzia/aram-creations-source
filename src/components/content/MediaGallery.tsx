@@ -34,6 +34,7 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
   const current = media[activeIndex] || media[0];
   const currentIndex = Math.max(0, media.indexOf(current));
   const [unavailablePhoto, setUnavailablePhoto] = useState<string>();
+  const [photoRatio, setPhotoRatio] = useState<number>();
   const thumbnailStrip = useRef<HTMLDivElement>(null);
   const thumbnailRow = useRef<HTMLDivElement>(null);
   const [thumbnailOverflow, setThumbnailOverflow] = useState(false);
@@ -75,6 +76,9 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
   }, [currentIndex, media.length, thumbnailStripWidth]);
   const canZoom = Boolean(current?.url && current.url !== '/logo.svg' && current.url !== unavailablePhoto);
   const isVideo = current?.type === 'video';
+  useEffect(() => {
+    setPhotoRatio(undefined);
+  }, [current?.url, isVideo]);
   const videoPoster = media.find(item => item.type !== 'video' && item.url && item.url !== '/logo.svg')?.url;
   const caption = current?.title ? localizedTerm(portfolioMediaCaption(current.title, locale), locale) : '';
   const scrollThumbnails = (direction: -1 | 1) => {
@@ -101,7 +105,8 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
         onActiveIndex(event.key === 'Home' ? 0 : media.length - 1);
       }
     }}>
-      <div className="media-gallery-stage group relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl border bg-stone-100" data-media-type={isVideo ? 'video' : 'image'} data-media-index={currentIndex}>
+      <div className="media-gallery-stage group relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl border bg-stone-100" data-media-type={isVideo ? 'video' : 'image'} data-media-index={currentIndex}
+        style={photoRatio ? { aspectRatio: String(photoRatio) } : undefined}>
         {current && isVideo ? (
           <VideoPlayer url={current.url} title={caption || title} poster={videoPoster} autoPlay={autoPlayVideo} />
         ) : (
@@ -117,6 +122,10 @@ export function MediaGallery({ media, activeIndex, onActiveIndex, title, onOpen,
             decoding="async"
             fit="contain" focalPoint={current?.focalPoint} objectPosition={current?.objectPosition}
             className={`media-gallery-photo h-full w-full object-contain ${onOpen && canZoom ? 'cursor-zoom-in' : ''}`}
+            onLoad={event => {
+              const { naturalWidth, naturalHeight } = event.currentTarget;
+              if (naturalWidth > 0 && naturalHeight > 0) setPhotoRatio(naturalWidth / naturalHeight);
+            }}
             onClick={canZoom && onOpen ? () => onOpen(currentIndex) : undefined}
           />
         )}
