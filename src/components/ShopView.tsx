@@ -637,6 +637,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
         <div className="gallery-catalog-heading">
           <h2 className="catalog-heading">{t("Η συλλογή", "The collection")}</h2>
         </div>
+        <div className="public-catalog-layout" data-filters-open="true">
         <FilterBar label={t("Φίλτρα Shop", "Shop filters")} search={searchQuery} onSearch={setSearchQuery}
           placeholder={t("Αναζήτηση προϊόντων", "Search products")}
           activeFilterCount={[availableOnly, collectionShortcut, selectedCollection, selectedColor, minimumPrice || maximumPrice, showFavoritesOnly].filter(Boolean).length}
@@ -684,6 +685,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
             </label>
           </>} />
 
+        <div className="public-catalog-results">
         {/* Catalog Results Header */}
         <div className="gallery-results flex items-center justify-between text-xs font-bold text-stone-500 px-1">
           <span aria-live="polite">{catalogOffline || isCatalogLoading ? '' : `${selectedCategory === 'Όλα' ? '' : `${localizedTerm(selectedCategory, locale)} · `}${t(`${filteredItems.length} δημιουργίες βρέθηκαν`, `${filteredItems.length} ${filteredItems.length === 1 ? 'product' : 'products'} found`)}`}</span>
@@ -885,6 +887,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
             }}
           </ShopCatalogGrid>
         )}
+        </div>
+        </div>
       </div>
 
       {/* Comprehensive Product Detail Modal with Full Media & Metrics Support */}

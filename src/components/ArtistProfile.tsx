@@ -40,8 +40,8 @@ export function ArtistProfileDialog({ onClose }: { onClose: () => void }) {
       {error && <p role="alert" className="text-sm text-amber-800">{t(error, 'The creator profile could not be loaded.')}</p>}
       {biography && <p lang={publicTextLanguage(biography, locale)} className="whitespace-pre-wrap leading-relaxed text-sm sm:text-base">{biography}</p>}
       <div className="mt-8 flex flex-wrap gap-5 border-t pt-5 text-sm">
-        {profile?.hasCv && <a href="/api/artist-profile?cv=1" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 underline underline-offset-4"><FileText className="w-4 h-4" />{t("Βιογραφικό (PDF)", "CV (PDF)")}</a>}
-        <a href={linktree} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 underline underline-offset-4">{t("Όλοι οι σύνδεσμοί μου", "All my links")}<ExternalLink className="w-4 h-4" /></a>
+        {profile?.hasCv && <a href="/api/artist-profile?cv=1" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4"><FileText className="w-4 h-4" />{t("Βιογραφικό (PDF)", "CV (PDF)")}</a>}
+        <a href={linktree} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4">{t("Όλοι οι σύνδεσμοί μου", "All my links")}<ExternalLink className="w-4 h-4" /></a>
       </div>
     </div>
   </div>;
