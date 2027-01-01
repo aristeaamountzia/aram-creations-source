@@ -19,7 +19,6 @@ export function CollectionHero({ collection, title, description, posterUrl, appe
   const titleId = useId();
   const sceneId = useId();
   const phoneQuery = '(max-width: 639px)';
-  const [isPhone, setIsPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia(phoneQuery).matches);
   const [userChoice, setUserChoice] = useState<boolean | null>(null);
   const [previewVisible, setPreviewVisible] = useState(!preview);
   const heroRef = useRef<HTMLElement>(null);
@@ -35,6 +34,9 @@ export function CollectionHero({ collection, title, description, posterUrl, appe
   const base = isShop ? '/aram-hero-scenes/' : '/aram-hero-scenes/portfolio/';
   const target = isShop ? 'shop-catalog' : 'portfolio-catalog';
   const collectionsTarget = isShop ? 'shop-collections' : 'portfolio-collections';
+  const primaryLabel = isShop
+    ? t('Δες τη συλλογή', 'Explore the collection')
+    : t('Δες τα έργα', 'View the work');
   const scenePoster = isShop ? `${base}poster.webp` : `${base}media/front.webp`;
   // The still shown while the scene loads must be the scene's own poster.
   // A catalog photo here reads as a broken hero on first load.
@@ -59,21 +61,6 @@ export function CollectionHero({ collection, title, description, posterUrl, appe
     visibility.observe(element);
     return () => visibility.disconnect();
   }, [preview]);
-
-  useEffect(() => {
-    const query = window.matchMedia(phoneQuery);
-    const update = () => setIsPhone(query.matches);
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
-
-  useEffect(() => {
-    if (preview || location.hash !== `#${target}`) return;
-    const frame = requestAnimationFrame(() => {
-      document.getElementById(target)?.scrollIntoView({ block: 'start', behavior: 'instant' });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [preview, target]);
 
   useEffect(() => {
     setReady(false);
@@ -108,34 +95,33 @@ export function CollectionHero({ collection, title, description, posterUrl, appe
   }, [showScene, ready, base, locale]);
 
   return (
-    <section ref={heroRef} className="public-scene" data-collection={collection} data-preview={preview} data-expanded={isPhone && sceneRequested}
+    <section ref={heroRef} className="public-scene" data-collection={collection} data-preview={preview}
       aria-labelledby={titleId} style={galleryHeroCss(appearance) as CSSProperties}>
       <div className="public-scene-intro">
-        <div>
+        <div className="public-scene-copy">
           <h1 id={titleId} lang={locale === 'en' && /\p{Script=Greek}/u.test(title) ? 'el' : undefined}>{title}</h1>
           {description && <p>{description}</p>}
         </div>
-        {heroActions && <div className="public-scene-actions">
+        {(heroActions || !preview) && <div className="public-scene-actions">
+          {!preview && <a className="studio-primary" href={`#${collectionsTarget}`}
+            onClick={event => {
+              const destination = document.getElementById(collectionsTarget) ?? document.getElementById(target);
+              if (destination) {
+                event.preventDefault();
+                destination.scrollIntoView({ block: 'start' });
+              }
+            }}>
+            {primaryLabel}
+          </a>}
           {heroActions}
         </div>}
-        {!preview && <a className="public-scene-scroll-cue" href={`#${target}`} aria-label={t('Κύλιση προς τα κάτω', 'Scroll down')}
-          onClick={event => {
-            const destination = document.getElementById(collectionsTarget);
-            if (destination) {
-              event.preventDefault();
-              destination.scrollIntoView({ block: 'start' });
-            }
-          }}>
-          <span>{t('Δες παρακάτω', 'Scroll')}</span>
-          <span aria-hidden="true" className="public-scene-scroll-arrow">↓</span>
-        </a>}
       </div>
-      <button type="button" className="public-scene-toggle" aria-controls={sceneId} aria-expanded={sceneRequested}
-        onClick={() => { setSceneFailed(false); setUserChoice(!sceneRequested); }}>
-        {sceneRequested ? <X size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
-        {sceneRequested ? t('Κλείσιμο 3D σκηνής', 'Close 3D scene') : sceneFailed ? t('Νέα προσπάθεια φόρτωσης 3D', 'Retry 3D scene') : t('Δες την 3D διαδικασία', 'Play the 3D process')}
-      </button>
       <div id={sceneId} className="public-scene-stage" data-still={!showScene}>
+        <button type="button" className="public-scene-toggle" aria-controls={sceneId} aria-expanded={sceneRequested}
+          onClick={() => { setSceneFailed(false); setUserChoice(!sceneRequested); }}>
+          {sceneRequested ? <X size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+          {sceneRequested ? t('Κλείσιμο 3D σκηνής', 'Close 3D scene') : sceneFailed ? t('Νέα προσπάθεια φόρτωσης 3D', 'Retry 3D scene') : t('Δες την 3D διαδικασία', 'Play the 3D process')}
+        </button>
         <picture className="public-scene-still" hidden={ready && showScene}>
           <source media={phoneQuery} srcSet={poster} />
           <img src={poster} onError={() => { if (poster !== scenePoster) setUnavailablePoster(poster); }} alt={isShop ? t('Λεπτομέρεια ορχιδέας', 'Orchid detail') : t('Ζωγραφιστή κιθάρα', 'Painted guitar')} fetchPriority="high" />
