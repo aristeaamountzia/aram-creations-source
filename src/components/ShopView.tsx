@@ -794,7 +794,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
                     {/* Discount badge if has originalPrice */}
                     {isAvailable && discount !== null && (
                       <div className="absolute top-2.5 left-2.5 z-10">
-                        <span className="px-2.5 py-0.5 text-[10px] font-black tracking-wider uppercase rounded-full bg-rose-600 text-white shadow-xs">
+                        <span className="px-2.5 py-0.5 text-[11px] font-black tracking-wider uppercase rounded-full bg-rose-600 text-white shadow-xs">
                           -{discount}%
                         </span>
                       </div>
@@ -945,7 +945,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
                   </h2>
                   <div className="shop-buy-desktop">{selectedPurchase}</div>
                   {isSoldItem(selectedItem) ? (
-                    <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-medium leading-relaxed text-rose-900">{t("Αυτό το κομμάτι είναι μοναδικό και έχει ήδη πουληθεί. Αν θέλεις κάτι παρόμοιο, επικοινώνησε μαζί μας μέσω", "This one-of-a-kind piece has sold. If you’d like something similar, contact us on")}{' '}
+                    <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium leading-relaxed text-rose-900">{t("Αυτό το κομμάτι είναι μοναδικό και έχει ήδη πουληθεί. Αν θέλεις κάτι παρόμοιο, επικοινώνησε μαζί μας μέσω", "This one-of-a-kind piece has sold. If you’d like something similar, contact us on")}{' '}
                       {/^https:\/\//i.test(shopSettings.fallbackLinks?.Instagram || '') ? <a href={shopSettings.fallbackLinks.Instagram} target="_blank" rel="noopener noreferrer" className="font-bold underline">Instagram</a> : 'Instagram'}{t(" ή", " or")}{' '}
                       <a href="mailto:aristeaamnta@gmail.com" className="font-bold underline">email</a>.
                     </div>
@@ -960,7 +960,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
                   {localizedDescription(selectedItem, locale) && catalogLabelKey(localizedDescription(selectedItem, locale)) !== catalogLabelKey(localizedName(selectedItem, locale)) && (
                     <details className="product-accordion" data-accordion="description" open>
                       <summary className="product-accordion-summary">{t("Περιγραφή", "Description")}</summary>
-                      <p className="product-accordion-body text-xs sm:text-sm text-stone-600 leading-relaxed font-sans whitespace-pre-wrap">
+                      <p className="product-accordion-body text-sm text-stone-600 leading-relaxed font-sans whitespace-pre-wrap">
                         <span lang={publicTextLanguage(localizedDescription(selectedItem, locale), locale)}>{localizedDescription(selectedItem, locale)}</span>
                       </p>
                     </details>
@@ -1014,14 +1014,14 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
 
                   <details className="product-accordion" data-accordion="care">
                     <summary className="product-accordion-summary">{t("Φροντίδα", "Care")}</summary>
-                    <p className="product-accordion-body text-xs sm:text-sm text-stone-600 leading-relaxed">
+                    <p className="product-accordion-body text-sm text-stone-600 leading-relaxed">
                       {t(PRODUCT_CARE_EL, PRODUCT_CARE_EN)}
                     </p>
                   </details>
 
                   <details className="product-accordion" data-accordion="shipping">
                     <summary className="product-accordion-summary">{t("Αποστολές και επιστροφές", "Shipping and returns")}</summary>
-                    <div className="product-accordion-body text-xs sm:text-sm text-stone-600 leading-relaxed">
+                    <div className="product-accordion-body text-sm text-stone-600 leading-relaxed">
                       <p>{t("Η παράδοση γίνεται μόνο σε θυρίδα BOX NOW ή ACS Smart Locker, την οποία επιλέγεις στο ταμείο. Τα μεταφορικά προστίθενται στο ταμείο.", "Delivery is to a BOX NOW or ACS Smart Locker only, which you select at checkout. Shipping is added at checkout.")}</p>
                       <button type="button" onClick={onOpenReturns} className="product-accordion-link mt-2 inline-flex min-h-11 items-center text-sm font-medium text-stone-800 underline underline-offset-4">
                         {t('Δείτε την πολιτική αποστολών και επιστροφών', 'Read the shipping and returns policy')}

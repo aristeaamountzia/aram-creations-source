@@ -21,7 +21,7 @@ const toneClasses = {
 export function StatusBadge({ children, tone = 'neutral', className = '' }: StatusBadgeProps) {
   return (
     <span data-status-badge="" data-tone={tone}
-      className={`status-badge status-badge--${tone} inline-flex items-center rounded-md border px-2 py-1 text-[11px] font-semibold leading-none ${toneClasses[tone]} ${className}`}>
+      className={`status-badge status-badge--${tone} inline-flex items-center rounded-md border px-2 py-1 text-xs font-semibold leading-none ${toneClasses[tone]} ${className}`}>
       {children}
     </span>
   );

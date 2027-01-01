@@ -34,7 +34,7 @@ type FilterBarProps = Pick<CatalogControlsProps,
 
 function nodeText(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
-  if (Array.isArray(node)) return node.map(nodeText).join(' ');
+  if (Array.isArray(node)) return node.map(nodeText).join('');
   if (isValidElement(node)) return nodeText((node.props as { children?: ReactNode }).children);
   return '';
 }
@@ -58,11 +58,12 @@ function controlLabel(element: ReactElement): string {
   const legend = children.find(child => isValidElement(child) && child.type === 'legend');
   const labelled = legend ?? children.find(child => isValidElement(child) && child.type === 'span');
   const text = nodeText(labelled ?? children.filter(child => typeof child === 'string'))
-    .replace(/\s*\(\d+\)\s*$/, '').trim();
+    .replace(/\s+/g, ' ')
+    .trim();
   return text;
 }
 
-const PRICE_BOUND = /^(από|έως|from|up to)\b/i;
+const PRICE_BOUND = /^(από|έως|from|up to)(?=\s|\(|$)/i;
 
 /** Split legacy actions into separated groups, merging min/max into Price. */
 function groupsFromActions(actions: ReactNode, priceLabel: string, fallbackLabel: string): PublicFilterGroup[] {

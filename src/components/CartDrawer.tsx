@@ -458,7 +458,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 />
               </div>
               <label className="hidden" aria-hidden="true">Website<input value={website} onChange={e => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" /></label>
-              <p className="text-[11px] text-stone-500 leading-relaxed">{t("Τα στοιχεία σας χρησιμοποιούνται αποκλειστικά για την εκτέλεση της παραγγελίας σας.", "We use your information to fulfill your order.")}</p>
+              <p className="text-xs text-stone-500 leading-relaxed">{t("Τα στοιχεία σας χρησιμοποιούνται αποκλειστικά για την εκτέλεση της παραγγελίας σας.", "We use your information to fulfill your order.")}</p>
             </form>
           ) : items.length === 0 ? (
             /* Empty Cart */
@@ -487,7 +487,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         <span lang={publicTextLanguage(itemName, locale)}>{itemName}</span>
                       </h4>
                       {customInscription && (
-                        <p className="text-[10px] text-stone-500 truncate italic">
+                        <p className="text-[11px] text-stone-500 truncate italic">
                           {t('Εξατομίκευση', 'Personalization')}: {customInscription}
                         </p>
                       )}
@@ -496,7 +496,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       </div>
 
                       {!isAvailableForSale(item) && <p className="font-semibold text-amber-900">{t('Μη διαθέσιμο', 'Unavailable')}</p>}
-                      <p className="mt-1 text-[11px] text-stone-500">{t("Μοναδικό κομμάτι · 1 τεμάχιο", "One-of-a-kind piece · 1 item")}</p>
+                      <p className="mt-1 text-xs text-stone-500">{t("Μοναδικό κομμάτι · 1 τεμάχιο", "One-of-a-kind piece · 1 item")}</p>
                     </div>
 
                     <button
@@ -563,7 +563,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   })}
                 </div>
                 {shippingSettings?.customNotes ? (
-                  <p className="text-[11px] text-amber-800 bg-amber-50/70 p-2.5 rounded-lg border border-amber-200/80 mt-2 leading-relaxed">
+                  <p className="text-xs text-amber-800 bg-amber-50/70 p-2.5 rounded-lg border border-amber-200/80 mt-2 leading-relaxed">
                     {shippingSettings.customNotes}
                   </p>
                 ) : (
@@ -612,7 +612,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <div className="space-y-2">
                 {isSubmitting && submittingStep && (
                   <div className="space-y-1.5 bg-stone-100 p-2.5 rounded-xl border border-stone-200">
-                    <div className="flex justify-between items-center text-[11px] font-bold text-stone-700">
+                    <div className="flex justify-between items-center text-xs font-bold text-stone-700">
                       <span>{submittingStep}</span>
                       <Loader2 className="w-3.5 h-3.5 animate-spin text-stone-700" />
                     </div>
@@ -640,7 +640,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     .
                   </p>
                 )}
-                <a className="block text-center text-xs font-semibold underline underline-offset-2"
+                <a className="flex min-h-11 items-center justify-center text-center text-xs font-semibold underline underline-offset-2"
                   href={`/legal/legal-guarantee-${locale}.jpg`} target="_blank" rel="noopener">
                   {t('Νόμιμη εγγύηση ΕΕ · τουλάχιστον 2 έτη', 'EU legal guarantee · at least 2 years')}
                 </a>
