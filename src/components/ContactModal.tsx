@@ -83,7 +83,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
           <button 
             type="button"
             onClick={handleClose} 
-            className="p-1 rounded-lg text-stone-400 hover:text-stone-900 hover:bg-stone-100 transition cursor-pointer"
+            className="p-1 min-w-11 min-h-11 flex items-center justify-center rounded-lg text-stone-400 hover:text-stone-900 hover:bg-stone-100 transition cursor-pointer"
             aria-label={t("Κλείσιμο παραθύρου", "Close dialog")}
           >
             <X className="w-5 h-5" />
@@ -171,7 +171,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-3 rounded-xl bg-stone-900 hover:bg-stone-800 disabled:bg-stone-600 text-white font-bold text-xs flex items-center justify-center gap-2 transition shadow-sm cursor-pointer disabled:cursor-not-allowed"
+                className="w-full min-h-11 py-3 rounded-xl bg-stone-900 hover:bg-stone-800 disabled:bg-stone-600 text-white font-bold text-xs flex items-center justify-center gap-2 transition shadow-sm cursor-pointer disabled:cursor-not-allowed"
               >
                 {isSubmitting ? (
                   <>

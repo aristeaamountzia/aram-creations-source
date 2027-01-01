@@ -403,7 +403,7 @@ const Site: React.FC = () => {
             onClick={() => {
               selectMode('shop');
             }}
-            className="px-3 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-100 transition flex items-center gap-1.5 border border-stone-600 font-bold text-xs"
+            className="min-h-11 px-3 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-100 transition flex items-center gap-1.5 border border-stone-600 font-bold text-xs"
           >
             <span>{t("← Επιστροφή στο κατάστημα", "← Back to Shop")}</span>
           </button>

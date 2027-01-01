@@ -287,6 +287,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
 
       <div id="portfolio-catalog" tabIndex={-1} className="catalog-content public-catalog portfolio-gallery">
         <h2 className="catalog-heading">{t("Τα έργα", "Selected work")}</h2>
+        <div className="public-catalog-layout" data-filters-open="true">
         <FilterBar label={t("Φίλτρα Portfolio", "Portfolio filters")} search={searchTerm} onSearch={setSearchTerm}
           placeholder={t("Αναζήτηση έργων", "Search works")}
           activeFilterCount={filterMode === 'favorites' ? 1 : 0}
@@ -307,10 +308,9 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
           </>}>
           {activeCategoryMeta && <p className="catalog-category-note"><strong>{localizedCategoryTitle(activeCategoryMeta, locale)}:</strong> <span lang={publicTextLanguage(localizedCategory(activeCategoryMeta, locale), locale)}>{localizedCategory(activeCategoryMeta, locale)}</span></p>}
         </FilterBar>
-      </div>
 
       {/* 3. Artwork Grid */}
-      <section className="portfolio-gallery" aria-label={t("Συλλογή έργων", "Works")}>
+      <section className="public-catalog-results" aria-label={t("Συλλογή έργων", "Works")}>
         
         {/* Results Header */}
         <div className="gallery-results flex flex-wrap items-center justify-between gap-2 text-xs font-sans font-bold text-stone-500">
@@ -467,6 +467,8 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({ onContactArtist })
             })}
           </div>)}
       </section>
+      </div>
+      </div>
 
       {/* 4. Rich Artwork Detail Modal (Shop-like experience with Video and Gallery) */}
       {selectedItem && (<DetailView

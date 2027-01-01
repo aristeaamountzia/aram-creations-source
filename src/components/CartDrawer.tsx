@@ -465,7 +465,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             <div className="cart-empty-state py-24 text-center text-stone-400" data-state="empty">
               <p className="text-base font-bold text-stone-700">{t("Το καλάθι σας είναι άδειο.", "Your bag is empty.")}</p>
               <p className="text-xs text-stone-500 mt-2 max-w-xs mx-auto">{t("Εξερευνήστε τη συλλογή χειροποίητων κοσμημάτων.", "Explore the handmade jewelry collection.")}</p>
-              <button type="button" onClick={handleClose} className="mt-5 bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white">{t("Συνέχεια στο Shop", "Continue shopping")}</button>
+              <button type="button" onClick={handleClose} className="mt-5 inline-flex min-h-11 items-center justify-center bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white">{t("Συνέχεια στο Shop", "Continue shopping")}</button>
             </div>
           ) : (
             /* Items List */
