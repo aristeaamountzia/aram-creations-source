@@ -61,13 +61,13 @@ export function WithdrawalDialog({ onClose }: { onClose: () => void }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const fieldClass = 'mt-1 block w-full rounded-lg border border-stone-400 bg-white p-2.5 text-stone-900';
-  const actionClass = 'rounded-lg bg-stone-900 px-4 py-2.5 font-semibold text-white disabled:opacity-60';
+  const fieldClass = 'mt-1 block min-h-11 w-full rounded-lg border border-stone-400 bg-white p-2.5 text-stone-900';
+  const actionClass = 'inline-flex min-h-11 items-center justify-center rounded-lg bg-stone-900 px-4 py-2.5 font-semibold text-white disabled:opacity-60';
   return (
     <div className="fixed inset-0 z-[160] grid place-items-center overflow-y-auto bg-black/55 p-3 sm:p-6">
       <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="withdrawal-title" tabIndex={-1}
         className="relative my-auto max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 text-sm text-stone-900 shadow-xl sm:p-7">
-        <button type="button" className="absolute right-3 top-3 rounded-lg p-2 hover:bg-stone-100"
+        <button type="button" className="absolute right-3 top-3 grid min-h-11 min-w-11 place-items-center rounded-lg p-2 hover:bg-stone-100"
           aria-label={t('Κλείσιμο', 'Close')} onClick={dismiss} disabled={busy}><X size={20} /></button>
         <h2 id="withdrawal-title" className="mb-4 pr-9 text-xl font-semibold">{title}</h2>
         {step === 'done' ? (
@@ -96,7 +96,7 @@ export function WithdrawalDialog({ onClose }: { onClose: () => void }) {
             </>}
             {error && <p role="alert" className="text-red-800">{t('Δεν μπορέσαμε να επιβεβαιώσουμε την παραλαβή. Δοκίμασε ξανά ή στείλε τη δήλωση στο aristeaamnta@gmail.com.', 'We could not confirm receipt. Try again or send the declaration to aristeaamnta@gmail.com.')}</p>}
             <div className="flex flex-wrap items-center gap-3">
-              {step === 'confirm' && <button type="button" disabled={busy} className="rounded-lg border border-stone-400 px-4 py-2.5"
+              {step === 'confirm' && <button type="button" disabled={busy} className="min-h-11 rounded-lg border border-stone-400 px-4 py-2.5"
                 onClick={() => { setStep('details'); if (error) setRequestId(crypto.randomUUID()); setError(false); }}>{t('Επεξεργασία', 'Edit')}</button>}
               <button type="submit" className={actionClass} disabled={busy}>
                 {busy ? t('Αποστολή…', 'Sending…') : step === 'details' ? t('Έλεγχος στοιχείων', 'Review details') : t('Επιβεβαίωση υπαναχώρησης', 'Confirm withdrawal')}

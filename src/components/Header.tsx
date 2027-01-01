@@ -91,7 +91,7 @@ export const Header: React.FC<HeaderProps> = ({ currentMode, onSelectMode, cartC
             aria-label={t(`Προβολή καλαθιού${cartCount ? `, ${cartCount} προϊόντα` : ''}`, `View bag${cartCount ? `, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : ''}`)}
             className="header-action header-action--cart flex shrink-0 items-center gap-2 min-h-11 rounded-lg border px-3 py-2.5 text-xs font-medium cursor-pointer">
             <ShoppingBag className="header-action-icon h-[18px] w-[18px]" aria-hidden="true" /><span className="header-cart-label hidden sm:inline">{(locale === 'el' && design?.cartLabel) || t("Καλάθι", "Bag")}</span>
-            {cartCount > 0 && <span className="header-cart-count rounded-full bg-stone-900 text-white w-5 h-5 text-[11px] flex items-center justify-center" aria-hidden="true">{cartCount}</span>}
+            {cartCount > 0 && <span className="header-cart-count rounded-full bg-stone-900 text-white w-5 h-5 text-xs flex items-center justify-center" aria-hidden="true">{cartCount}</span>}
           </button>
           </div>
         </div>
