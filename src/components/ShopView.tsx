@@ -771,14 +771,14 @@ export const ShopView: React.FC<ShopViewProps> = ({ onAddToCart, onOpenReturns }
                       <ShopCardVideo
                         url={activeCardMedia.url}
                         poster={mediaList.find(media => media.type === 'image')?.url}
-                        className="w-full h-full object-contain"
+                        className="w-full h-full object-cover"
                       />
                     ) : (
                       <CatalogPhoto source={activeCardMedia.url}
                         preview={catalogImagePreview(activeCardMedia.url, layout === 'list' ? 'clamp(100px, 26vw, 208px)' : '(max-width: 1023px) calc(50vw - 1.5rem), 30vw')}
                         alt={localizedName(item, locale) || t(`Δημιουργία ${ARAM_BRAND_NAME}`, `${ARAM_BRAND_NAME} creation`)}
                         referrerPolicy="no-referrer"
-                        className="w-full h-full object-contain"
+                        className="w-full h-full object-cover"
                         loading="lazy"
                         decoding="async"
                       />

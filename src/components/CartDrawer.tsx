@@ -480,7 +480,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     className="flex items-center gap-3.5 p-3.5 bg-stone-50 rounded-2xl border border-stone-200 shadow-sm"
                   >
                     <div className="h-24 w-20 shrink-0 overflow-hidden rounded-xl border border-stone-200 bg-stone-100">
-                      <CatalogPhoto source={photo} alt="" decorativePlaceholder className="h-full w-full object-contain" />
+                      <CatalogPhoto source={photo} alt="" decorativePlaceholder className="h-full w-full object-cover" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <h4 className="text-sm font-bold leading-snug text-stone-900 [overflow-wrap:anywhere]">
