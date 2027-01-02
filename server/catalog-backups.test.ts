@@ -7,7 +7,6 @@ import { Timestamp, GeoPoint } from 'firebase-admin/firestore';
 import { encodeBackupValue, decodeBackupValue, restoredDocuments, type FullBackup } from './backup-format';
 import { archiveMedia, restoreArchivedMedia, collectBackupMedia } from './backup-media';
 import { createBackup, runBackupJob, backupJobStatus, backupWorkerUrl } from './catalog-backups';
-import { config as frequentSchedule } from '../netlify/functions/catalog-backup-schedule';
 import { config as dailySchedule } from '../netlify/functions/catalog-backup-daily-schedule';
 import { recoverBackup } from './backup-recovery';
 
@@ -340,8 +339,7 @@ test('restoring a frequent backup preserves existing catalogHistory', async () =
   assert.equal(f.records.has('recovery_bad_catalogHistory/x'), false);
 });
 
-test('backup schedules are 30-minute frequent plus daily full', () => {
-  assert.equal(frequentSchedule.schedule, '*/30 * * * *');
+test('the only scheduled backup is the daily full backup', () => {
   assert.equal(dailySchedule.schedule, '0 3 * * *');
 });
 
