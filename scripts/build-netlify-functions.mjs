@@ -41,7 +41,7 @@ await build({
   banner: { js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' },
 });
 
-for (const name of ['artist-profile', 'shop-metrics', 'contact', 'catalog-backups', 'catalog-backup-schedule', 'catalog-backup-daily-schedule', 'catalog-backup-worker', 'order-email-retry', 'withdrawals', 'order-email-test', 'wix-project', 'stripe-confirm', 'stripe-webhook', 'vinted-reviews', 'public-content']) {
+for (const name of ['artist-profile', 'shop-metrics', 'contact', 'catalog-backups', 'catalog-backup-daily-schedule', 'catalog-backup-worker', 'order-email-retry', 'withdrawals', 'order-email-test', 'wix-project', 'stripe-confirm', 'stripe-webhook', 'vinted-reviews', 'public-content']) {
   const define = name === 'public-content'
     ? { 'process.env.CONTEXT': JSON.stringify(process.env.CONTEXT || ''), '__ARAM_PRODUCT_APP_ASSETS__': JSON.stringify({ script, styles }) }
     : undefined;
