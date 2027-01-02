@@ -35,11 +35,11 @@ export default async function handler(request: Request): Promise<Response> {
 
     if (isSync) {
       const live = await fetchLiveVintedReviews(memberId);
-      if (!localMode) await persistVintedReviewsToFirestore(live.stats, live.reviews);
+      const reviews = localMode ? live.reviews : await persistVintedReviewsToFirestore(live.stats, live.reviews);
       return Response.json({
         ok: true,
         stats: live.stats,
-        reviews: live.reviews,
+        reviews,
         source: 'live',
         cachedAt: new Date().toISOString()
       }, { headers });

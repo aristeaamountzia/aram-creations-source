@@ -8,6 +8,10 @@ export interface VintedReview {
   userLogin: string;
   sellerReply?: string | null;
   feedbackUserId?: string | number;
+  /** Owner-chosen public display position (lower first). */
+  displayOrder?: number;
+  /** Owner-maintained translations; `feedback` always stays the original. */
+  translations?: { el?: string; en?: string };
 }
 
 export interface VintedReviewsStats {

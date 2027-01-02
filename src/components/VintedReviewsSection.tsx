@@ -1,5 +1,5 @@
 import { usePublicLanguage } from "../lib/use-public-language";
-import { localizedVintedReview } from '../lib/vinted-review-copy';
+import { localizedVintedReview, sortVintedReviews } from '../lib/vinted-review-copy';
 import { isAuthenticVintedReview, sanitizeVintedDescription } from '../lib/vinted-sanitizer';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
@@ -130,6 +130,10 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
   const [stats, setStats] = useState<VintedReviewsStats>(INITIAL_STATS);
   const [reviews, setReviews] = useState<VintedReview[]>(INITIAL_REVIEWS);
   const [visibleCount, setVisibleCount] = useState<number>(6);
+  const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(new Set());
+  const [originalIds, setOriginalIds] = useState<ReadonlySet<string>>(new Set());
+  const toggleId = (setter: React.Dispatch<React.SetStateAction<ReadonlySet<string>>>, id: string) =>
+    setter(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
 
   // 1. Subscribe to Firestore for live real-time synchronization
   useEffect(() => {
@@ -180,7 +184,7 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
 
   // Only display authentic customer reviews with actual feedback text, filtering out automated system confirmations
   const authenticReviews = useMemo(() => {
-    return reviews.filter(isAuthenticVintedReview);
+    return sortVintedReviews(reviews.filter(isAuthenticVintedReview));
   }, [reviews]);
 
   const displayedReviews = authenticReviews.slice(0, visibleCount);
@@ -240,15 +244,21 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
         <h3 className="sr-only">{t("Γραπτά σχόλια πελατών", "Written customer reviews")}</h3>
         <p className="mb-4 text-sm text-stone-600">{t(`Εμφανίζονται ${displayedReviews.length} από ${authenticReviews.length} διαθέσιμα γραπτά σχόλια.`, `Showing ${displayedReviews.length} of ${authenticReviews.length} available written reviews.`)}</p>
         {/* Authentic Reviews Grid */}
-        <div className="reviews-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+        <div className="reviews-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch">
           {displayedReviews.map((review) => {
             const initialLetter = (review.userLogin?.[0] || 'A').toUpperCase();
             const reviewCopy = localizedVintedReview(review, locale);
+            const reviewKey = String(review.id);
+            const showingOriginal = reviewCopy.translated && originalIds.has(reviewKey);
+            const shownText = showingOriginal ? reviewCopy.originalText : reviewCopy.text;
+            const shownLanguage = showingOriginal ? reviewCopy.originalLanguage : reviewCopy.language;
+            const isLong = shownText.length > 240;
+            const isExpanded = expandedIds.has(reviewKey);
 
             return (
               <div
                 key={review.id}
-                className="review-card bg-white border border-stone-200/90 rounded-2xl p-5 sm:p-6 shadow-2xs hover:shadow-sm hover:border-stone-300 transition-all flex flex-col justify-between relative group"
+                className="review-card h-full min-h-[17.5rem] bg-white border border-stone-200/90 rounded-2xl p-5 sm:p-6 shadow-2xs hover:shadow-sm hover:border-stone-300 transition-all flex flex-col relative group"
               >
                 <div>
                   {/* Top user bar */}
@@ -291,12 +301,17 @@ export const VintedReviewsSection: React.FC<VintedReviewsSectionProps> = ({
                   </div>}
 
                   {/* Review Text */}
-                  <p lang={reviewCopy.language} className="review-text text-sm sm:text-base text-stone-700 leading-relaxed font-sans font-normal">
-                    {sanitizeVintedDescription(reviewCopy.text)}
-                    {reviewCopy.showOriginalLanguage && <span className="review-original-note mt-2 block not-italic text-xs text-stone-500">{t("Πρωτότυπο κείμενο στα Ελληνικά", "Original review in Greek")}</span>}
+                  <p lang={shownLanguage} className={`review-text text-sm sm:text-base text-stone-700 leading-relaxed font-sans font-normal ${isLong && !isExpanded ? 'line-clamp-6' : ''}`}>
+                    {sanitizeVintedDescription(shownText)}
                   </p>
+                  {reviewCopy.showOriginalLanguage && !showingOriginal && <span className="review-original-note mt-2 block text-xs text-stone-500">{reviewCopy.originalLanguage === 'el' ? t("Πρωτότυπο κείμενο στα Ελληνικά", "Original review in Greek") : t("Πρωτότυπο κείμενο στα Αγγλικά", "Original review in English")}</span>}
                 </div>
-
+                {(isLong || reviewCopy.translated) && (
+                  <div className="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-4">
+                    {isLong && <button type="button" aria-expanded={isExpanded} onClick={() => toggleId(setExpandedIds, reviewKey)} className="inline-flex min-h-11 items-center text-xs font-bold text-stone-700 underline-offset-4 hover:underline">{isExpanded ? t("Λιγότερα", "Show less") : t("Διαβάστε περισσότερα", "Read more")}</button>}
+                    {reviewCopy.translated && <button type="button" aria-pressed={showingOriginal} onClick={() => toggleId(setOriginalIds, reviewKey)} className="inline-flex min-h-11 items-center text-xs font-semibold text-stone-500 underline-offset-4 hover:text-stone-800 hover:underline">{showingOriginal ? t("Δείτε τη μετάφραση", "See translation") : t("Δείτε το πρωτότυπο", "See original")}</button>}
+                  </div>
+                )}
               </div>
             );
           })}

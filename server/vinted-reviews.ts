@@ -2,6 +2,7 @@ import { isAuthenticVintedReview, sanitizeVintedReview } from '../src/lib/vinted
 import { VintedReview, VintedReviewsStats, VintedReviewsPayload } from '../src/types/vinted-reviews';
 import { adminDatabase } from './admin-database';
 import { reportedValue, vintedReviewSummary } from '../src/lib/vinted-ratings';
+import { mergeVintedReviewPresentation, sortVintedReviews } from '../src/lib/vinted-review-copy';
 
 export const DEFAULT_VINTED_MEMBER_ID = '231329281';
 
@@ -306,13 +307,19 @@ export async function fetchLiveVintedReviews(memberId = DEFAULT_VINTED_MEMBER_ID
 export async function persistVintedReviewsToFirestore(
   stats: VintedReviewsStats,
   reviews: VintedReview[]
-): Promise<void> {
-  if (!process.env.FIREBASE_SERVICE_ACCOUNT?.trim()) return;
+): Promise<VintedReview[]> {
+  const authentic = reviews.filter(isAuthenticVintedReview);
+  if (!process.env.FIREBASE_SERVICE_ACCOUNT?.trim()) return sortVintedReviews(authentic);
   try {
     const { db } = adminDatabase();
+    const existingSnap = await db.collection('settings').doc('vinted_reviews').get();
+    const existing = existingSnap.exists && Array.isArray(existingSnap.data()?.reviews)
+      ? existingSnap.data()!.reviews.filter(isAuthenticVintedReview) : [];
+    // A sync must never wipe the owner's chosen order or translations.
+    const merged = mergeVintedReviewPresentation(existing, authentic);
     await db.collection('settings').doc('vinted_reviews').set({
       stats,
-      reviews: reviews.filter(isAuthenticVintedReview),
+      reviews: merged,
       updatedAt: new Date().toISOString()
     }, { merge: true });
 
@@ -320,6 +327,7 @@ export async function persistVintedReviewsToFirestore(
     await db.collection('settings').doc('shop').set({
       vintedReviewsSummary: vintedReviewSummary(stats)
     }, { merge: true });
+    return merged;
   } catch (error: any) {
     console.warn('Could not persist Vinted reviews to Firestore:', error.message);
     throw error;
@@ -343,7 +351,7 @@ export async function loadVintedReviewsFromFirestore(): Promise<{
       if (Array.isArray(data?.reviews) && data.reviews.length > 0) {
         return {
           stats: data.stats || BUNDLED_VINTED_STATS,
-          reviews: data.reviews.filter(isAuthenticVintedReview),
+          reviews: sortVintedReviews(data.reviews.filter(isAuthenticVintedReview)),
           updatedAt: data.updatedAt
         };
       }
@@ -373,11 +381,11 @@ export async function getVintedReviews(options: {
   if (options.forceRefresh) {
     try {
       const live = await fetchLiveVintedReviews(memberId);
-      await persistVintedReviewsToFirestore(live.stats, live.reviews);
+      const merged = await persistVintedReviewsToFirestore(live.stats, live.reviews);
       const payload: VintedReviewsPayload = {
         ok: true,
         stats: live.stats,
-        reviews: live.reviews,
+        reviews: merged,
         source: 'live',
         cachedAt: new Date().toISOString()
       };

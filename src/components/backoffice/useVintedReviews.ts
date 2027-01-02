@@ -4,6 +4,7 @@ import { resolveVintedApiBase } from '../../lib/vinted-local-server';
 import { auth } from '../../firebase-auth';
 import { db } from '../../firebase';
 import { vintedReviewSummary } from '../../lib/vinted-ratings';
+import { mergeVintedReviewPresentation, sortVintedReviews } from '../../lib/vinted-review-copy';
 import { notifyOperationError, notifyOperationSuccess } from '../../lib/sound-notifications';
 import type { VintedReview, VintedReviewsStats } from '../../types/vinted-reviews';
 
@@ -26,6 +27,8 @@ export function useVintedReviews() {
     const [vintedSyncPercent, setVintedSyncPercent] = useState(0);
     const [vintedSyncError, setVintedSyncError] = useState<string | null>(null);
     const [vintedSyncSuccess, setVintedSyncSuccess] = useState<string | null>(null);
+    const [isSavingReviewPresentation, setIsSavingReviewPresentation] = useState(false);
+    const [reviewPresentationStatus, setReviewPresentationStatus] = useState<string | null>(null);
 
     useEffect(() => {
         const unsubscribe = onSnapshot(doc(db, 'settings', 'vinted_reviews'), (snapshot) => {
@@ -33,7 +36,7 @@ export function useVintedReviews() {
                 const data = snapshot.data();
                 setVintedReviewsData(prev => ({
                     stats: data.stats || prev.stats,
-                    reviews: Array.isArray(data.reviews) ? data.reviews : prev.reviews
+                    reviews: Array.isArray(data.reviews) ? sortVintedReviews(data.reviews) : prev.reviews
                 }));
             }
         }, () => {});
@@ -70,9 +73,10 @@ export function useVintedReviews() {
 
             // The local server only fetches from Vinted; saving happens here
             // with the signed-in admin account.
+            const mergedReviews = mergeVintedReviewPresentation(vintedReviewsData.reviews, payload.reviews);
             await setDoc(doc(db, 'settings', 'vinted_reviews'), {
                 stats: payload.stats,
-                reviews: payload.reviews,
+                reviews: mergedReviews,
                 updatedAt: new Date().toISOString()
             }, { merge: true });
             await setDoc(doc(db, 'settings', 'shop'), {
@@ -80,12 +84,12 @@ export function useVintedReviews() {
             }, { merge: true });
             setVintedReviewsData({
                 stats: payload.stats,
-                reviews: payload.reviews
+                reviews: mergedReviews
             });
 
             setVintedSyncPercent(100);
             setVintedSyncStep('Ολοκληρώθηκε επιτυχώς!');
-            const message = `Συγχρονίστηκαν ${payload.reviews.length} αξιολογήσεις.`;
+            const message = `Συγχρονίστηκαν ${mergedReviews.length} αξιολογήσεις. Η σειρά και οι μεταφράσεις σου διατηρήθηκαν.`;
             setVintedSyncSuccess(message);
             notifyOperationSuccess('Συγχρονισμός Vinted', message);
         } catch (err) {
@@ -96,6 +100,29 @@ export function useVintedReviews() {
         }
     };
 
-    return { vintedReviewsData, isSyncingVintedReviews, vintedSyncStep, vintedSyncPercent, vintedSyncError, vintedSyncSuccess, handleSyncVintedReviews };
+    /** Persist owner-chosen order + EL/EN translations (original text untouched). */
+    const handleSaveReviewPresentation = async (reviews: VintedReview[]) => {
+        setIsSavingReviewPresentation(true);
+        setReviewPresentationStatus(null);
+        try {
+            if (!auth.currentUser) throw new Error('Συνδέσου ξανά στο Back Office.');
+            const ordered = reviews.map((review, index) => ({ ...review, displayOrder: index }));
+            await setDoc(doc(db, 'settings', 'vinted_reviews'), {
+                reviews: ordered,
+                updatedAt: new Date().toISOString()
+            }, { merge: true });
+            setVintedReviewsData(prev => ({ ...prev, reviews: ordered }));
+            setReviewPresentationStatus('Αποθηκεύτηκαν η σειρά και οι μεταφράσεις των αξιολογήσεων.');
+            notifyOperationSuccess('Αξιολογήσεις', 'Η σειρά και οι μεταφράσεις αποθηκεύτηκαν.');
+        } catch (err) {
+            setReviewPresentationStatus(err.message || 'Δεν αποθηκεύτηκαν η σειρά και οι μεταφράσεις.');
+            notifyOperationError('Αξιολογήσεις', err.message || 'Δεν αποθηκεύτηκαν η σειρά και οι μεταφράσεις.');
+            throw err;
+        } finally {
+            setIsSavingReviewPresentation(false);
+        }
+    };
+
+    return { vintedReviewsData, isSavingReviewPresentation, reviewPresentationStatus, handleSaveReviewPresentation, isSyncingVintedReviews, vintedSyncStep, vintedSyncPercent, vintedSyncError, vintedSyncSuccess, handleSyncVintedReviews };
 }
 export type VintedReviewsController = ReturnType<typeof useVintedReviews>;
