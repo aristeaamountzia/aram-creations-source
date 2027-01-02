@@ -2453,3 +2453,45 @@ html[data-visual-theme="modern"] #root-loader .collection-title { font-weight: 6
   white-space: nowrap;
   border: 0;
 }
+
+/* 2027-01-02: scene close is a simple X at the scene's top-right corner,
+   clear of the hero actions; review cards share one uniform height per row. */
+.public-scene-stage { position: relative; }
+.public-scene-stage > .public-scene-toggle {
+  position: absolute;
+  inset: .75rem .75rem auto auto;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  width: auto;
+  height: auto;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: calc(100% - 1.5rem);
+  margin: 0;
+  padding: .5rem .8rem;
+  border: 1px solid #ffffff59;
+  border-radius: .55rem;
+  background: #17131be0;
+  color: #fff;
+  font-size: .78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  backdrop-filter: blur(8px);
+}
+.public-scene .public-scene-stage > .public-scene-toggle[data-scene-open="true"] {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 999px;
+}
+.public-scene-stage > .public-scene-toggle:hover { background: #241d2ae8; }
+.public-scene-stage > .public-scene-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.reviews-grid { grid-auto-rows: 1fr; }
+.review-card { height: 100%; }
+@media (max-width: 767px) {
+  .reviews-grid { grid-auto-rows: auto; }
+  .review-card { min-height: 0; }
+}

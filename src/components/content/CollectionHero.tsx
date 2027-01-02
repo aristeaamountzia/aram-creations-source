@@ -117,10 +117,11 @@ export function CollectionHero({ collection, title, description, posterUrl, appe
         </div>}
       </div>
       <div id={sceneId} className="public-scene-stage" data-still={!showScene}>
-        <button type="button" className="public-scene-toggle" aria-controls={sceneId} aria-expanded={sceneRequested}
+        <button type="button" className="public-scene-toggle" data-scene-open={sceneRequested} aria-controls={sceneId} aria-expanded={sceneRequested}
+          aria-label={sceneRequested ? t('Κλείσιμο 3D σκηνής', 'Close 3D scene') : sceneFailed ? t('Νέα προσπάθεια φόρτωσης 3D', 'Retry 3D scene') : t('Δες την 3D διαδικασία', 'Play the 3D process')}
+          title={sceneRequested ? t('Κλείσιμο 3D σκηνής', 'Close 3D scene') : undefined}
           onClick={() => { setSceneFailed(false); setUserChoice(!sceneRequested); }}>
-          {sceneRequested ? <X size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
-          {sceneRequested ? t('Κλείσιμο 3D σκηνής', 'Close 3D scene') : sceneFailed ? t('Νέα προσπάθεια φόρτωσης 3D', 'Retry 3D scene') : t('Δες την 3D διαδικασία', 'Play the 3D process')}
+          {sceneRequested ? <X size={20} aria-hidden="true" /> : <><Play size={16} aria-hidden="true" /><span>{sceneFailed ? t('Νέα προσπάθεια φόρτωσης 3D', 'Retry 3D scene') : t('Δες την 3D διαδικασία', 'Play the 3D process')}</span></>}
         </button>
         <picture className="public-scene-still" hidden={ready && showScene}>
           <source media={phoneQuery} srcSet={poster} />
